@@ -6,7 +6,7 @@ export function TrackSkeletonRows({ count = 7 }: { count?: number }) {
     <div className="space-y-1.5" aria-busy="true" aria-label="Cargando lista de temas">
       {Array.from({ length: count }).map((_, i) => (
         <div key={i} className="flex items-center gap-2.5 p-2">
-          <span className="text-[11px] font-mono text-slate-400/50 w-6 text-center shrink-0">
+          <span className="text-xs font-mono tabular-nums text-fg-3 w-6 text-center shrink-0">
             {i + 1}
           </span>
           <Skeleton className="w-9 h-9 rounded-lg shrink-0" />

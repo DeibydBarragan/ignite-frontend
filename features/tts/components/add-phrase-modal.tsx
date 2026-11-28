@@ -91,8 +91,8 @@ export function AddPhraseModal({
       isOpen={isOpen}
       onClose={onClose}
       maxWidth="md"
-      icon={<BookmarkPlus size={20} className="text-purple-400" />}
-      title="Guardar Nueva Frase TTS"
+      icon={<BookmarkPlus size={20} strokeWidth={1.5} className="text-accent" />}
+      title="Guardar nueva frase TTS"
       subtitle="Crea una frase personalizada con tu voz favorita para emitir cuando quieras"
       footer={
         <div className="flex items-center justify-between w-full">
@@ -102,38 +102,34 @@ export function AddPhraseModal({
             size="sm"
             onPress={handlePreview}
             isDisabled={!text.trim() || isPreviewing}
-            className="text-xs bg-purple-500/10 text-purple-400 border border-purple-500/20 flex items-center gap-1.5"
+            className="flex items-center gap-1.5"
           >
             {isPreviewing ? (
               <Loader2 size={13} className="animate-spin" />
             ) : (
-              <Volume2 size={13} />
+              <Volume2 size={13} strokeWidth={1.5} />
             )}
             <span>Probar en navegador</span>
           </Button>
 
           <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              onPress={onClose}
-              className="text-slate-600 dark:text-slate-300 text-xs"
-            >
+            <Button variant="ghost" size="sm" onPress={onClose}>
               Cancelar
             </Button>
             <Button
               type="submit"
               form="add-phrase-form"
+              variant="solid"
               size="sm"
               isDisabled={!title.trim() || !text.trim() || isSaving}
-              className="bg-purple-600 hover:bg-purple-500 text-white font-semibold text-xs shadow-md shadow-purple-600/30 flex items-center gap-1.5"
+              className="flex items-center gap-1.5"
             >
               {isSaving ? (
                 <Loader2 size={13} className="animate-spin" />
               ) : (
-                <Sparkles size={13} />
+                <Sparkles size={13} strokeWidth={1.5} />
               )}
-              <span>Guardar Frase</span>
+              <span>Guardar frase</span>
             </Button>
           </div>
         </div>
@@ -142,43 +138,37 @@ export function AddPhraseModal({
       <form id="add-phrase-form" onSubmit={handleSubmit} className="space-y-4">
         {/* Title */}
         <div>
-          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-            Título / Nombre de la Frase
-          </label>
+          <label className="block mb-1 text-xs font-medium text-fg-2">Título o nombre de la frase</label>
           <input
             type="text"
             required
-            placeholder="Ej. Saludo de bienvenida, Entrada Épica, Victoria..."
+            placeholder="Ej. Saludo de bienvenida, entrada épica, victoria"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="glass-input w-full px-3.5 py-2.5 text-xs text-slate-900 dark:text-white"
+            className="glass-input w-full px-3 py-2 text-xs text-fg placeholder:text-fg-3"
           />
         </div>
 
         {/* Message Text */}
         <div>
-          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-            Texto a sintetizar
-          </label>
+          <label className="block mb-1 text-xs font-medium text-fg-2">Texto a sintetizar</label>
           <textarea
             required
             rows={3}
             maxLength={300}
-            placeholder="Escribe lo que dirá el bot..."
+            placeholder="Escribe lo que dirá el bot"
             value={text}
             onChange={(e) => setText(e.target.value)}
-            className="glass-input w-full p-3 text-xs text-slate-900 dark:text-white resize-none"
+            className="glass-input w-full p-3 text-xs text-fg placeholder:text-fg-3 resize-none"
           />
-          <div className="flex justify-end text-[10px] text-slate-400 mt-1">
+          <div className="flex justify-end text-xs font-mono tabular-nums text-fg-3 mt-1">
             {300 - text.length} caracteres disponibles
           </div>
         </div>
 
         {/* Voice Select */}
         <div>
-          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-            Voz del Sintetizador
-          </label>
+          <label className="block mb-1 text-xs font-medium text-fg-2">Voz del sintetizador</label>
           <GlassSelect
             value={selectedVoice}
             onChange={setSelectedVoice}
@@ -188,17 +178,17 @@ export function AddPhraseModal({
         </div>
 
         {saveError && (
-          <p className="text-[11px] text-rose-500 bg-rose-500/10 border border-rose-500/20 rounded-lg px-3 py-2">
+          <p className="text-xs text-danger bg-danger/10 border border-danger/20 rounded-lg px-3 py-2">
             {saveError}
           </p>
         )}
 
         {/* Pitch & Rate */}
-        <div className="grid grid-cols-2 gap-3.5 p-3 rounded-xl bg-black/[0.02] dark:bg-white/[0.02] border border-black/5 dark:border-white/5">
+        <div className="grid grid-cols-2 gap-3.5 p-3 rounded-xl border border-line bg-raised">
           <div>
             <div className="flex justify-between items-center mb-1">
-              <label className="text-[11px] font-medium text-slate-400">Tono</label>
-              <span className="text-[11px] font-mono text-purple-400">{pitch.toFixed(1)}x</span>
+              <label className="text-xs font-medium text-fg-2">Tono</label>
+              <span className="text-xs font-mono tabular-nums text-fg-2">{pitch.toFixed(1)}x</span>
             </div>
             <input
               type="range"
@@ -207,14 +197,14 @@ export function AddPhraseModal({
               step="0.1"
               value={pitch}
               onChange={(e) => setPitch(Number(e.target.value))}
-              className="w-full h-1 bg-black/10 dark:bg-white/10 rounded-full appearance-none cursor-pointer accent-purple-600"
+              className="w-full h-1 rounded-full appearance-none cursor-pointer bg-fg/15 accent-accent"
             />
           </div>
 
           <div>
             <div className="flex justify-between items-center mb-1">
-              <label className="text-[11px] font-medium text-slate-400">Velocidad</label>
-              <span className="text-[11px] font-mono text-purple-400">{rate.toFixed(1)}x</span>
+              <label className="text-xs font-medium text-fg-2">Velocidad</label>
+              <span className="text-xs font-mono tabular-nums text-fg-2">{rate.toFixed(1)}x</span>
             </div>
             <input
               type="range"
@@ -223,7 +213,7 @@ export function AddPhraseModal({
               step="0.1"
               value={rate}
               onChange={(e) => setRate(Number(e.target.value))}
-              className="w-full h-1 bg-black/10 dark:bg-white/10 rounded-full appearance-none cursor-pointer accent-purple-600"
+              className="w-full h-1 rounded-full appearance-none cursor-pointer bg-fg/15 accent-accent"
             />
           </div>
         </div>

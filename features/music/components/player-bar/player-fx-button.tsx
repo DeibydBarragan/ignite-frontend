@@ -54,27 +54,27 @@ export function PlayerFxButton() {
         onClick={toggleFx}
         disabled={isPlayerBusy}
         title={currentFilter ? `Filtro: ${AUDIO_FILTER_LABELS[currentFilter as keyof typeof AUDIO_FILTER_LABELS] ?? currentFilter}` : "Efectos de audio (8D, bassboost...)"}
-        className={`glass-btn px-2.5 py-1.5 text-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-40 ${
+        className={`px-2.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-40 ${
           currentFilter
-            ? "text-purple-600 dark:text-purple-400 border-purple-500/40 bg-purple-500/10"
-            : "text-slate-700 dark:text-slate-200 hover:border-purple-500/30"
+            ? "text-accent bg-accent-soft"
+            : "text-fg-2 hover:text-fg hover:bg-raised"
         }`}
       >
-        <SlidersHorizontal size={14} />
+        <SlidersHorizontal size={14} strokeWidth={1.5} />
         <span className="hidden lg:inline">{currentFilter ? (AUDIO_FILTER_LABELS[currentFilter as keyof typeof AUDIO_FILTER_LABELS] ?? currentFilter) : "FX"}</span>
       </button>
 
       {isFxOpen && fxCoords && typeof document !== "undefined" &&
         createPortal(
           <>
-            <div className="fixed inset-0 z-[10000]" onClick={() => setIsFxOpen(false)} aria-hidden="true" />
+            <div className="fixed inset-0 z-(--z-popover-scrim)" onClick={() => setIsFxOpen(false)} aria-hidden="true" />
             <div
               style={{
                 position: "fixed",
                 bottom: `${fxCoords.bottom}px`,
                 right: `${fxCoords.right}px`,
               }}
-              className="glass-dropdown w-48 p-1.5 z-[10001] bg-white/60 dark:bg-[#12151f]/65 backdrop-blur-2xl border border-black/10 dark:border-white/10 shadow-2xl max-h-64 overflow-y-auto custom-scrollbar glass-modal-enter space-y-0.5"
+              className="glass-dropdown w-48 p-1.5 z-(--z-popover) max-h-64 overflow-y-auto custom-scrollbar glass-modal-enter space-y-0.5"
             >
               <button
                 onClick={() => {
@@ -83,12 +83,12 @@ export function PlayerFxButton() {
                 }}
                 className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
                   !currentFilter
-                    ? "bg-purple-600/15 text-purple-600 dark:text-purple-400 font-semibold"
-                    : "text-slate-600 dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/5"
+                    ? "bg-accent-soft text-accent font-medium"
+                    : "text-fg-2 hover:text-fg hover:bg-raised"
                 }`}
               >
                 <span>Sin filtro</span>
-                {!currentFilter && <Check size={13} className="text-purple-500" />}
+                {!currentFilter && <Check size={13} strokeWidth={1.5} className="text-accent" />}
               </button>
               {AUDIO_FILTERS.map((name) => {
                 const isActive = currentFilter === name;
@@ -101,12 +101,12 @@ export function PlayerFxButton() {
                     }}
                     className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
                       isActive
-                        ? "bg-purple-600/15 text-purple-600 dark:text-purple-400 font-semibold"
-                        : "text-slate-600 dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/5"
+                        ? "bg-accent-soft text-accent font-medium"
+                        : "text-fg-2 hover:text-fg hover:bg-raised"
                     }`}
                   >
                     <span>{AUDIO_FILTER_LABELS[name]}</span>
-                    {isActive && <Check size={13} className="text-purple-500" />}
+                    {isActive && <Check size={13} strokeWidth={1.5} className="text-accent" />}
                   </button>
                 );
               })}

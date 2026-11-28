@@ -7,7 +7,7 @@ import { SavedPhrasesSkeleton } from "@/features/tts/components/saved-phrases-ca
 /** Barra de herramientas simulada: un control ancho a la izquierda y acciones a la derecha. */
 function ToolbarSkeleton() {
   return (
-    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3 rounded-2xl glass-card">
+    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3 glass-card">
       <Skeleton className="h-9 w-44 rounded-xl" />
       <div className="flex items-center gap-2">
         <Skeleton className="h-9 w-24 rounded-xl" />
@@ -46,7 +46,7 @@ export function SoundboardViewSkeleton() {
 export function TtsViewSkeleton() {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-5" aria-busy="true" aria-label="Cargando sintetizador de voz">
-      <div className="lg:col-span-2 glass-card p-5 sm:p-6 border border-black/5 dark:border-white/10 space-y-4">
+      <div className="lg:col-span-2 glass-card p-5 sm:p-6 space-y-4">
         <div className="flex items-center gap-2.5">
           <Skeleton className="h-8 w-8 rounded-lg" />
           <div className="space-y-1.5">
@@ -63,7 +63,7 @@ export function TtsViewSkeleton() {
         <Skeleton className="h-10 w-full rounded-xl" />
       </div>
       <div className="space-y-3">
-        <div className="glass-card p-4 border border-black/5 dark:border-white/10">
+        <div className="glass-card p-4">
           <SavedPhrasesSkeleton />
         </div>
       </div>
@@ -75,7 +75,7 @@ export function TtsViewSkeleton() {
 export function VoiceViewSkeleton() {
   return (
     <div className="space-y-5 pb-12" aria-busy="true" aria-label="Cargando comandos de voz">
-      <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 p-4 rounded-2xl glass-card border border-black/5 dark:border-white/10">
+      <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 p-4 glass-card">
         <div className="flex items-center gap-2.5">
           <Skeleton className="h-9 w-9 rounded-xl" />
           <div className="space-y-1.5">
@@ -88,7 +88,7 @@ export function VoiceViewSkeleton() {
           <Skeleton className="h-8 w-24 rounded-lg" />
         </div>
       </div>
-      <div className="flex items-center gap-1 p-1 rounded-xl glass-card w-fit">
+      <div className="flex items-center gap-1 p-1 glass-card w-fit">
         <Skeleton className="h-8 w-24 rounded-lg" />
         <Skeleton className="h-8 w-24 rounded-lg" />
       </div>

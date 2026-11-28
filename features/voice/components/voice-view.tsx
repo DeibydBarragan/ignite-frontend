@@ -5,7 +5,6 @@ import { useAuth } from "@/context/auth-context";
 import { useDevMode } from "@/features/auth/hooks/use-dev-mode";
 import { useToast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
-import { Tabs, type TabItem } from "@/components/ui/tabs";
 import { VoiceViewSkeleton } from "@/components/ui/view-skeletons";
 import {
   fetchGuildVoiceSettings,
@@ -16,22 +15,13 @@ import { VoiceWakeCard } from "./voice-wake-card";
 import { VoiceSpeechCard } from "./voice-speech-card";
 import { VoiceBindingsCard } from "./voice-bindings-card";
 import { VoiceDevConsole } from "./voice-dev-console";
-import { Save, AlertCircle, Bot, Mic, Headphones, LogOut, Terminal, ListMusic } from "lucide-react";
+import { Save, AlertCircle, Bot, Mic, Terminal, ListMusic } from "lucide-react";
 
 const VALID_TABS = ["general", "comandos", "consola"] as const;
 type VoiceTab = (typeof VALID_TABS)[number];
 
 export function VoiceView() {
-  const {
-    selectedGuildId,
-    selectedGuild,
-    isBotOnline,
-    botVoiceChannel,
-    isBotInVoice,
-    isJoiningVoice,
-    joinVoice,
-    leaveVoice,
-  } = useAuth();
+  const { selectedGuildId, isBotOnline } = useAuth();
   const { isDevMode } = useDevMode();
   const { toast } = useToast();
 
@@ -101,17 +91,14 @@ export function VoiceView() {
     }
   };
 
-  // Reset handler
   if (!selectedGuildId) {
     return (
-      <div className="glass-card p-10 flex flex-col items-center justify-center text-center max-w-lg mx-auto my-12 border border-black/5 dark:border-white/10">
-        <div className="w-14 h-14 rounded-2xl bg-purple-600/10 text-purple-600 dark:text-purple-400 flex items-center justify-center mb-4">
-          <Bot size={28} />
+      <div className="glass-card mx-auto my-12 flex max-w-lg flex-col items-center p-10 text-center">
+        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-raised text-fg-2">
+          <Bot size={24} strokeWidth={1.5} />
         </div>
-        <h2 className="text-base font-semibold text-slate-900 dark:text-white mb-2">
-          Selecciona un servidor
-        </h2>
-        <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+        <h2 className="mb-2 text-base font-medium text-fg">Selecciona un servidor</h2>
+        <p className="text-sm leading-relaxed text-fg-2">
           Para personalizar los comandos de voz y la palabra de activación, selecciona un servidor en la barra superior.
         </p>
       </div>
@@ -125,132 +112,91 @@ export function VoiceView() {
   // "consola" only exists in dev mode; fall back to general if dev mode is off
   const effectiveTab: VoiceTab = activeTab === "consola" && !isDevMode ? "general" : activeTab;
 
-  const tabs: TabItem[] = [
-    { id: "general", label: "General", icon: <Mic size={14} /> },
-    { id: "comandos", label: "Comandos", icon: <ListMusic size={14} /> },
-    ...(isDevMode ? [{ id: "consola", label: "Consola", icon: <Terminal size={14} /> }] : []),
+  const tabs = [
+    { id: "general", label: "General", icon: <Mic size={14} strokeWidth={1.5} /> },
+    { id: "comandos", label: "Comandos", icon: <ListMusic size={14} strokeWidth={1.5} /> },
+    ...(isDevMode ? [{ id: "consola", label: "Consola", icon: <Terminal size={14} strokeWidth={1.5} /> }] : []),
   ];
+
+  // Flechas, Inicio y Fin mueven entre pestañas (foco itinerante, como el componente Tabs compartido).
+  const onTabKeyDown = (e: React.KeyboardEvent) => {
+    const ids = tabs.map((tab) => tab.id);
+    const dir = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    const next = dir
+      ? ids[(ids.indexOf(effectiveTab) + dir + ids.length) % ids.length]
+      : e.key === "Home" ? ids[0] : e.key === "End" ? ids[ids.length - 1] : undefined;
+    if (!next) return;
+    e.preventDefault();
+    setActiveTab(next);
+    document.getElementById(`${next}-tab`)?.focus();
+  };
 
   return (
     <div className="space-y-5 pb-12">
-      {/* Compact sticky action bar: status + join/leave + save/reset */}
-      <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 p-4 rounded-2xl glass-card border border-black/5 dark:border-white/10 sticky top-2 z-10 backdrop-blur-xl shadow-xs">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="p-2 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 shrink-0">
-            <Mic size={18} />
-          </div>
-          <div className="min-w-0">
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-white truncate">
-              Comandos de Voz &bull; {selectedGuild?.name || "Servidor"}
-            </h2>
-            <p className="text-[11px] flex items-center gap-2 flex-wrap">
-              {!isBotOnline ? (
-                <span className="inline-flex items-center gap-1 text-rose-500 font-medium">
-                  <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
-                  Bot desconectado
-                </span>
-              ) : isBotInVoice ? (
-                <span className="inline-flex items-center gap-1 text-emerald-500 font-medium">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                  Escuchando en #{botVoiceChannel?.name}
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400 font-medium">
-                  <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
-                  Bot fuera del chat de voz
-                </span>
-              )}
-              <span className="text-slate-300 dark:text-slate-600">|</span>
-              {isDirty ? (
-                <span className="text-amber-500 font-medium">Cambios sin guardar</span>
-              ) : (
-                <span className="text-emerald-500 font-medium">Sincronizado</span>
-              )}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 self-end lg:self-auto flex-wrap justify-end">
-          {/* Master module toggle (moved out of the General tab) */}
-          <label className="flex items-center gap-2 cursor-pointer select-none mr-1">
-            <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
-              {settings.enabled ? "Módulo activado" : "Módulo pausado"}
-            </span>
-            <span className="relative inline-flex items-center">
-              <input
-                type="checkbox"
-                checked={settings.enabled}
-                onChange={(e) => setSettings({ ...settings, enabled: e.target.checked })}
-                className="sr-only peer"
-              />
-              <span className="w-11 h-6 bg-slate-300 dark:bg-slate-700 peer-focus-visible:ring-2 peer-focus-visible:ring-purple-500 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-600" />
-            </span>
-          </label>
-          <span className="h-5 w-px bg-black/10 dark:bg-white/10" />
-          {isBotInVoice ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={async () => {
-                const ok = await leaveVoice();
-                if (ok) toast("Bot desconectado del canal de voz.", "info");
-              }}
-              isLoading={isJoiningVoice}
-              className="text-xs text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 border border-rose-500/20"
-            >
-              <LogOut size={13} />
-              <span>Desconectar</span>
-            </Button>
-          ) : (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={async () => {
-                const ok = await joinVoice();
-                if (ok) toast("¡Bot conectado al canal de voz!", "success");
-                else toast("No se pudo unir al canal de voz. Entra primero a un canal en Discord.", "error");
-              }}
-              isLoading={isJoiningVoice}
-              isDisabled={!isBotOnline}
-              className="text-xs border border-purple-500/20 text-purple-600 dark:text-purple-400 hover:bg-purple-500/10"
-            >
-              <Headphones size={13} />
-              <span>Unir al Chat de Voz</span>
-            </Button>
-          )}
-          <span className="h-5 w-px bg-black/10 dark:bg-white/10" />
-          <Button
-            variant="solid"
-            size="sm"
-            onClick={handleSave}
-            isLoading={isSaving}
-            isDisabled={!isDirty || isSaving}
-            className="px-4"
+      {/* Una sola fila: subpestañas a la izquierda; estado, interruptor del módulo y Guardar a la derecha */}
+      <div>
+        <div className="glass-card flex flex-wrap items-center gap-x-3 gap-y-2 p-2">
+          <nav
+            role="tablist"
+            aria-label="Secciones de comandos de voz"
+            onKeyDown={onTabKeyDown}
+            className="flex max-w-full items-center gap-1 overflow-x-auto rounded-lg border border-line bg-raised p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
-            <Save size={14} />
-            <span>Guardar</span>
-          </Button>
+            {tabs.map((tab) => {
+              const isSelected = effectiveTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  id={`${tab.id}-tab`}
+                  role="tab"
+                  type="button"
+                  aria-selected={isSelected}
+                  aria-controls={`${tab.id}-panel`}
+                  tabIndex={isSelected ? 0 : -1}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`flex h-8 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-md border px-3 text-xs transition-colors ${
+                    isSelected ? "border-line bg-card font-medium text-fg" : "border-transparent text-fg-2 hover:text-fg"
+                  }`}
+                >
+                  <span className={isSelected ? "text-accent" : "text-fg-3"}>{tab.icon}</span>
+                  {tab.label}
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-2">
+            {isDirty ? (
+              <span className="text-xs text-warning">Cambios sin guardar</span>
+            ) : (
+              <span className="text-xs text-positive">Sincronizado</span>
+            )}
+            <label className="flex cursor-pointer select-none items-center gap-2">
+              <span className="text-xs font-medium text-fg">{settings.enabled ? "Módulo activado" : "Módulo pausado"}</span>
+              <span className="relative inline-flex items-center">
+                <input type="checkbox" checked={settings.enabled} onChange={(e) => setSettings({ ...settings, enabled: e.target.checked })} className="sr-only peer" />
+                <span className="h-6 w-11 rounded-full border border-line bg-raised after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-fg-3 after:transition-transform after:content-[''] peer-checked:border-accent peer-checked:bg-accent peer-checked:after:translate-x-full peer-checked:after:bg-accent-ink peer-focus-visible:ring-2 peer-focus-visible:ring-accent/30" />
+              </span>
+            </label>
+            <Button variant="solid" size="sm" onClick={handleSave} isLoading={isSaving} isDisabled={!isDirty || isSaving} className="px-4">
+              <Save size={14} strokeWidth={1.5} />
+              <span>Guardar</span>
+            </Button>
+          </div>
         </div>
       </div>
 
-      {/* Bot offline banner (only when the user cannot act, to avoid pushing everything down) */}
+      {/* Aviso de bot desconectado: solo cuando no se puede actuar */}
       {!isBotOnline && (
-        <div className="p-3 rounded-2xl bg-rose-500/[0.08] border border-rose-500/20 flex items-center gap-3 text-rose-600 dark:text-rose-400">
-          <AlertCircle size={16} className="shrink-0" />
-          <p className="text-[11px]">
-            <span className="font-semibold">Ignite Music está desconectado.</span>
-            <span className="opacity-90 ml-1">
-              Los cambios se guardan, pero el reconocimiento de voz no responderá hasta que el bot vuelva en línea.
-            </span>
-          </p>
+        <div className="flex items-start gap-3 rounded-xl border border-line bg-raised p-3 text-fg-2">
+          <AlertCircle size={16} strokeWidth={1.5} className="mt-0.5 shrink-0 text-warning" />
+          <p className="text-xs"><span className="font-medium text-fg">Ignite Music está desconectado.</span> Los cambios se guardan, pero el reconocimiento de voz no responderá hasta que el bot vuelva en línea.</p>
         </div>
       )}
 
-      <Tabs tabs={tabs} activeId={effectiveTab} onChange={setActiveTab} label="Secciones de comandos de voz" />
-
       {/* General: wake words + recognition language + confirmation voice/switch */}
       {effectiveTab === "general" && (
-        <div role="tabpanel" id="general-panel" aria-labelledby="general-tab" className="space-y-5">
+        <div role="tabpanel" id="general-panel" aria-labelledby="general-tab" className="grid items-start gap-5 lg:grid-cols-2">
           <VoiceWakeCard
             wakeWord={settings.wake_word}
             onWakeWordChange={(wake_word) => setSettings({ ...settings, wake_word })}
@@ -265,9 +211,7 @@ export function VoiceView() {
             ttsRate={settings.tts_rate ?? 1.0}
             onTtsRateChange={(tts_rate) => setSettings({ ...settings, tts_rate })}
             ttsEnabled={settings.tts_feedback_enabled}
-            onTtsEnabledChange={(tts_feedback_enabled) =>
-              setSettings({ ...settings, tts_feedback_enabled })
-            }
+            onTtsEnabledChange={(tts_feedback_enabled) => setSettings({ ...settings, tts_feedback_enabled })}
           />
         </div>
       )}

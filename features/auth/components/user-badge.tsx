@@ -1,10 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { DiscordUser } from "@/types/domain";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { CoverImage } from "@/components/ui/cover-image";
-import { LogOut, LogIn } from "lucide-react";
+import { Popover } from "@/components/ui/popover";
+import { ThemeSwitch } from "@/components/theme-toggle";
+import { DevModeSwitch } from "@/components/dev-mode-toggle";
+import { useDevMode } from "@/features/auth/hooks/use-dev-mode";
+import { ChevronDown, LogOut, LogIn } from "lucide-react";
 
 export interface UserBadgeProps {
   user: DiscordUser | null;
@@ -14,15 +18,18 @@ export interface UserBadgeProps {
 }
 
 export function UserBadge({ user, isLoggedIn, onLogin, onLogout }: UserBadgeProps) {
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
+  const anchorRef = useRef<HTMLDivElement>(null);
+  const { isDevUser, isDevMode } = useDevMode();
 
   if (!isLoggedIn || !user) {
     return (
       <button
         onClick={onLogin}
-        className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#5865f2] hover:bg-[#4752c4] text-white text-xs font-semibold shadow-md shadow-[#5865f2]/25 transition-all cursor-pointer"
+        className="flex h-9 items-center gap-2 px-3 rounded-lg bg-accent hover:bg-accent-hover text-accent-ink text-xs font-medium transition-colors cursor-pointer"
       >
-        <LogIn size={14} />
+        <LogIn size={14} strokeWidth={1.5} />
         <span>Conectar Discord</span>
       </button>
     );
@@ -30,34 +37,59 @@ export function UserBadge({ user, isLoggedIn, onLogin, onLogout }: UserBadgeProp
 
   return (
     <>
-      <div className="flex items-center gap-2">
-        <div className="glass-panel flex items-center gap-2 p-1.5 sm:px-3 sm:py-1.5 rounded-xl border border-black/10 dark:border-white/10 select-none">
-          <div className="relative">
-            <CoverImage
-              src={user.avatar}
-              alt={user.username}
-              sizes="28px"
-              className="w-7 h-7 rounded-full ring-1 ring-purple-500/40"
-            />
-            <span className="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#0b0d14]" />
-          </div>
-          <div className="hidden sm:block text-left">
-            <div className="text-xs font-semibold text-slate-900 dark:text-white leading-tight">
-              @{user.username}
-            </div>
-          </div>
-        </div>
-
+      <div ref={anchorRef}>
         <button
           type="button"
-          onClick={() => setIsLogoutModalOpen(true)}
-          aria-label="Cerrar sesión"
-          title="Cerrar sesión"
-          className="h-9 px-2.5 sm:px-3 rounded-xl font-medium text-xs flex items-center gap-1.5 cursor-pointer bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20 transition-all shrink-0"
+          onClick={() => setIsMenuOpen((open) => !open)}
+          aria-haspopup="dialog"
+          aria-expanded={isMenuOpen}
+          aria-label={`Cuenta de @${user.username}`}
+          className="glass-btn flex h-9 shrink-0 items-center gap-2 px-1.5 md:px-2.5"
         >
-          <LogOut size={15} />
-          <span className="hidden sm:inline">Cerrar sesión</span>
+          <div className="relative">
+            <CoverImage src={user.avatar} alt={user.username} sizes="24px" className="w-6 h-6 rounded-full" />
+            <span className="led absolute -bottom-0.5 -right-0.5 ring-2 ring-raised" />
+            {isDevUser && isDevMode && (
+              <span
+                className="led absolute -right-0.5 -top-0.5 ring-2 ring-raised"
+                data-state="warn"
+                title="Modo dev activo"
+              />
+            )}
+          </div>
+          <span className="hidden text-xs font-medium text-fg xl:block">@{user.username}</span>
+          <ChevronDown size={14} strokeWidth={1.5} className="hidden shrink-0 text-fg-3 xl:block" />
         </button>
+
+        <Popover isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)} anchor={anchorRef} label="Cuenta" className="md:w-72">
+          <div className="flex items-center gap-2.5 px-2 py-2">
+            <CoverImage src={user.avatar} alt={user.username} sizes="32px" className="h-8 w-8 shrink-0 rounded-full" />
+            <div className="min-w-0">
+              <p className="truncate text-xs font-medium text-fg">@{user.username}</p>
+              <p className="text-xs text-fg-3">Cuenta de Discord</p>
+            </div>
+          </div>
+
+          <div className="mt-1 border-t border-line pt-2">
+            <div className="flex items-center justify-between gap-3 px-2 py-1">
+              <span className="text-xs text-fg-2">Tema</span>
+              <ThemeSwitch />
+            </div>
+            <DevModeSwitch />
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setIsMenuOpen(false);
+              setIsLogoutModalOpen(true);
+            }}
+            className="mt-2 flex w-full cursor-pointer items-center gap-2 border-t border-line px-2 pb-1.5 pt-3 text-xs text-fg-2 transition-colors hover:text-danger"
+          >
+            <LogOut size={14} strokeWidth={1.5} />
+            <span>Cerrar sesión</span>
+          </button>
+        </Popover>
       </div>
 
       <ConfirmDialog
@@ -65,7 +97,7 @@ export function UserBadge({ user, isLoggedIn, onLogin, onLogout }: UserBadgeProp
         onClose={() => setIsLogoutModalOpen(false)}
         onConfirm={onLogout}
         maxWidth="sm"
-        icon={<LogOut size={20} className="text-rose-500" />}
+        icon={<LogOut size={20} strokeWidth={1.5} />}
         title="Cerrar sesión"
         subtitle="¿Estás seguro de que deseas salir?"
         confirmText="Cerrar sesión"
@@ -73,21 +105,14 @@ export function UserBadge({ user, isLoggedIn, onLogin, onLogout }: UserBadgeProp
         confirmIcon={<LogOut size={14} />}
       >
         <div className="space-y-3.5">
-          <div className="flex items-center gap-3 p-3 rounded-2xl bg-white/40 dark:bg-white/[0.04] border border-black/5 dark:border-white/10">
+          <div className="flex items-center gap-3 p-3 rounded-xl bg-raised border border-line">
             <div className="relative shrink-0">
-              <CoverImage
-                src={user.avatar}
-                alt={user.username}
-                sizes="40px"
-                className="w-10 h-10 rounded-full ring-2 ring-purple-500/30"
-              />
-              <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#0b0d14]" />
+              <CoverImage src={user.avatar} alt={user.username} sizes="40px" className="w-10 h-10 rounded-full" />
+              <span className="led absolute bottom-0 right-0 ring-2 ring-raised" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
-                @{user.username}
-              </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-sm font-medium text-fg truncate">@{user.username}</p>
+              <p className="text-xs text-fg-2">
                 Tu biblioteca y favoritos seguirán guardados para cuando regreses.
               </p>
             </div>

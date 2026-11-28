@@ -2,9 +2,10 @@
 
 import { useDevMode } from "@/features/auth/hooks/use-dev-mode";
 import { useToast } from "@/components/ui/toast";
-import { Terminal, ShieldAlert } from "lucide-react";
+import { Terminal } from "lucide-react";
 
-export function DevModeToggle() {
+/** Interruptor del modo desarrollador, para el menú de la cuenta. Solo lo ven los usuarios dev. */
+export function DevModeSwitch() {
   const { isDevUser, isDevMode, toggleDevMode } = useDevMode();
   const { toast } = useToast();
 
@@ -14,12 +15,12 @@ export function DevModeToggle() {
     const nextState = await toggleDevMode();
     if (nextState) {
       toast(
-        "⚡ Modo Dev ACTIVADO: Tus reproducciones no se registrarán en la base de datos.",
+        "Modo dev activado. Tus reproducciones no se registrarán en la base de datos.",
         "info"
       );
     } else {
       toast(
-        "Modo Dev DESACTIVADO: Tus reproducciones se registrarán normalmente en la base de datos.",
+        "Modo dev desactivado. Tus reproducciones se registrarán con normalidad.",
         "success"
       );
     }
@@ -28,35 +29,34 @@ export function DevModeToggle() {
   return (
     <button
       type="button"
+      role="switch"
+      aria-checked={isDevMode}
       onClick={handleClick}
       title={
         isDevMode
-          ? "Modo Desarrollador Activo: Las canciones que reproduzcas NO se guardarán en Supabase (song_plays)."
-          : "Modo Desarrollador Inactivo: Haz clic para evitar registrar tus reproducciones en la base de datos."
+          ? "Modo desarrollador activo: las canciones que reproduzcas no se guardarán en Supabase (song_plays)."
+          : "Modo desarrollador inactivo: actívalo para no registrar tus reproducciones en la base de datos."
       }
-      className={`group relative flex items-center gap-2 px-2.5 py-1.5 rounded-xl border text-xs font-medium transition-all cursor-pointer select-none ${
-        isDevMode
-          ? "bg-amber-500/15 hover:bg-amber-500/25 border-amber-500/40 text-amber-700 dark:text-amber-300 shadow-sm shadow-amber-500/10"
-          : "bg-black/[0.03] dark:bg-white/[0.04] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] border-black/10 dark:border-white/10 text-slate-600 dark:text-slate-400"
-      }`}
+      className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-2 py-2 text-left transition-colors hover:bg-raised"
     >
-      <div className="flex items-center gap-1.5">
-        {isDevMode ? (
-          <Terminal size={14} className="text-amber-500 dark:text-amber-400 animate-pulse" />
-        ) : (
-          <Terminal size={14} className="text-slate-400 dark:text-slate-500 group-hover:text-slate-600 dark:group-hover:text-slate-300 transition-colors" />
-        )}
-        <span className="hidden sm:inline">Modo Dev</span>
-      </div>
-
+      <span className="flex min-w-0 items-center gap-2">
+        <Terminal size={14} strokeWidth={1.5} className={isDevMode ? "text-warning" : "text-fg-3"} />
+        <span className="min-w-0">
+          <span className="block text-xs text-fg">Modo dev</span>
+          <span className="block text-xs text-fg-3">No se registran tus reproducciones</span>
+        </span>
+      </span>
       <span
-        className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold transition-colors ${
-          isDevMode
-            ? "bg-amber-500/25 text-amber-800 dark:text-amber-200 border border-amber-500/30"
-            : "bg-black/5 dark:bg-white/10 text-slate-500 dark:text-slate-400"
+        aria-hidden="true"
+        className={`relative h-5 w-9 shrink-0 rounded-full border transition-colors ${
+          isDevMode ? "border-warning bg-warning" : "border-line bg-raised"
         }`}
       >
-        {isDevMode ? "SIN BD" : "OFF"}
+        <span
+          className={`absolute left-0.5 top-0.5 h-3.5 w-3.5 rounded-full transition-transform ${
+            isDevMode ? "translate-x-4 bg-page" : "bg-fg-3"
+          }`}
+        />
       </span>
     </button>
   );

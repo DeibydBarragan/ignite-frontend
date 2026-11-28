@@ -17,7 +17,7 @@ import { STORAGE_KEYS } from "@/lib/storage-keys";
 import { useToast } from "@/components/ui/toast";
 import { MusicSearchBar } from "./music-search-bar";
 import { MusicCatalogTabs } from "./music-catalog-tabs";
-import { RadioHeader, TopSongsHeader } from "./recommendations-header";
+import { FavoritesHeader, RadioHeader, TopSongsHeader } from "./recommendations-header";
 import { MusicResultsSection } from "./music-results-section";
 import { SearchResultsSection } from "./search-results-section";
 import { buildSearchResults } from "../../lib/build-search-results";
@@ -180,34 +180,30 @@ export function MusicView() {
 
   return (
     <div className="space-y-4">
-      {/* ══════════ COMANDO: BÚSQUEDA Y DETECCIÓN DE ENLACES ══════════ */}
-      <div className="space-y-2.5">
-        <MusicSearchBar
-          searchInput={searchInput}
-          onSearchInputChange={setSearchInput}
-          isUrl={isUrl}
-          detectedPlatform={detectedPlatform}
-          isImporting={isImporting}
-          isPlayerBusy={isPlayerBusy}
-          pendingAction={pendingAction}
-          scope={searchScope}
-          onScopeChange={setSearchScope}
-          onSubmit={submitQuery}
-        />
-
-        {/* ══════════ TABS DE NAVEGACIÓN DEL CATÁLOGO ══════════ */}
-        <MusicCatalogTabs
-          activeTab={activeTab}
-          onTabChange={handleTabChange}
-          favoritesCount={favorites.length}
-          radioSongsCount={activeTab === "radio" ? recSongs.length : 0}
-          topSongsCount={activeTab === "top" ? recSongs.length : 0}
-          hasActiveRadio={currentSong !== null}
-          isPlayerBusy={isPlayerBusy}
-          onPlayFavorites={playFavorites}
-          scrollRef={catalogScrollRef}
-        />
-      </div>
+      {/* ══════════ BÚSQUEDA Y PESTAÑAS DEL CATÁLOGO: una sola fila en escritorio ══════════ */}
+      <MusicSearchBar
+        searchInput={searchInput}
+        onSearchInputChange={setSearchInput}
+        isUrl={isUrl}
+        detectedPlatform={detectedPlatform}
+        isImporting={isImporting}
+        isPlayerBusy={isPlayerBusy}
+        pendingAction={pendingAction}
+        scope={searchScope}
+        onScopeChange={setSearchScope}
+        onSubmit={submitQuery}
+        trailing={
+          <MusicCatalogTabs
+            activeTab={activeTab}
+            onTabChange={handleTabChange}
+            favoritesCount={favorites.length}
+            radioSongsCount={activeTab === "radio" ? recSongs.length : 0}
+            topSongsCount={activeTab === "top" ? recSongs.length : 0}
+            hasActiveRadio={currentSong !== null}
+            scrollRef={catalogScrollRef}
+          />
+        }
+      />
 
       {/* ══════════ CABECERA: RADIO EN VIVO ══════════ */}
       {!isSearchActive && activeTab === "radio" && (
@@ -219,6 +215,11 @@ export function MusicView() {
           onRefresh={refreshRecs}
           onPlayAll={playAllRecs}
         />
+      )}
+
+      {/* ══════════ CABECERA: MIS FAVORITOS ══════════ */}
+      {!isSearchActive && activeTab === "favorites" && favorites.length > 0 && (
+        <FavoritesHeader favoritesCount={favorites.length} isPlayerBusy={isPlayerBusy} onPlayAll={playFavorites} />
       )}
 
       {/* ══════════ CABECERA: TOP CANCIONES ══════════ */}

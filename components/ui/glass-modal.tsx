@@ -126,13 +126,13 @@ export function GlassModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[9999]"
+      className="fixed inset-0 z-(--z-modal)"
       role="dialog"
       aria-modal="true"
       aria-labelledby={title ? "glass-modal-title" : undefined}
     >
       <div
-        className="fixed inset-0 bg-black/30 dark:bg-black/45 transition-opacity duration-200"
+        className="fixed inset-0 glass-backdrop"
         onClick={handleClose}
         aria-hidden="true"
       />
@@ -141,7 +141,7 @@ export function GlassModal({
         <div
           ref={modalRef}
           tabIndex={-1}
-          className={`w-full ${MAX_WIDTH_MAP[maxWidth]} max-h-[calc(100dvh-3rem)] my-auto shrink-0 glass-modal-panel backdrop-blur-md rounded-3xl glass-modal-enter p-6 sm:p-7 flex flex-col pointer-events-auto relative outline-none ${className}`}
+          className={`w-full ${MAX_WIDTH_MAP[maxWidth]} max-h-[calc(100dvh-3rem)] my-auto shrink-0 glass-modal-panel glass-modal-enter p-6 sm:p-7 flex flex-col pointer-events-auto relative outline-none ${className}`}
           onClick={(e) => e.stopPropagation()}
         >
           {isDismissable && (
@@ -150,7 +150,7 @@ export function GlassModal({
               size="sm"
               variant="ghost"
               aria-label="Cerrar ventana"
-              className="absolute top-4 right-4 h-8 w-8 rounded-full text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-200/50 dark:hover:bg-white/10 shrink-0 z-20"
+              className="absolute top-4 right-4 h-8 w-8 text-fg-3 hover:text-fg hover:bg-raised shrink-0 z-20"
               onPress={handleClose}
             >
               <X size={17} />
@@ -158,21 +158,21 @@ export function GlassModal({
           )}
 
           {title && (
-            <div className="flex items-start gap-3 border-b border-black/5 dark:border-white/10 pb-4 mb-4 pr-7">
+            <div className="flex items-start gap-3 border-b border-line pb-4 mb-4 pr-7">
               {icon && (
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-500 border border-indigo-500/25">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
                   {icon}
                 </div>
               )}
               <div className="min-w-0">
                 <h3
                   id="glass-modal-title"
-                  className="text-lg font-bold tracking-tight text-slate-900 dark:text-white"
+                  className="text-lg font-medium text-fg"
                 >
                   {title}
                 </h3>
                 {subtitle && (
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  <p className="text-xs text-fg-2 mt-0.5">
                     {subtitle}
                   </p>
                 )}
@@ -185,7 +185,7 @@ export function GlassModal({
           </div>
 
           {footer && (
-            <div className="border-t border-black/5 dark:border-white/10 pt-4 mt-4 flex items-center justify-end gap-2.5 shrink-0">
+            <div className="border-t border-line pt-4 mt-4 flex items-center justify-end gap-2.5 shrink-0">
               {footer}
             </div>
           )}

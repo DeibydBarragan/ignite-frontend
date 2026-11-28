@@ -31,18 +31,18 @@ export function Pagination({
   onPageChange,
 }: PaginationProps) {
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-black/5 dark:border-white/5">
-      <div className="text-xs text-slate-500 dark:text-slate-400 font-mono">
+    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-line">
+      <div className="text-xs font-mono tabular-nums text-fg-3">
         Mostrando{" "}
-        <span className="font-semibold text-slate-900 dark:text-white">
+        <span className="font-medium text-fg-2">
           {(currentPage - 1) * itemsPerPage + 1}
         </span>
         –
-        <span className="font-semibold text-slate-900 dark:text-white">
+        <span className="font-medium text-fg-2">
           {Math.min(currentPage * itemsPerPage, totalItems)}
         </span>{" "}
         de{" "}
-        <span className="font-semibold text-slate-900 dark:text-white">
+        <span className="font-medium text-fg-2">
           {totalItems}
         </span>{" "}
         canciones
@@ -54,10 +54,10 @@ export function Pagination({
           type="button"
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage === 1}
-          className="glass-btn px-2.5 py-1.5 text-xs flex items-center gap-1 text-slate-600 dark:text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:text-purple-400 hover:border-purple-500/30 transition-all cursor-pointer"
+          className="glass-btn px-2.5 py-1.5 text-xs flex items-center gap-1 text-fg-2 disabled:opacity-40 disabled:cursor-not-allowed hover:text-accent transition-colors cursor-pointer"
           aria-label="Página anterior"
         >
-          <ChevronLeft size={14} />
+          <ChevronLeft size={14} strokeWidth={1.5} />
           <span className="hidden sm:inline">Anterior</span>
         </button>
 
@@ -67,7 +67,7 @@ export function Pagination({
             p === "..." ? (
               <span
                 key={`dots-${idx}`}
-                className="px-2 py-1 text-xs text-slate-400 select-none"
+                className="px-2 py-1 text-xs text-fg-3 select-none"
               >
                 …
               </span>
@@ -76,10 +76,10 @@ export function Pagination({
                 key={p}
                 type="button"
                 onClick={() => onPageChange(p)}
-                className={`min-w-[32px] h-8 px-2 rounded-xl text-xs font-semibold flex items-center justify-center transition-all cursor-pointer ${
+                className={`min-w-8 h-8 px-2 rounded-lg text-xs font-medium flex items-center justify-center transition-colors cursor-pointer ${
                   currentPage === p
-                    ? "bg-purple-600 text-white shadow-md shadow-purple-600/30 ring-1 ring-purple-500"
-                    : "glass-btn text-slate-600 dark:text-slate-300 hover:text-purple-400 hover:border-purple-500/30"
+                    ? "bg-accent text-accent-ink"
+                    : "glass-btn text-fg-2 hover:text-accent"
                 }`}
               >
                 {p}
@@ -93,11 +93,11 @@ export function Pagination({
           type="button"
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage === totalPages}
-          className="glass-btn px-2.5 py-1.5 text-xs flex items-center gap-1 text-slate-600 dark:text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:text-purple-400 hover:border-purple-500/30 transition-all cursor-pointer"
+          className="glass-btn px-2.5 py-1.5 text-xs flex items-center gap-1 text-fg-2 disabled:opacity-40 disabled:cursor-not-allowed hover:text-accent transition-colors cursor-pointer"
           aria-label="Página siguiente"
         >
           <span className="hidden sm:inline">Siguiente</span>
-          <ChevronRight size={14} />
+          <ChevronRight size={14} strokeWidth={1.5} />
         </button>
       </div>
     </div>

@@ -46,21 +46,23 @@ export interface VoiceBindingsCardProps {
   isDirty: boolean;
 }
 
+const ICON_PROPS = { size: 15, strokeWidth: 1.5 };
+
 const COMMAND_ICONS: Record<VoiceCommandId, React.ReactNode> = {
-  play: <Music size={16} className="text-purple-400" />,
-  play_next: <ArrowRightCircle size={16} className="text-cyan-400" />,
-  enqueue: <ListPlus size={16} className="text-blue-400" />,
-  skip: <SkipForward size={16} className="text-amber-400" />,
-  pause: <Pause size={16} className="text-slate-400" />,
-  resume: <Play size={16} className="text-emerald-400" />,
-  stop: <Square size={16} className="text-rose-400" />,
-  previous: <RotateCcw size={16} className="text-indigo-400" />,
-  shuffle: <Shuffle size={16} className="text-teal-400" />,
-  autoplay_on: <Repeat size={16} className="text-green-400" />,
-  autoplay_off: <Repeat size={16} className="text-slate-400" />,
-  volume: <Volume2 size={16} className="text-orange-400" />,
-  queue: <ListMusic size={16} className="text-violet-400" />,
-  hola_que_hace: <Sparkles size={16} className="text-pink-400" />,
+  play: <Music {...ICON_PROPS} />,
+  play_next: <ArrowRightCircle {...ICON_PROPS} />,
+  enqueue: <ListPlus {...ICON_PROPS} />,
+  skip: <SkipForward {...ICON_PROPS} />,
+  pause: <Pause {...ICON_PROPS} />,
+  resume: <Play {...ICON_PROPS} />,
+  stop: <Square {...ICON_PROPS} />,
+  previous: <RotateCcw {...ICON_PROPS} />,
+  shuffle: <Shuffle {...ICON_PROPS} />,
+  autoplay_on: <Repeat {...ICON_PROPS} />,
+  autoplay_off: <Repeat {...ICON_PROPS} />,
+  volume: <Volume2 {...ICON_PROPS} />,
+  queue: <ListMusic {...ICON_PROPS} />,
+  hola_que_hace: <Sparkles {...ICON_PROPS} />,
 };
 
 type CategoryId = "all" | "playback" | "control" | "queue";
@@ -76,12 +78,12 @@ const CATEGORIES: CategoryMeta[] = [
   {
     id: "all",
     label: "Todos",
-    icon: <Layers size={14} />,
+    icon: <Layers size={14} strokeWidth={1.5} />,
     commandIds: ["play", "play_next", "enqueue", "pause", "resume", "skip", "previous", "stop", "queue", "shuffle", "autoplay_on", "autoplay_off", "volume", "hola_que_hace"],
   },
-  { id: "playback", label: "Reproducir y Cola", icon: <Music size={14} />, commandIds: ["play", "play_next", "enqueue", "queue"] },
-  { id: "control", label: "Control de Audio", icon: <Play size={14} />, commandIds: ["pause", "resume", "skip", "previous", "stop"] },
-  { id: "queue", label: "Ajustes y Efectos", icon: <Shuffle size={14} />, commandIds: ["shuffle", "autoplay_on", "autoplay_off", "volume"] },
+  { id: "playback", label: "Reproducir y cola", icon: <Music size={14} strokeWidth={1.5} />, commandIds: ["play", "play_next", "enqueue", "queue"] },
+  { id: "control", label: "Control de audio", icon: <Play size={14} strokeWidth={1.5} />, commandIds: ["pause", "resume", "skip", "previous", "stop"] },
+  { id: "queue", label: "Ajustes y efectos", icon: <Shuffle size={14} strokeWidth={1.5} />, commandIds: ["shuffle", "autoplay_on", "autoplay_off", "volume"] },
 ];
 
 export function VoiceBindingsCard({
@@ -166,31 +168,22 @@ export function VoiceBindingsCard({
   };
 
   return (
-    <div className="glass-card p-5 sm:p-6 border border-black/5 dark:border-white/10 space-y-5">
+    <div className="glass-card p-5 sm:p-6 space-y-5">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-black/5 dark:border-white/5">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-line">
         <div>
           <div className="flex items-center gap-2.5">
-            <h3 className="font-bold text-base text-slate-900 dark:text-white tracking-tight">
-              Diccionario de Comandos
-            </h3>
-            <span className="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">
-              {VOICE_COMMANDS.length} comandos
-            </span>
+            <h3 className="font-medium text-base text-fg">Diccionario de comandos</h3>
+            <span className="font-mono text-xs tabular-nums text-fg-3">{VOICE_COMMANDS.length} comandos</span>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
+          <p className="text-sm text-fg-2 mt-1 max-w-2xl">
             Elige un comando a la izquierda para ver y editar sus frases y su respuesta hablada.
           </p>
         </div>
 
-        <div className="p-2.5 rounded-xl bg-purple-500/[0.08] dark:bg-purple-950/30 border border-purple-500/20 flex items-center gap-2 text-xs text-purple-700 dark:text-purple-300 shrink-0">
-          <Info size={15} className="shrink-0 text-purple-500" />
-          <span>
-            Palabra clave:{" "}
-            <span className="px-1.5 py-0.5 rounded bg-purple-500/20 font-mono font-bold text-purple-800 dark:text-purple-200">
-              {wakeWord || "bot"}
-            </span>
-          </span>
+        <div className="flex items-center gap-2 font-mono text-xs text-fg-3 shrink-0">
+          <Info size={14} strokeWidth={1.5} className="shrink-0" />
+          <span>Palabra clave: {wakeWord || "bot"}</span>
         </div>
       </div>
 
@@ -199,7 +192,7 @@ export function VoiceBindingsCard({
         {/* LEFT: search, categories and command list */}
         <div className="space-y-3">
           <div className="relative">
-            <Search size={14} className="absolute left-3 top-2.5 text-slate-400 pointer-events-none" />
+            <Search size={14} strokeWidth={1.5} className="absolute left-3 top-2.5 text-fg-3 pointer-events-none" />
             <input
               type="text"
               placeholder="Buscar comando o frase..."
@@ -208,7 +201,7 @@ export function VoiceBindingsCard({
               onKeyDown={(e) => {
                 if (e.key === "Escape") setSearchQuery("");
               }}
-              className="glass-input w-full pl-8 pr-7 py-1.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400"
+              className="glass-input w-full pl-8 pr-7 py-1.5 text-xs placeholder:text-fg-3"
             />
             {searchQuery.length > 0 && (
               <button
@@ -216,9 +209,9 @@ export function VoiceBindingsCard({
                 onClick={() => setSearchQuery("")}
                 title="Borrar búsqueda (Esc)"
                 aria-label="Borrar búsqueda"
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-fg-3 hover:text-fg hover:bg-raised transition-colors cursor-pointer"
               >
-                <X size={13} />
+                <X size={13} strokeWidth={1.5} />
               </button>
             )}
           </div>
@@ -233,10 +226,8 @@ export function VoiceBindingsCard({
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => setActiveCategory(cat.id)}
-                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                    isActive
-                      ? "bg-purple-600 text-white shadow-xs"
-                      : "text-slate-600 dark:text-slate-400 hover:bg-black/5 dark:hover:bg-white/5"
+                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                    isActive ? "bg-accent-soft text-accent" : "text-fg-2 hover:bg-raised hover:text-fg"
                   }`}
                 >
                   {cat.icon}
@@ -249,10 +240,10 @@ export function VoiceBindingsCard({
           <div
             role="listbox"
             aria-label="Comandos de voz"
-            className="rounded-2xl border border-black/5 dark:border-white/10 flex lg:flex-col overflow-x-auto lg:overflow-x-hidden lg:max-h-[520px] lg:overflow-y-auto scrollbar-thin divide-x lg:divide-x-0 lg:divide-y divide-black/5 dark:divide-white/5"
+            className="rounded-xl border border-line flex lg:flex-col overflow-x-auto lg:overflow-x-hidden lg:max-h-[520px] lg:overflow-y-auto scrollbar-thin divide-x lg:divide-x-0 lg:divide-y divide-line"
           >
             {filteredCommands.length === 0 ? (
-              <div className="p-6 text-center text-xs text-slate-400">
+              <div className="p-6 text-center text-xs text-fg-3">
                 Sin resultados para &ldquo;{searchQuery}&rdquo;.
               </div>
             ) : (
@@ -269,30 +260,19 @@ export function VoiceBindingsCard({
                       setSelectedId(cmd.id);
                       setCustomInput("");
                     }}
-                    className={`w-full flex items-center gap-2.5 px-3 py-2.5 text-left transition-colors shrink-0 min-w-[180px] lg:min-w-0 cursor-pointer ${
-                      isActive
-                        ? "bg-purple-500/10 dark:bg-purple-500/15"
-                        : "hover:bg-black/[0.03] dark:hover:bg-white/[0.04]"
+                    className={`w-full h-14 flex items-center gap-2.5 px-3 text-left transition-colors shrink-0 min-w-[180px] lg:min-w-0 cursor-pointer ${
+                      isActive ? "bg-accent-soft text-accent" : "text-fg hover:bg-raised"
                     }`}
                   >
-                    <div className="p-1.5 rounded-lg bg-black/[0.04] dark:bg-white/[0.06] shrink-0">
-                      {COMMAND_ICONS[cmd.id]}
-                    </div>
+                    <div className="p-1.5 rounded-md bg-raised text-fg-2 shrink-0">{COMMAND_ICONS[cmd.id]}</div>
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-semibold text-slate-900 dark:text-white truncate">
-                          {cmd.label}
-                        </span>
-                      </div>
-                      <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                      <span className="block text-xs font-medium truncate">{cmd.label}</span>
+                      <span className={`block font-mono text-xs truncate ${isActive ? "text-accent" : "text-fg-3"}`}>
                         {cmd.defaultPhrases.length} de fábrica
                         {count > 0 && ` · ${count} propia${count > 1 ? "s" : ""}`}
                       </span>
                     </div>
-                    <ChevronRight
-                      size={14}
-                      className={`shrink-0 transition-colors ${isActive ? "text-purple-500" : "text-slate-300 dark:text-slate-600"}`}
-                    />
+                    <ChevronRight size={14} strokeWidth={1.5} className={`shrink-0 ${isActive ? "text-accent" : "text-fg-3"}`} />
                   </button>
                 );
               })
@@ -301,42 +281,31 @@ export function VoiceBindingsCard({
         </div>
 
         {/* RIGHT: detail of the selected command */}
-        <div className="rounded-2xl border border-black/5 dark:border-white/10 p-4 sm:p-5 space-y-4 bg-black/[0.02] dark:bg-white/[0.02]">
+        <div className="rounded-xl bg-raised p-4 sm:p-5 space-y-4">
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-purple-500/10 dark:bg-purple-500/20 border border-purple-500/20 shrink-0">
-                {COMMAND_ICONS[selected.id]}
-              </div>
+              <div className="p-2 rounded-md bg-card text-fg-2 shrink-0">{COMMAND_ICONS[selected.id]}</div>
               <div>
-                <h4 className="font-semibold text-sm text-slate-900 dark:text-white">{selected.label}</h4>
-                <span className="text-[10px] font-mono text-purple-600 dark:text-purple-400">ID: /{selected.id}</span>
+                <h4 className="font-medium text-sm text-fg">{selected.label}</h4>
+                <span className="block font-mono text-xs text-fg-3">ID: /{selected.id}</span>
               </div>
             </div>
-            <span
-              className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-medium shrink-0 border ${
-                selected.requiresParam
-                  ? "bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/20"
-                  : "bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/20"
-              }`}
-            >
+            <span className="px-2 py-0.5 rounded-md border border-line font-mono text-xs text-fg-3 shrink-0">
               {selected.requiresParam ? "+ parámetro" : "sin parámetro"}
             </span>
           </div>
 
-          <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">{selected.description}</p>
+          <p className="text-sm text-fg-2">{selected.description}</p>
 
           {/* Default phrases */}
           <div>
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1.5">
-              <Lock size={11} className="text-slate-400" />
+            <div className="flex items-center gap-1.5 text-xs font-medium text-fg-2 mb-1.5">
+              <Lock size={13} strokeWidth={1.5} className="text-fg-3" />
               <span>Frases de fábrica:</span>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {selected.defaultPhrases.map((phrase) => (
-                <span
-                  key={phrase}
-                  className="px-2.5 py-1 rounded-lg text-xs font-mono font-medium bg-black/[0.04] dark:bg-white/[0.06] text-slate-800 dark:text-slate-200 border border-black/5 dark:border-white/5"
-                >
+                <span key={phrase} className="px-2 py-1 rounded-md border border-line font-mono text-xs text-fg">
                   &ldquo;{phrase}&rdquo;
                 </span>
               ))}
@@ -345,27 +314,24 @@ export function VoiceBindingsCard({
 
           {/* Custom phrases */}
           <div>
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-purple-600 dark:text-purple-400 mb-1.5">
-              <Sparkles size={11} className="text-purple-500" />
+            <div className="flex items-center gap-1.5 text-xs font-medium text-fg-2 mb-1.5">
+              <Sparkles size={13} strokeWidth={1.5} className="text-fg-3" />
               <span>Tus frases ({selectedCustom.length}):</span>
             </div>
             {selectedCustom.length === 0 ? (
-              <p className="text-[11px] text-slate-400 italic">Aún no añades frases propias.</p>
+              <p className="text-xs text-fg-3">Aún no añades frases propias.</p>
             ) : (
               <div className="flex flex-wrap gap-1.5">
                 {selectedCustom.map((phrase) => (
-                  <span
-                    key={phrase}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-purple-500/15 text-purple-800 dark:text-purple-200 border border-purple-500/30"
-                  >
+                  <span key={phrase} className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md border border-line font-mono text-xs text-fg">
                     <span>&ldquo;{phrase}&rdquo;</span>
                     <button
                       type="button"
                       onClick={() => handleRemovePhrase(phrase)}
-                      className="text-purple-500 hover:text-rose-500 transition-colors cursor-pointer"
+                      className="text-fg-3 hover:text-danger transition-colors cursor-pointer"
                       title={`Eliminar frase "${phrase}"`}
                     >
-                      <X size={12} />
+                      <X size={12} strokeWidth={1.5} />
                     </button>
                   </span>
                 ))}
@@ -386,32 +352,30 @@ export function VoiceBindingsCard({
                   handleAddPhrase();
                 }
               }}
-              className="glass-input flex-1 px-3 py-1.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400"
+              className="glass-input flex-1 px-3 py-1.5 text-xs placeholder:text-fg-3"
             />
-            <Button variant="solid" size="sm" onClick={handleAddPhrase} isDisabled={!customInput.trim()} className="h-8 px-3 text-xs">
-              <Plus size={13} className="mr-1" />
+            <Button variant="solid" size="sm" onClick={handleAddPhrase} isDisabled={!customInput.trim()} className="px-3">
+              <Plus size={14} strokeWidth={1.5} />
               <span>Añadir</span>
             </Button>
           </div>
 
           {/* Example */}
-          <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5 flex-wrap">
-            <span className="font-semibold text-slate-600 dark:text-slate-300">Ejemplo:</span>
-            <span className="font-mono text-purple-600 dark:text-purple-300">
+          <div className="text-xs text-fg-3 flex items-center gap-1.5 flex-wrap">
+            <span className="font-medium text-fg-2">Ejemplo:</span>
+            <span className="font-mono text-fg-2">
               &ldquo;{wakeWord || "bot"} {selected.defaultPhrases[0]}{" "}
               {selected.paramPlaceholder ? selected.paramPlaceholder.split(",")[0].replace("ej. ", "") : ""}&rdquo;
             </span>
           </div>
 
           {/* Spoken reply template for THIS command */}
-          <div className="pt-3 border-t border-black/5 dark:border-white/5 space-y-2">
+          <div className="pt-3 border-t border-line space-y-2">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                <MessageSquareQuote size={13} className="text-purple-500" />
+              <div className="flex items-center gap-1.5 text-xs font-medium text-fg-2">
+                <MessageSquareQuote size={14} strokeWidth={1.5} className="text-fg-3" />
                 <span>Respuesta hablada</span>
-                {!ttsEnabled && (
-                  <span className="text-[10px] font-normal text-slate-400">(confirmación desactivada)</span>
-                )}
+                {!ttsEnabled && <span className="font-normal text-fg-3">(confirmación desactivada)</span>}
               </div>
               {templateIsCustom && (
                 <Button
@@ -419,9 +383,9 @@ export function VoiceBindingsCard({
                   size="icon"
                   onClick={handleResetTemplate}
                   title="Restaurar respuesta predeterminada"
-                  className="h-6 w-6 text-slate-400 hover:text-purple-500"
+                  className="h-6 w-6 text-fg-3 hover:text-fg"
                 >
-                  <RotateCcw size={11} />
+                  <RotateCcw size={12} strokeWidth={1.5} />
                 </Button>
               )}
             </div>
@@ -431,9 +395,9 @@ export function VoiceBindingsCard({
               onChange={(e) => handleTemplateChange(e.target.value)}
               placeholder={selected.defaultTemplate}
               disabled={!ttsEnabled}
-              className="glass-input w-full px-3 py-1.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 disabled:opacity-50"
+              className="glass-input w-full px-3 py-1.5 text-xs placeholder:text-fg-3 disabled:opacity-50"
             />
-            <p className="text-[10px] text-slate-400 dark:text-slate-500">
+            <p className="text-xs text-fg-3">
               {selected.requiresParam
                 ? `Usa {query} para incluir lo que dijiste. Por defecto: "${selected.defaultTemplate}"`
                 : `Por defecto: "${selected.defaultTemplate}"`}
@@ -442,10 +406,10 @@ export function VoiceBindingsCard({
 
           {/* In-form save: appears while there are unsaved changes (phrases or reply) */}
           {isDirty && (
-            <div className="pt-3 border-t border-black/5 dark:border-white/5 flex items-center justify-between gap-2">
-              <span className="text-[11px] text-amber-500 font-medium">Cambios sin guardar</span>
+            <div className="pt-3 border-t border-line flex items-center justify-between gap-2">
+              <span className="text-xs text-warning">Cambios sin guardar</span>
               <Button variant="solid" size="sm" onClick={onSave} isLoading={isSaving} isDisabled={isSaving} className="px-4">
-                <Save size={14} />
+                <Save size={14} strokeWidth={1.5} />
                 <span>Guardar</span>
               </Button>
             </div>

@@ -47,7 +47,7 @@ export function Tabs({ tabs, activeId, onChange, label }: TabsProps) {
     <div
       role="tablist"
       aria-label={label}
-      className="flex items-center gap-1 overflow-x-auto rounded-2xl glass-card border border-black/5 dark:border-white/10 p-1.5 scrollbar-thin"
+      className="flex items-center gap-1 overflow-x-auto glass-panel p-1.5 scrollbar-thin"
     >
       {tabs.map((tab, index) => {
         const isActive = tab.id === activeId;
@@ -65,17 +65,17 @@ export function Tabs({ tabs, activeId, onChange, label }: TabsProps) {
             tabIndex={isActive ? 0 : -1}
             onClick={() => onChange(tab.id)}
             onKeyDown={(e) => onKeyDown(e, index)}
-            className={`relative inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer ${
+            className={`relative inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 h-8 text-xs font-medium transition-colors cursor-pointer ${
               isActive
-                ? "bg-purple-600 text-white shadow-xs"
-                : "text-slate-600 dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/10"
+                ? "bg-accent text-accent-ink"
+                : "text-fg-2 hover:bg-raised hover:text-fg"
             }`}
           >
             {tab.icon}
             <span>{tab.label}</span>
             {tab.dot && (
               <span
-                className={`ml-0.5 h-1.5 w-1.5 rounded-full ${isActive ? "bg-white" : "bg-amber-500"}`}
+                className={`ml-0.5 h-1.5 w-1.5 rounded-full ${isActive ? "bg-accent-ink" : "bg-warning"}`}
                 aria-label="cambios sin guardar"
               />
             )}

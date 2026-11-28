@@ -92,7 +92,7 @@ export function SoundboardProvider({ children }: { children: ReactNode }) {
             description: res.success
               ? `Efecto ${sound.emoji || "🔊"} '${sound.name}' emitido en ${res.channel?.name || channelName}`
               : res.code === "NO_AUDIO_FILE"
-                ? `Efecto ${sound.emoji || "🔊"} '${sound.name}' sin audio en el bot — súbelo con el icono ⬆️ del pad`
+                ? `Efecto ${sound.emoji || "🔊"} '${sound.name}' sin audio en el bot. Súbelo con el icono de subir del pad`
                 : res.error || "No se pudo emitir el sonido en Discord",
           });
         })
@@ -181,8 +181,8 @@ export function SoundboardProvider({ children }: { children: ReactNode }) {
 
       addLiveEvent({
         type: "voice_trigger",
-        title: "Disparador de Frase Detectado",
-        description: `Alguien dijo '${trigger.phrase}' en Discord ➜ Sonido ${trigger.soundEmoji || "🔊"} ${trigger.soundName}`,
+        title: "Disparador de frase detectado",
+        description: `Alguien dijo '${trigger.phrase}' en Discord. Sonido ${trigger.soundEmoji || "🔊"} ${trigger.soundName}`,
       });
     },
     [auth.isLoggedIn, phraseTriggers, playSound, addLiveEvent]

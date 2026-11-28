@@ -83,62 +83,34 @@ export function EditSoundModal({
       maxWidth="md"
       icon={<Pencil size={20} />}
       title="Editar sonido"
-      subtitle={sound ? `«${sound.name}» — cambios en el catálogo de sonidos` : undefined}
+      subtitle={sound ? `«${sound.name}». Cambios en el catálogo de sonidos` : undefined}
       footer={
         <div className="flex items-center justify-between w-full">
           <div>
             {confirmDelete ? (
               <div className="flex items-center gap-1.5">
-                <Button
-                  size="sm"
-                  isDisabled={isDeleting}
-                  onPress={handleDelete}
-                  className="bg-rose-600 hover:bg-rose-500 text-white font-semibold text-xs h-8 px-2.5 cursor-pointer flex items-center gap-1"
-                >
-                  {isDeleting ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
+                <Button size="sm" variant="danger-soft" isDisabled={isDeleting} onPress={handleDelete}>
+                  {isDeleting ? <Loader2 size={14} strokeWidth={1.5} className="animate-spin" /> : <Trash2 size={14} strokeWidth={1.5} />}
                   <span>{isDeleting ? "Eliminando" : "¿Confirmar borrar?"}</span>
                 </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  isDisabled={isDeleting}
-                  onPress={() => setConfirmDelete(false)}
-                  className="text-xs h-8 text-slate-400 cursor-pointer px-2"
-                >
+                <Button size="sm" variant="ghost" isDisabled={isDeleting} onPress={() => setConfirmDelete(false)}>
                   Cancelar
                 </Button>
               </div>
             ) : (
-              <Button
-                size="sm"
-                variant="ghost"
-                onPress={() => setConfirmDelete(true)}
-                className="text-rose-500 hover:bg-rose-500/10 flex items-center gap-1.5 text-xs h-8 cursor-pointer"
-              >
-                <Trash2 size={13} />
+              <Button size="sm" variant="ghost" onPress={() => setConfirmDelete(true)}>
+                <Trash2 size={14} strokeWidth={1.5} className="text-danger" />
                 <span>Eliminar sonido</span>
               </Button>
             )}
           </div>
 
           <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              onPress={onClose}
-              isDisabled={isSaving || isDeleting}
-              className="text-slate-600 dark:text-slate-300 cursor-pointer text-xs h-8"
-            >
+            <Button variant="ghost" size="sm" onPress={onClose} isDisabled={isSaving || isDeleting}>
               Cancelar
             </Button>
-            <Button
-              type="submit"
-              form="edit-sound-form"
-              size="sm"
-              isDisabled={isSaving || isDeleting}
-              className="bg-purple-600 hover:bg-purple-500 text-white font-semibold shadow-xs flex items-center gap-1.5 cursor-pointer text-xs h-8"
-            >
-              {isSaving && <Loader2 size={13} className="animate-spin" />}
+            <Button type="submit" form="edit-sound-form" variant="solid" size="sm" isDisabled={isSaving || isDeleting}>
+              {isSaving && <Loader2 size={14} strokeWidth={1.5} className="animate-spin" />}
               <span>{isSaving ? "Guardando" : "Guardar cambios"}</span>
             </Button>
           </div>
@@ -147,35 +119,29 @@ export function EditSoundModal({
     >
       <form id="edit-sound-form" onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
-            Nombre del Sonido
-          </label>
+          <label className="text-xs font-medium text-fg-2 block mb-1">Nombre del sonido</label>
           <input
             type="text"
             required
-            placeholder="Ej. Victory Fanfare, Bruh Sound, Oof..."
+            placeholder="Ej. Victory Fanfare, Bruh Sound, Oof"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="glass-input w-full px-3.5 py-2.5 text-xs text-slate-900 dark:text-white"
+            className="glass-input w-full px-3.5 py-2.5 text-xs text-fg placeholder:text-fg-3"
           />
         </div>
 
         <div className="grid grid-cols-2 gap-3 items-start">
           <div>
             <div className="flex items-center justify-between mb-1 h-5">
-              <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                Emoji
-              </label>
-              <span className="text-[10px] text-slate-400 font-normal">Opcional</span>
+              <label className="text-xs font-medium text-fg-2">Emoji</label>
+              <span className="text-xs text-fg-3">Opcional</span>
             </div>
             <EmojiPicker value={emoji} onChange={setEmoji} />
           </div>
 
           <div>
             <div className="flex items-center justify-between mb-1 h-5">
-              <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                Categoría
-              </label>
+              <label className="text-xs font-medium text-fg-2">Categoría</label>
             </div>
             <GlassSelect
               value={category}
@@ -194,14 +160,12 @@ export function EditSoundModal({
 
         <SoundScopeSelector scope={scope} onChange={setScope} />
 
-        <p className="text-[11px] text-slate-400">
-          Para cambiar el audio hay que usar el icono ⬆️ del pad (reemplaza el .mp3).
+        <p className="text-xs text-fg-3">
+          Para cambiar el audio, usa el icono de subir del pad (reemplaza el .mp3).
         </p>
 
         {error && (
-          <p className="text-[11px] text-rose-500 bg-rose-500/10 border border-rose-500/20 rounded-lg px-3 py-2">
-            {error}
-          </p>
+          <p className="text-xs text-danger bg-danger/10 border border-danger/20 rounded-lg px-3 py-2">{error}</p>
         )}
       </form>
     </GlassModal>

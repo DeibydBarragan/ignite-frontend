@@ -2,7 +2,7 @@
 
 import type { EmojiGroup } from "@/lib/emoji-data";
 import { EMOJI_GROUPS } from "@/lib/emoji-data";
-import { Ban, Search, X } from "lucide-react";
+import { Ban, LayoutGrid, Search, X } from "lucide-react";
 
 export interface EmojiPickerPanelProps {
   style: React.CSSProperties;
@@ -38,56 +38,53 @@ export function EmojiPickerPanel({
   return (
     <div
       style={style}
-      className="glass-dropdown w-80 max-w-[calc(100vw-20px)] flex flex-col p-2.5 z-[10001] bg-white/55 dark:bg-[#12151f]/55 backdrop-blur-xl border border-black/10 dark:border-white/10 shadow-2xl glass-modal-enter gap-2"
+      className="glass-dropdown w-80 max-w-[calc(100vw-20px)] flex flex-col p-2.5 z-(--z-popover) glass-modal-enter gap-2"
     >
       {/* Buscador de emojis */}
       <div className="relative shrink-0">
-        <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+        <Search size={14} strokeWidth={1.5} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-3" />
         <input
           ref={searchInputRef}
           type="text"
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Buscar (ej. risa, pato, trompeta...)"
-          className="glass-input w-full pl-8 pr-7 py-1.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:ring-1 focus:ring-purple-500"
+          placeholder="Buscar (ej. risa, pato, trompeta)"
+          className="glass-input w-full pl-8 pr-7 py-1.5 text-xs text-fg placeholder:text-fg-3"
         />
         {search && (
           <button
             type="button"
             onClick={() => onSearchChange("")}
-            className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+            className="absolute right-2 top-1/2 -translate-y-1/2 text-fg-3 hover:text-fg"
           >
-            <X size={12} />
+            <X size={14} strokeWidth={1.5} />
           </button>
         )}
       </div>
 
       {/* Pestañas de categorías rápidas (cuando no hay búsqueda activa) */}
       {!search && (
-        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-1 text-[11px] shrink-0 border-b border-black/5 dark:border-white/5">
+        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-1 text-xs shrink-0 border-b border-line">
           <button
             type="button"
             onClick={() => onCategoryChange("all")}
-            className={`px-2 py-0.5 rounded-lg whitespace-nowrap transition-colors cursor-pointer shrink-0 font-medium ${
-              activeCategory === "all"
-                ? "bg-purple-600 text-white shadow-xs"
-                : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5"
+            className={`glass-pill inline-flex items-center gap-1 px-2 py-0.5 whitespace-nowrap cursor-pointer shrink-0 ${
+              activeCategory === "all" ? "glass-pill-active" : "text-fg-2 hover:text-fg"
             }`}
           >
-            ✨ Todos
+            <LayoutGrid size={14} strokeWidth={1.5} />
+            Todos
           </button>
           {EMOJI_GROUPS.map((cat) => (
             <button
               key={cat.id}
               type="button"
               onClick={() => onCategoryChange(cat.id)}
-              className={`px-2 py-0.5 rounded-lg whitespace-nowrap transition-colors cursor-pointer shrink-0 font-medium ${
-                activeCategory === cat.id
-                  ? "bg-purple-600 text-white shadow-xs"
-                  : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5"
+              className={`glass-pill px-2 py-0.5 whitespace-nowrap cursor-pointer shrink-0 ${
+                activeCategory === cat.id ? "glass-pill-active" : "text-fg-2 hover:text-fg"
               }`}
             >
-              {cat.icon} {cat.label.split(" ")[0]}
+              {cat.label.split(" ")[0]}
             </button>
           ))}
         </div>
@@ -96,12 +93,12 @@ export function EmojiPickerPanel({
       {/* Cuadrícula de emojis con scroll */}
       <div className="overflow-y-auto custom-scrollbar flex-1 max-h-56 pr-0.5 space-y-2.5">
         {filteredGroups.length === 0 ? (
-          <div className="py-6 text-center text-xs text-slate-400">
+          <div className="py-6 text-center text-xs text-fg-3">
             <p>No se encontraron emojis para &ldquo;{search}&rdquo;</p>
             <button
               type="button"
               onClick={() => onPick(search.trim())}
-              className="mt-2 px-3 py-1 rounded-lg bg-purple-600/15 text-purple-600 dark:text-purple-400 font-semibold hover:bg-purple-600/25 transition-colors"
+              className="glass-btn mt-2 px-3 py-1.5 text-xs text-fg"
             >
               Usar &ldquo;{search.trim()}&rdquo; como emoji
             </button>
@@ -109,11 +106,9 @@ export function EmojiPickerPanel({
         ) : (
           filteredGroups.map((group) => (
             <div key={group.id}>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1 flex items-center justify-between">
+              <p className="text-xs font-medium text-fg-3 mb-1 flex items-center justify-between">
                 <span>{group.label}</span>
-                <span className="font-mono text-[9px] opacity-60 tabular-nums">
-                  {group.emojis.length}
-                </span>
+                <span className="font-mono text-xs tabular-nums">{group.emojis.length}</span>
               </p>
               <div className="grid grid-cols-8 gap-1">
                 {[...new Set(group.emojis)].map((emoji) => (
@@ -122,10 +117,8 @@ export function EmojiPickerPanel({
                     type="button"
                     onClick={() => onPick(emoji)}
                     title={emoji}
-                    className={`h-8 w-8 rounded-lg text-lg flex items-center justify-center transition-all cursor-pointer hover:bg-purple-500/20 hover:scale-125 active:scale-95 ${
-                      value === emoji
-                        ? "bg-purple-500/25 ring-1.5 ring-purple-500 text-white"
-                        : "hover:bg-black/5 dark:hover:bg-white/5"
+                    className={`h-8 w-8 rounded-md text-lg flex items-center justify-center transition-colors cursor-pointer active:scale-[0.98] ${
+                      value === emoji ? "bg-accent-soft ring-1 ring-accent" : "hover:bg-raised"
                     }`}
                   >
                     {emoji}
@@ -138,7 +131,7 @@ export function EmojiPickerPanel({
       </div>
 
       {/* Pie: Pegar emoji personalizado o quitar */}
-      <div className="pt-2 border-t border-black/5 dark:border-white/10 space-y-1.5 shrink-0">
+      <div className="pt-2 border-t border-line space-y-1.5 shrink-0">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -150,14 +143,14 @@ export function EmojiPickerPanel({
             type="text"
             value={custom}
             onChange={(e) => onCustomChange(e.target.value)}
-            placeholder="O pega tu propio emoji…"
+            placeholder="O pega tu propio emoji"
             maxLength={32}
-            className="glass-input flex-1 min-w-0 px-2 py-1 text-xs text-slate-900 dark:text-white placeholder:text-slate-400"
+            className="glass-input flex-1 min-w-0 px-2 py-1 text-xs text-fg placeholder:text-fg-3"
           />
           <button
             type="submit"
             disabled={!custom.trim()}
-            className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-purple-600 hover:bg-purple-500 disabled:opacity-40 text-white transition-all cursor-pointer disabled:cursor-not-allowed shrink-0"
+            className="px-2.5 py-1 rounded-lg text-xs font-medium bg-accent hover:bg-accent-hover disabled:opacity-40 text-accent-ink transition-colors cursor-pointer disabled:cursor-not-allowed shrink-0"
           >
             Usar
           </button>
@@ -166,9 +159,9 @@ export function EmojiPickerPanel({
         <button
           type="button"
           onClick={onClear}
-          className="w-full flex items-center justify-center gap-1.5 px-2 py-1 rounded-lg text-[11px] text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
+          className="w-full flex items-center justify-center gap-1.5 px-2 py-1 rounded-lg text-xs text-fg-3 hover:text-fg hover:bg-raised transition-colors cursor-pointer"
         >
-          <Ban size={12} />
+          <Ban size={14} strokeWidth={1.5} />
           <span>Sin emoji</span>
         </button>
       </div>

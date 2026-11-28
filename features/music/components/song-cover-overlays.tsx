@@ -9,7 +9,10 @@ export interface SongCoverOverlaysProps {
   showEqualizer: boolean;
 }
 
-/** Overlays de la carátula: carga de reproducción, feedback progresivo de Sig/cola y ecualizador. */
+/**
+ * Overlays de la carátula: carga de reproducción, feedback progresivo de Sig/cola y ecualizador.
+ * Van sobre la portada, así que usan un velo negro fijo y no los tokens de tema.
+ */
 export function SongCoverOverlays({
   isLoadingPlay,
   nextFeedback,
@@ -23,23 +26,23 @@ export function SongCoverOverlays({
     <>
       {/* 1. Loading Overlay when Play is clicked */}
       {isLoadingPlay && (
-        <div className="absolute inset-0 bg-emerald-950/90 flex items-center justify-center z-30 animate-in fade-in duration-150">
-          <Loader2 size={38} className="animate-spin text-[#1ed760] drop-shadow-[0_0_14px_rgba(30,215,96,0.7)]" />
+        <div className="absolute inset-0 bg-black/75 flex items-center justify-center z-30">
+          <Loader2 size={16} strokeWidth={1.5} className="animate-spin text-accent" />
         </div>
       )}
 
       {/* 2. Visual feedback animation when "Sig" is clicked (con desvanecimiento progresivo) */}
       {isNextActive && (
         <div
-          className={`absolute inset-0 bg-purple-950/90 flex flex-col items-center justify-center gap-2 z-30 pointer-events-none transition-all duration-700 ease-out ${
+          className={`absolute inset-0 bg-black/75 flex flex-col items-center justify-center gap-2 z-30 pointer-events-none transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             nextFeedback === "fading"
               ? "opacity-0 scale-95"
-              : "opacity-100 scale-100 animate-in zoom-in-95 fade-in duration-150"
+              : "opacity-100 scale-100"
           }`}
         >
-          <ListPlus size={38} className="text-purple-300 drop-shadow-[0_0_14px_rgba(192,132,252,0.8)] animate-bounce" />
-          <span className="px-2.5 py-0.5 rounded-full bg-black/85 text-purple-200 border border-purple-400/30 text-[10px] font-bold tracking-wide shadow-md">
-            ¡Siguiente en cola!
+          <ListPlus size={16} strokeWidth={1.5} className="text-white" />
+          <span className="px-2.5 py-0.5 rounded-md bg-black/70 text-white border border-white/10 text-xs font-medium">
+            Siguiente en cola
           </span>
         </div>
       )}
@@ -47,28 +50,28 @@ export function SongCoverOverlays({
       {/* 3. Visual feedback animation when "Añadir a la cola" completes (con desvanecimiento progresivo) */}
       {isQueueActive && (
         <div
-          className={`absolute inset-0 bg-emerald-950/90 flex flex-col items-center justify-center gap-2 z-30 pointer-events-none transition-all duration-700 ease-out ${
+          className={`absolute inset-0 bg-black/75 flex flex-col items-center justify-center gap-2 z-30 pointer-events-none transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             queueFeedback === "fading"
               ? "opacity-0 scale-95"
-              : "opacity-100 scale-100 animate-in zoom-in-95 fade-in duration-150"
+              : "opacity-100 scale-100"
           }`}
         >
-          <Plus size={38} strokeWidth={3} className="text-[#1ed760] drop-shadow-[0_0_14px_rgba(30,215,96,0.8)] animate-bounce" />
-          <span className="px-2.5 py-0.5 rounded-full bg-black/85 text-emerald-200 border border-emerald-400/30 text-[10px] font-bold tracking-wide shadow-md">
-            ¡Añadido a la cola!
+          <Plus size={16} strokeWidth={1.5} className="text-accent" />
+          <span className="px-2.5 py-0.5 rounded-md bg-black/70 text-white border border-white/10 text-xs font-medium">
+            Añadido a la cola
           </span>
         </div>
       )}
 
       {/* 4. Equalizer overlay when playing */}
       {showEqualizer && !isNextActive && !isQueueActive && (
-        <div className="absolute inset-0 bg-black/75 flex items-center justify-center z-10 animate-in fade-in duration-200 pointer-events-none">
+        <div className="absolute inset-0 bg-black/75 flex items-center justify-center z-10 pointer-events-none">
           <div className="flex items-end justify-center gap-1.5 h-8">
-            <span className="w-1.5 bg-[#1ed760] rounded-full cover-eq-1 shadow-[0_0_8px_rgba(30,215,96,0.7)]" />
-            <span className="w-1.5 bg-[#1ed760] rounded-full cover-eq-2 shadow-[0_0_8px_rgba(30,215,96,0.7)]" />
-            <span className="w-1.5 bg-purple-400 rounded-full cover-eq-3 shadow-[0_0_8px_rgba(192,132,252,0.8)]" />
-            <span className="w-1.5 bg-[#1ed760] rounded-full cover-eq-4 shadow-[0_0_8px_rgba(30,215,96,0.7)]" />
-            <span className="w-1.5 bg-purple-400 rounded-full cover-eq-5 shadow-[0_0_8px_rgba(192,132,252,0.8)]" />
+            <span className="w-1.5 bg-accent rounded-full cover-eq-1" />
+            <span className="w-1.5 bg-accent rounded-full cover-eq-2" />
+            <span className="w-1.5 bg-accent rounded-full cover-eq-3" />
+            <span className="w-1.5 bg-accent rounded-full cover-eq-4" />
+            <span className="w-1.5 bg-accent rounded-full cover-eq-5" />
           </div>
         </div>
       )}

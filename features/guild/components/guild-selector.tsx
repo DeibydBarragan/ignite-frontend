@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { DiscordGuild } from "@/types/domain";
 import { CoverImage } from "@/components/ui/cover-image";
+import { Popover } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Server, ChevronDown, Check, Users } from "lucide-react";
 
@@ -20,12 +21,13 @@ export function GuildSelector({
   onSelectGuildId,
 }: GuildSelectorProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const anchorRef = useRef<HTMLDivElement>(null);
 
   if (!selectedGuild) {
     return (
-      <div className="glass-btn flex items-center gap-2.5 px-3 py-1.5 rounded-xl border border-black/10 dark:border-white/10">
+      <div className="glass-btn flex h-9 items-center gap-2.5 px-3 md:h-10">
         <Skeleton className="w-7 h-7 rounded-lg shrink-0" />
-        <div className="space-y-1">
+        <div className="hidden space-y-1 sm:block">
           <Skeleton className="h-3 w-24 rounded-md" />
           <Skeleton className="h-2 w-16 rounded-md" />
         </div>
@@ -34,81 +36,67 @@ export function GuildSelector({
   }
 
   return (
-    <div className="relative">
+    <div ref={anchorRef} className="min-w-0">
       <button
         onClick={() => setIsOpen((prev) => !prev)}
-        className="glass-btn flex items-center gap-2.5 px-3 py-1.5 rounded-xl border border-black/10 dark:border-white/10 text-left hover:border-purple-500/30 transition-all cursor-pointer"
+        aria-haspopup="dialog"
+        aria-expanded={isOpen}
+        aria-label={`Servidor: ${selectedGuild.name}`}
+        className="glass-btn flex h-9 max-w-full items-center gap-2 px-2 text-left cursor-pointer md:h-10 md:gap-2.5 md:px-3"
       >
-        <div className="relative">
+        <div className="relative shrink-0">
           <CoverImage
             src={selectedGuild.icon}
             alt={selectedGuild.name}
             sizes="28px"
-            className="w-7 h-7 rounded-lg ring-1 ring-black/10 dark:ring-white/15"
+            className="w-7 h-7 rounded-lg"
           />
-          <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-500 border-2 border-white dark:border-[#0b0d14]" />
+          <span className="led absolute -bottom-0.5 -right-0.5 ring-2 ring-raised" />
         </div>
-        <div>
-          <div className="text-xs font-semibold text-slate-900 dark:text-white max-w-[130px] sm:max-w-[160px] truncate leading-tight">
+        <div className="min-w-0">
+          <div className="max-w-[72px] truncate text-xs font-medium leading-tight text-fg sm:max-w-[160px]">
             {selectedGuild.name}
           </div>
-          <div className="text-[10px] text-slate-500 dark:text-slate-400 flex items-center gap-1 font-mono tabular-nums">
-            <Users size={10} />
+          <div className="hidden items-center gap-1 whitespace-nowrap font-mono text-xs leading-tight tabular-nums text-fg-3 xl:flex">
+            <Users size={12} strokeWidth={1.5} />
             <span>{selectedGuild.memberCount} miembros</span>
           </div>
         </div>
-        <ChevronDown size={14} className="text-slate-400 ml-0.5 shrink-0" />
+        <ChevronDown size={14} strokeWidth={1.5} className="ml-0.5 hidden shrink-0 text-fg-3 sm:block" />
       </button>
 
-      {isOpen && (
-        <>
-          <div
-            className="fixed inset-0 z-30"
-            onClick={() => setIsOpen(false)}
-          />
-          <div className="glass-dropdown absolute left-0 mt-2 w-64 p-2 z-40 bg-white/55 dark:bg-[#12151f]/55 backdrop-blur-xl border border-black/10 dark:border-white/10 glass-modal-enter shadow-2xl">
-            <div className="px-3 py-1.5 text-[11px] font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-              <Server size={12} />
-              <span>Servidores disponibles</span>
-            </div>
-            <div className="mt-1 space-y-1">
-              {guilds.map((g) => {
-                const isSelected = g.id === selectedGuildId;
-                return (
-                  <button
-                    key={g.id}
-                    onClick={() => {
-                      onSelectGuildId(g.id);
-                      setIsOpen(false);
-                    }}
-                    className={`w-full flex items-center justify-between p-2 rounded-lg text-left transition-colors cursor-pointer ${
-                      isSelected
-                        ? "bg-purple-600/15 text-purple-600 dark:text-purple-400 font-semibold"
-                        : "hover:bg-black/5 dark:hover:bg-white/5 text-slate-700 dark:text-slate-200"
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <CoverImage
-                        src={g.icon}
-                        alt={g.name}
-                        sizes="28px"
-                        className="w-7 h-7 rounded-lg"
-                      />
-                      <div className="truncate">
-                        <div className="text-xs truncate">{g.name}</div>
-                        <div className="text-[10px] text-slate-500 dark:text-slate-400">
-                          {g.voiceChannels.length} canales de voz
-                        </div>
-                      </div>
-                    </div>
-                    {isSelected && <Check size={14} className="text-purple-500 shrink-0" />}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </>
-      )}
+      <Popover isOpen={isOpen} onClose={() => setIsOpen(false)} anchor={anchorRef} label="Servidores disponibles" align="start" className="md:w-64">
+        <div className="px-3 py-1.5 text-xs text-fg-3 flex items-center gap-1.5">
+          <Server size={12} strokeWidth={1.5} />
+          <span>Servidores disponibles</span>
+        </div>
+        <div className="mt-1 space-y-1">
+          {guilds.map((g) => {
+            const isSelected = g.id === selectedGuildId;
+            return (
+              <button
+                key={g.id}
+                onClick={() => {
+                  onSelectGuildId(g.id);
+                  setIsOpen(false);
+                }}
+                className={`w-full flex items-center justify-between p-2 rounded-lg text-left transition-colors cursor-pointer ${
+                  isSelected ? "bg-accent-soft text-accent font-medium" : "hover:bg-raised text-fg"
+                }`}
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <CoverImage src={g.icon} alt={g.name} sizes="28px" className="w-7 h-7 rounded-lg" />
+                  <div className="truncate">
+                    <div className="text-xs truncate">{g.name}</div>
+                    <div className="text-xs text-fg-3">{g.voiceChannels.length} canales de voz</div>
+                  </div>
+                </div>
+                {isSelected && <Check size={14} strokeWidth={1.5} className="text-accent shrink-0" />}
+              </button>
+            );
+          })}
+        </div>
+      </Popover>
     </div>
   );
 }

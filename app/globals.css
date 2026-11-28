@@ -1,489 +1,195 @@
 @import "tailwindcss";
+@import "./styles/glass.css";
+@import "./styles/motion.css";
 
 /* El tema oscuro se controla con la clase `.dark` en <html> (ThemeToggle),
-   no con prefers-color-scheme. Debe coincidir con las reglas `.dark .glass-*` de abajo. */
+   no con prefers-color-scheme. Debe coincidir con las reglas `.dark` de styles/glass.css. */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Las fuentes vienen de next/font (variables --font-figtree y --font-jetbrains en <html>). */
 @theme {
-  --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
-  --color-brand-purple: #7c3aed;
-  --color-brand-purple-neon: #8b5cf6;
-  --color-brand-spotify: #1db954;
-  --color-brand-spotify-neon: #1ed760;
-  --color-brand-discord: #5865f2;
-  --color-surface-dark: #0b0d14;
-  --color-surface-panel: rgba(18, 21, 31, 0.68);
-  --color-purple-primary: #7c3aed;
-  --color-spotify: #1db954;
-  --color-spotify-hover: #1ed760;
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
 }
 
-/* ═══════════════════ PALETA PRIMARIA: MORADO ELÉCTRICO + VERDE SPOTIFY ═══════════════════ */
+/* Colores semánticos: cada utilidad (bg-card, text-fg-2, border-line...) lee la variable del tema activo. */
+@theme inline {
+  --color-page: var(--page);
+  --color-card: var(--card);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-fg: var(--fg);
+  --color-fg-2: var(--fg-2);
+  --color-fg-3: var(--fg-3);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-positive: var(--positive);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+}
+
+/* ═══════════════════ PALETA: GRAFITO NEUTRO + UN SOLO VERDE ═══════════════════
+   Superficies grises sin tinte. El verde es el único acento: acción principal, selección y LED. */
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
-  --surface: rgba(255, 255, 255, 0.75);
-  --muted: #64748b;
-  --border: rgba(15, 23, 42, 0.08);
-  --accent: #7c3aed;          /* Morado Vibrante */
-  --accent-secondary: #1db954;/* Verde Spotify */
-  --accent-foreground: #ffffff;
-  --success: #1db954;
-  --warning: #f59e0b;
-  --danger: #ef4444;
+  color-scheme: light;
+  --page: #fafafa;
+  --card: #ffffff;
+  --raised: #f4f4f5;
+  --raised-hover: #ececee;
+  --line: rgba(23, 23, 23, 0.08);
+  --fg: #171717;
+  --fg-2: #525252;
+  --fg-3: #6b6b6b;
+
+  --accent: #15803d;
+  --accent-hover: #166534;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(21, 128, 61, 0.12);
+  --accent-ring: rgba(21, 128, 61, 0.3);
+  --positive: #15803d;
+  --warning: #b45309;
+  --danger: #c81e1e;
+
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 150ms;
 }
 
 .dark {
-  --background: #0b0d14;
-  --foreground: #f1f5f9;
-  --surface: rgba(16, 18, 28, 0.7);
-  --muted: #94a3b8;
-  --border: rgba(255, 255, 255, 0.08);
-  --accent: #8b5cf6;          /* Morado Neón */
-  --accent-secondary: #1ed760;/* Verde Spotify Neón */
-  --accent-foreground: #ffffff;
-  --success: #1ed760;
+  color-scheme: dark;
+  --page: #141415;
+  --card: #19191b;
+  --raised: #232325;
+  --raised-hover: #2b2b2e;
+  --line: rgba(237, 237, 237, 0.08);
+  --fg: #ededed;
+  --fg-2: #a1a1a6;
+  --fg-3: #8f8f95;
+
+  --accent: #1ed760;
+  --accent-hover: #4ae383;
+  --accent-ink: #0b0d0c;
+  --accent-soft: rgba(30, 215, 96, 0.14);
+  --accent-ring: rgba(30, 215, 96, 0.3);
+  --positive: #4cc38a;
   --warning: #fbbf24;
-  --danger: #f87171;
+  --danger: #f2666b;
+
+  --card-shadow: none;
 }
 
 body {
-  background-color: var(--background);
-  color: var(--foreground);
+  background-color: var(--page);
+  color: var(--fg);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   min-height: 100vh;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  background-image: radial-gradient(circle at 50% 0%, rgba(124, 58, 237, 0.06) 0%, transparent 60%);
-  background-attachment: scroll;
+}
+
+/* Foco visible con el acento. Va en `base` para que `focus-visible:outline-none` de un componente siga ganando. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+/* LED: punto sólido que marca todo lo que está vivo (conectado, sonando, escuchando). Sin animación. */
+.led {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: var(--accent);
+}
+
+.led[data-state="idle"] {
+  background: var(--fg-3);
+}
+
+.led[data-state="warn"] {
+  background: var(--warning);
+}
+
+.led[data-state="error"] {
+  background: var(--danger);
+}
+
+/* ═══════════════════ LAYOUT: una sola fuente para ancho, márgenes, alturas y capas ═══════════════════
+   Puntos de corte (los de Tailwind): sm 640, md 768, lg 1024, xl 1280.
+   Escala de espacios (múltiplos de 4 px): 4, 8, 12, 16, 20, 24, 32, 40, 48.
+   Entre secciones 24 (gap-6), entre grupos 12 a 16, dentro de un grupo 4 a 8. */
+:root {
+  --page-max: 80rem;
+  --page-gutter: 1rem;
+  --bar-h: 4rem;
+  /* Alto total de la barra superior, para elementos pegados debajo de ella: dos filas en celular, una desde md. */
+  --bar-total: 6.5rem;
+  --dock-bottom: 0.75rem;
+  --dock-inset: 0.75rem;
+  /* Espacio inferior de la página: sin reproductor, con el dock abierto y con el dock contraído. */
+  --page-pb: 2.5rem;
+  --page-pb-dock: 18rem;
+  --page-pb-dock-collapsed: 6rem;
+  /* Capas de pantalla completa. Las capas locales dentro de una tarjeta usan z-10 a z-30. */
+  --z-bar: 40;
+  --z-modal: 9999;
+  --z-popover-scrim: 10000;
+  --z-popover: 10001;
+  --z-toast: 99999;
+}
+
+@media (min-width: 640px) {
+  :root {
+    --page-gutter: 1.5rem;
+    --dock-inset: 1.5rem;
+    --page-pb-dock: 15rem;
+    --page-pb-dock-collapsed: 5rem;
+  }
 }
 
 @media (min-width: 768px) {
-  body {
-    background-attachment: fixed;
+  :root {
+    --page-pb-dock: 7rem;
+    --bar-total: 4.0625rem;
   }
 }
 
-.dark body {
-  background-image: radial-gradient(circle at 50% 0%, rgba(139, 92, 246, 0.08) 0%, transparent 50%);
+/* Contenedor de página: ancho máximo y márgenes laterales. Lo usan la barra y el contenido. */
+.page-container {
+  width: 100%;
+  max-width: var(--page-max);
+  margin-inline: auto;
+  padding-inline: var(--page-gutter);
 }
 
-/* ═══════════════════ GLASSMORPHISM SYSTEM ═══════════════════ */
-
-/* Fondo oscuro para modales (dim suave para que el contenido de la página sea visible a través del cristal) */
-.glass-backdrop {
-  background: rgba(0, 0, 0, 0.25);
-  transition: opacity 0.2s ease;
-}
-.dark .glass-backdrop {
-  background: rgba(0, 0, 0, 0.35);
+/* Contenido principal: deja abajo el espacio que ocupa el reproductor (data-player). */
+.page-main {
+  padding-top: 1.25rem;
+  padding-bottom: var(--page-pb);
+  transition: padding-bottom 200ms var(--ease);
 }
 
-.glass-panel {
-  position: relative;
-  border-radius: 1.25rem;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  box-shadow: 0 20px 45px -10px rgba(0, 0, 0, 0.08),
-              inset 0 1px 0 rgba(255, 255, 255, 0.4);
-  backdrop-filter: blur(12px) saturate(1.15);
-  -webkit-backdrop-filter: blur(12px) saturate(1.15);
-  background: rgba(255, 255, 255, 0.65);
+.page-main[data-player="expanded"] {
+  padding-bottom: var(--page-pb-dock);
 }
 
-.dark .glass-panel {
-  border-color: rgba(255, 255, 255, 0.09);
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5),
-              inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  background: rgba(18, 21, 31, 0.65);
+.page-main[data-player="collapsed"] {
+  padding-bottom: var(--page-pb-dock-collapsed);
 }
 
-/* Tarjetas de contenido individuales y pads repetitivos (SoundPad, SongCard, PlaylistCard, TTS)
-   Rendimiento ultra-fluido (120 FPS): sin backdrop-filter innecesario sobre fondos estáticos,
-   con aceleración por hardware GPU y content-visibility automática para saltar elementos fuera de pantalla. */
-.glass-card {
-  position: relative;
-  border-radius: 1.25rem;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  box-shadow: 0 10px 25px -8px rgba(0, 0, 0, 0.06),
-              inset 0 1px 0 rgba(255, 255, 255, 0.4);
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  transform: translateZ(0);
-  content-visibility: auto;
-  contain-intrinsic-size: 0 100px;
-}
-
-.dark .glass-card {
-  border-color: rgba(255, 255, 255, 0.08);
-  box-shadow: 0 14px 35px -10px rgba(0, 0, 0, 0.45),
-              inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  background: rgba(18, 21, 31, 0.78);
-}
-
-/* Optimización móvil y tablet (GPU): en pantallas <= 1024px desactivamos backdrop-filter en
-   paneles repetidos (evita docenas de pasadas de rasterizado offscreen por frame durante el scroll).
-   Se incrementa la opacidad base (88%) manteniendo borde y sombra para preservar la estética frosted. */
-@media (max-width: 1024px) {
-  .glass-panel {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    background: rgba(255, 255, 255, 0.88);
-  }
-
-  .dark .glass-panel {
-    background: rgba(18, 21, 31, 0.88);
-  }
-
-  /* Excepción: dock flotante del reproductor mantiene su blur activo */
-  .player-glass-dock {
-    backdrop-filter: blur(20px) saturate(1.4);
-    -webkit-backdrop-filter: blur(20px) saturate(1.4);
-    background: rgba(255, 255, 255, 0.75);
-  }
-
-  .dark .player-glass-dock {
-    background: rgba(18, 21, 31, 0.75);
-  }
-}
-
-/* Modal con fondo traslúcido y acabado frosted glass (15% más oscuro/profundo) */
-.glass-modal-panel {
-  position: relative;
-  border-radius: 1.5rem;
-  border: 1px solid rgba(0, 0, 0, 0.1);
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.16),
-              inset 0 1px 0 rgba(255, 255, 255, 0.4);
-  backdrop-filter: blur(16px) saturate(1.6);
-  -webkit-backdrop-filter: blur(16px) saturate(1.6);
-  background: rgba(238, 241, 246, 0.60) !important;
-}
-
-.dark .glass-modal-panel {
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 25px 60px -12px rgba(0, 0, 0, 0.72),
-              inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(16px) saturate(1.6);
-  -webkit-backdrop-filter: blur(16px) saturate(1.6);
-  background: rgba(12, 15, 24, 0.68) !important;
-}
-
-/* Menús desplegables y popovers con alta transparencia (55%) y blur notable sobre los elementos */
-.glass-dropdown {
-  border-radius: 1rem;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  box-shadow: 0 20px 40px -8px rgba(0, 0, 0, 0.2),
-              inset 0 1px 0 rgba(255, 255, 255, 0.3);
-  backdrop-filter: blur(20px) saturate(1.5);
-  -webkit-backdrop-filter: blur(20px) saturate(1.5);
-  background: rgba(255, 255, 255, 0.55);
-}
-
-.dark .glass-dropdown {
-  border-color: rgba(255, 255, 255, 0.12);
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6),
-              inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(20px) saturate(1.5);
-  -webkit-backdrop-filter: blur(20px) saturate(1.5);
-  background: rgba(18, 21, 31, 0.55);
-}
-
-.glass-input {
-  background: rgba(255, 255, 255, 0.5);
-  border: 1px solid rgba(15, 23, 42, 0.1);
-  border-radius: 0.75rem;
-  transition: all 0.15s ease;
-  color: var(--foreground);
-}
-
-.glass-input:focus-within, .glass-input:focus {
-  outline: none;
-  border-color: #7c3aed;
-  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.25);
-}
-
-.dark .glass-input {
-  background: rgba(255, 255, 255, 0.04);
-  border-color: rgba(255, 255, 255, 0.08);
-}
-
-.dark .glass-input:focus-within, .dark .glass-input:focus {
-  border-color: #8b5cf6;
-  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.3);
-}
-
-.glass-btn {
-  background: rgba(255, 255, 255, 0.6);
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  border-radius: 0.75rem;
-  transition: all 0.15s ease;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.glass-btn:hover {
-  background: rgba(255, 255, 255, 0.9);
-  transform: translateY(-1px);
-}
-
-.dark .glass-btn {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(255, 255, 255, 0.07);
-}
-
-.dark .glass-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.glass-pill {
-  background: rgba(255, 255, 255, 0.4);
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  border-radius: 9999px;
-  transition: all 0.15s ease;
-  font-size: 0.8125rem;
-  cursor: pointer;
-}
-
-.glass-pill:hover {
-  background: rgba(255, 255, 255, 0.7);
-}
-
-.glass-pill[data-selected="true"],
-.glass-pill.glass-pill-active {
-  background: rgba(29, 185, 84, 0.15);
-  border-color: rgba(29, 185, 84, 0.4);
-  color: #15803d;
-  font-weight: 600;
-}
-
-.dark .glass-pill {
-  background: rgba(255, 255, 255, 0.04);
-  border-color: rgba(255, 255, 255, 0.07);
-}
-
-.dark .glass-pill:hover {
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.dark .glass-pill[data-selected="true"],
-.dark .glass-pill.glass-pill-active {
-  background: rgba(29, 185, 84, 0.16);
-  border-color: rgba(29, 185, 84, 0.5);
-  color: #1ed760;
-}
-
-/* Entrada de modal suave */
-@keyframes glass-modal-in {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-.glass-modal-enter {
-  animation: glass-modal-in 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-/* Custom Scrollbar */
-.custom-scrollbar::-webkit-scrollbar {
-  height: 6px;
-  width: 6px;
-}
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.03);
-  border-radius: 9999px;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.25);
-  border-radius: 9999px;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.45);
-}
-.custom-scrollbar {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(148, 163, 184, 0.25) transparent;
-}
-
-/* Shimmer para placeholders de carga (portadas, skeletons).
-   Base sólida visible en ambos temas + brillo barriendo por encima. */
-@keyframes ignite-shimmer-sweep {
-  0% {
-    transform: translateX(-100%);
-  }
-  100% {
-    transform: translateX(100%);
-  }
-}
-
-.ignite-shimmer {
-  position: relative;
-  overflow: hidden;
-  background-color: rgba(100, 116, 139, 0.28);
-}
-
-.dark .ignite-shimmer {
-  background-color: rgba(255, 255, 255, 0.09);
-}
-
-.ignite-shimmer::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(
-    90deg,
-    transparent 20%,
-    rgba(255, 255, 255, 0.28) 50%,
-    transparent 80%
-  );
-  animation: ignite-shimmer-sweep 1.4s linear infinite;
-  pointer-events: none;
-}
-
-/* Barra de progreso indeterminada (el resolve es una sola petición, sin % real) */
-@keyframes ignite-slide {
-  0% {
-    transform: translateX(-100%);
-  }
-  100% {
-    transform: translateX(250%);
-  }
-}
-
-.ignite-progress-slide {
-  animation: ignite-slide 1.2s ease-in-out infinite;
-}
-
-/* Animación de barras de ecualizador para reproductor contraído (acelerado por GPU) */
-@keyframes ignite-eq-bar {
-  0%, 100% {
-    transform: scaleY(0.28);
-    opacity: 0.6;
-  }
-  50% {
-    transform: scaleY(1);
-    opacity: 1;
-  }
-}
-
-.ignite-eq-1,
-.ignite-eq-2,
-.ignite-eq-3,
-.ignite-eq-4 {
-  display: inline-block;
-  height: 14px;
-  transform-origin: bottom;
-  will-change: transform;
-}
-
-.ignite-eq-1 {
-  animation: ignite-eq-bar 0.75s ease-in-out infinite;
-}
-.ignite-eq-2 {
-  animation: ignite-eq-bar 0.55s ease-in-out infinite 0.15s;
-}
-.ignite-eq-3 {
-  animation: ignite-eq-bar 0.9s ease-in-out infinite 0.3s;
-}
-.ignite-eq-4 {
-  animation: ignite-eq-bar 0.65s ease-in-out infinite 0.45s;
-}
-
-/* 5-bar dynamic equalizer for song card (animación acelerada por GPU con transform: scaleY) */
-@keyframes cover-eq-bar-1 {
-  0%, 100% {
-    transform: scaleY(0.2);
-  }
-  50% {
-    transform: scaleY(0.87);
-  }
-}
-@keyframes cover-eq-bar-2 {
-  0%, 100% {
-    transform: scaleY(0.8);
-  }
-  50% {
-    transform: scaleY(0.27);
-  }
-}
-@keyframes cover-eq-bar-3 {
-  0%, 100% {
-    transform: scaleY(0.33);
-  }
-  50% {
-    transform: scaleY(1);
-  }
-}
-@keyframes cover-eq-bar-4 {
-  0%, 100% {
-    transform: scaleY(0.87);
-  }
-  50% {
-    transform: scaleY(0.4);
-  }
-}
-@keyframes cover-eq-bar-5 {
-  0%, 100% {
-    transform: scaleY(0.27);
-  }
-  50% {
-    transform: scaleY(0.67);
-  }
-}
-
-.cover-eq-1,
-.cover-eq-2,
-.cover-eq-3,
-.cover-eq-4,
-.cover-eq-5,
-.eq-bar-1,
-.eq-bar-2,
-.eq-bar-3 {
-  display: inline-block;
-  height: 30px;
-  transform-origin: bottom;
-  will-change: transform;
-}
-
-.cover-eq-1 {
-  animation: cover-eq-bar-1 0.75s ease-in-out infinite;
-}
-.cover-eq-2 {
-  animation: cover-eq-bar-2 0.6s ease-in-out infinite 0.12s;
-}
-.cover-eq-3 {
-  animation: cover-eq-bar-3 0.85s ease-in-out infinite 0.24s;
-}
-.cover-eq-4 {
-  animation: cover-eq-bar-4 0.65s ease-in-out infinite 0.16s;
-}
-.cover-eq-5 {
-  animation: cover-eq-bar-5 0.8s ease-in-out infinite 0.28s;
-}
-
-/* 3-bar aliases */
-.eq-bar-1 {
-  animation: cover-eq-bar-1 0.75s ease-in-out infinite;
-}
-.eq-bar-2 {
-  animation: cover-eq-bar-3 0.85s ease-in-out infinite 0.24s;
-}
-.eq-bar-3 {
-  animation: cover-eq-bar-5 0.8s ease-in-out infinite 0.28s;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
+/* Dock del reproductor: pegado abajo, con el mismo ancho máximo que la página. */
+.dock-wrap {
+  position: fixed;
+  bottom: var(--dock-bottom);
+  left: var(--dock-inset);
+  right: var(--dock-inset);
+  z-index: var(--z-bar);
+  max-width: var(--page-max);
+  margin-inline: auto;
 }

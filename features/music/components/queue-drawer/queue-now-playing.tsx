@@ -28,13 +28,14 @@ export function QueueNowPlaying({
   const externalUrl = getSongExternalUrl(song);
 
   return (
-    <div className="p-3.5 rounded-xl border border-purple-500/20 bg-purple-500/[0.04] dark:bg-purple-950/20">
-      <div className="text-[11px] font-medium text-purple-600 dark:text-purple-400 mb-2 flex items-center justify-between">
+    <div className="rounded-xl border border-line bg-raised p-3">
+      <div className="mb-2 flex items-center justify-between text-xs font-medium text-fg-2">
         <span className="flex items-center gap-2">
+          <span className="led" data-state={isPlaying ? undefined : "idle"} aria-hidden="true" />
           <LiveEqualizer size="xs" variant="spotify" isPlaying={isPlaying} />
-          <span className="font-semibold text-slate-900 dark:text-white">Reproduciendo ahora</span>
+          <span className="font-medium text-fg">Reproduciendo ahora</span>
         </span>
-        <span className="font-mono tabular-nums text-slate-500 dark:text-slate-400">
+        <span className="font-mono tabular-nums text-fg-3">
           {formatDuration(currentTime)} / {formatDuration(song.duration)}
         </span>
       </div>
@@ -45,7 +46,7 @@ export function QueueNowPlaying({
           rel="noopener noreferrer"
           title={`Abrir en ${song.source === "spotify" ? "Spotify" : "YouTube"} • ${fullTrackLabel}`}
           aria-label={`Abrir en ${song.source === "spotify" ? "Spotify" : "YouTube"}: ${fullTrackLabel}`}
-          className="relative group shrink-0 block w-12 h-12 rounded-lg overflow-hidden cursor-pointer ring-1 ring-purple-500/30 hover:ring-2 hover:ring-[#1db954] transition-all"
+          className="group relative block h-12 w-12 shrink-0 cursor-pointer overflow-hidden rounded-lg ring-1 ring-line hover:ring-accent"
         >
           <CoverImage
             src={song.albumArt}
@@ -53,24 +54,24 @@ export function QueueNowPlaying({
             sizes="48px"
             className="w-full h-full"
           />
-          <div className="absolute inset-0 bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-            <ExternalLink size={16} className="text-white drop-shadow-sm" />
+          <div className="absolute inset-0 flex items-center justify-center bg-black/60 text-white opacity-0 transition-opacity group-hover:opacity-100">
+            <ExternalLink size={16} strokeWidth={1.5} />
           </div>
         </a>
         <div className="min-w-0 flex-1" title={fullTrackLabel}>
           <h4
             title={fullTrackLabel}
-            className="text-sm font-bold text-slate-900 dark:text-white truncate cursor-default"
+            className="cursor-default truncate text-sm font-medium text-fg"
           >
             {song.title}
           </h4>
-          <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 min-w-0" title={fullTrackLabel}>
-            <span className="truncate cursor-default" title={fullTrackLabel}>{song.artist}</span>
+          <div className="flex min-w-0 items-center gap-1.5 text-xs text-fg-2" title={fullTrackLabel}>
+            <span className="cursor-default truncate" title={fullTrackLabel}>{song.artist}</span>
             {song.requestedBy?.username && (
               <>
-                <span className="text-slate-300 dark:text-slate-600 shrink-0">•</span>
+                <span className="shrink-0 text-fg-3">•</span>
                 <span
-                  className="inline-flex items-center gap-1 text-purple-600 dark:text-purple-400 font-medium shrink-0 max-w-[160px]"
+                  className="inline-flex max-w-40 shrink-0 items-center gap-1 font-medium text-fg-2"
                   title={`Pedido por ${song.requestedBy.username}`}
                 >
                   {song.requestedBy.avatar ? (
@@ -78,10 +79,10 @@ export function QueueNowPlaying({
                       src={song.requestedBy.avatar}
                       alt={song.requestedBy.username}
                       sizes="16px"
-                      className="w-3.5 h-3.5 rounded-full inline-block shrink-0"
+                      className="inline-block h-3.5 w-3.5 shrink-0 rounded-full"
                     />
                   ) : (
-                    <User size={11} className="inline-block shrink-0" />
+                    <User size={14} strokeWidth={1.5} className="inline-block shrink-0" />
                   )}
                   <span className="truncate">Pedido por {song.requestedBy.username}</span>
                 </span>
@@ -93,13 +94,11 @@ export function QueueNowPlaying({
           type="button"
           onClick={() => onToggleFavorite(song)}
           title={isFav ? "Quitar de favoritos" : "Guardar en favoritos"}
-          className={`p-2 rounded-xl transition-colors cursor-pointer shrink-0 ${
-            isFav
-              ? "text-amber-400 bg-amber-400/10 hover:bg-amber-400/20"
-              : "text-slate-400 hover:text-amber-400 hover:bg-black/5 dark:hover:bg-white/5"
+          className={`flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-colors ${
+            isFav ? "bg-accent-soft text-accent" : "text-fg-3 hover:bg-raised hover:text-fg"
           }`}
         >
-          <Star size={16} className={isFav ? "fill-amber-400" : ""} />
+          <Star size={14} strokeWidth={1.5} className={isFav ? "fill-current" : ""} />
         </button>
       </div>
     </div>

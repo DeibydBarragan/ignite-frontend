@@ -27,7 +27,7 @@ export function GlassSelect({
   value,
   onChange,
   options,
-  placeholder = "Seleccionar...",
+  placeholder = "Seleccionar",
   className = "",
   disabled = false,
   title,
@@ -126,30 +126,30 @@ export function GlassSelect({
         onClick={handleToggle}
         disabled={disabled}
         title={title}
-        className={`${defaultClasses} w-full flex items-center justify-between gap-2 text-left cursor-pointer transition-all hover:border-purple-500/40 disabled:opacity-40 disabled:cursor-not-allowed ${
-          isOpen ? "border-purple-500 ring-2 ring-purple-500/20" : ""
+        className={`${defaultClasses} w-full flex items-center justify-between gap-2 text-left cursor-pointer hover:border-accent/40 disabled:opacity-40 disabled:cursor-not-allowed ${
+          isOpen ? "border-accent ring-2 ring-accent/30" : ""
         } ${className}`}
       >
-        <span className="truncate flex items-center gap-1.5 text-slate-900 dark:text-white">
+        <span className="truncate flex items-center gap-1.5 text-fg">
           {selectedOption ? (
             <>
               {selectedOption.flag && <span className="shrink-0">{selectedOption.flag}</span>}
               {selectedOption.icon && <span className="shrink-0">{selectedOption.icon}</span>}
               <span className="truncate font-medium">{selectedOption.label}</span>
               {selectedOption.subtitle && (
-                <span className="text-[10px] text-slate-400 shrink-0">
+                <span className="text-xs text-fg-3 shrink-0">
                   ({selectedOption.subtitle})
                 </span>
               )}
             </>
           ) : (
-            <span className="text-slate-400">{placeholder}</span>
+            <span className="text-fg-3">{placeholder}</span>
           )}
         </span>
         <ChevronDown
           size={14}
-          className={`text-slate-400 shrink-0 transition-transform duration-150 ${
-            isOpen ? "rotate-180 text-purple-500" : ""
+          className={`text-fg-3 shrink-0 transition-transform duration-150 ${
+            isOpen ? "rotate-180 text-accent" : ""
           }`}
         />
       </button>
@@ -158,13 +158,13 @@ export function GlassSelect({
         createPortal(
           <>
             <div
-              className="fixed inset-0 z-[10000]"
+              className="fixed inset-0 z-(--z-popover-scrim)"
               onClick={() => setIsOpen(false)}
               aria-hidden="true"
             />
             <div
               style={positionStyle}
-              className="glass-dropdown p-1.5 z-[10001] bg-white/60 dark:bg-[#12151f]/65 backdrop-blur-2xl border border-black/10 dark:border-white/10 shadow-2xl glass-modal-enter overflow-y-auto custom-scrollbar flex flex-col gap-0.5"
+              className="glass-dropdown p-1.5 z-(--z-popover) glass-modal-enter overflow-y-auto custom-scrollbar flex flex-col gap-0.5"
             >
               {options.map((opt) => {
                 const isSelected = opt.value === value;
@@ -178,8 +178,8 @@ export function GlassSelect({
                     }}
                     className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition-colors cursor-pointer text-left ${
                       isSelected
-                        ? "bg-purple-600/15 text-purple-600 dark:text-purple-400 font-semibold"
-                        : "text-slate-700 dark:text-slate-200 hover:bg-black/5 dark:hover:bg-white/5"
+                        ? "bg-accent-soft text-accent font-medium"
+                        : "text-fg hover:bg-raised"
                     }`}
                   >
                     <span className="flex items-center gap-1.5 truncate">
@@ -187,13 +187,13 @@ export function GlassSelect({
                       {opt.icon && <span className="shrink-0">{opt.icon}</span>}
                       <span className="truncate">{opt.label}</span>
                       {opt.subtitle && (
-                        <span className="text-[10px] text-slate-400 shrink-0">
+                        <span className="text-xs text-fg-3 shrink-0">
                           ({opt.subtitle})
                         </span>
                       )}
                     </span>
                     {isSelected && (
-                      <Check size={13} className="text-purple-500 shrink-0 ml-1.5" />
+                      <Check size={13} className="text-accent shrink-0 ml-1.5" />
                     )}
                   </button>
                 );

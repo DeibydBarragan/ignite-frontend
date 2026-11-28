@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from "vitest";
-import { useDevModeStore } from "@/features/auth/hooks/use-dev-mode";
+import { useDevModeStore, isDevUserId, DEV_USER_IDS } from "@/features/auth/hooks/use-dev-mode";
 
 const STORAGE_KEY = "ignite_dev_mode_active";
 
@@ -41,5 +41,12 @@ describe("Dev Mode Store & Voice Tab Integration", () => {
 
     // Con dev mode inactivo pero accediendo vía URL direct /#voice -> visible
     expect(shouldShowVoiceTab(false, "voice")).toBe(true);
+  });
+
+  it("identifica al desarrollador mediante isDevUserId", () => {
+    expect(isDevUserId("472144161357824000")).toBe(true);
+    expect(isDevUserId("123456789012345678")).toBe(false);
+    expect(isDevUserId(null)).toBe(false);
+    expect(isDevUserId(undefined)).toBe(false);
   });
 });

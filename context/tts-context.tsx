@@ -80,7 +80,7 @@ export function TTSProvider({ children }: { children: ReactNode }) {
         voice,
         pitch,
         rate,
-        channelName: currentVoiceChannel ? currentVoiceChannel.name : "Canal de Voz",
+        channelName: currentVoiceChannel ? currentVoiceChannel.name : "Canal de voz",
         timestamp: "Ahora mismo",
       };
 

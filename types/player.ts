@@ -4,6 +4,8 @@ export type PendingAction =
   | "skip"
   | "previous"
   | "toggle"
+  | "seek"
+  | "autoplay"
   | "play"
   | "playNext"
   | "queue"

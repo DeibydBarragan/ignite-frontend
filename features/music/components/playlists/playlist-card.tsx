@@ -3,9 +3,10 @@
 import type { UserPlaylist } from "@/types/domain";
 import { formatDuration, timeAgo, totalDuration } from "@/lib/formatters";
 import { CoverImage } from "@/components/ui/cover-image";
+import { LiveEqualizer } from "@/components/ui/live-equalizer";
 import { playlistSourceTheme } from "./playlist-source-theme";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Music2, Plus, Loader2, Play, Eye, Clock, Trash2, Star } from "lucide-react";
+import { ListMusic, Music2, Plus, Loader2, Play, Eye, Clock, Trash2, Star } from "lucide-react";
 
 export interface PlaylistCardProps {
   playlist: UserPlaylist;
@@ -45,21 +46,15 @@ export function PlaylistCard({
   const isDeleteDisabled = isAnyPlayBusy || isThisCardBusy;
 
   const neverSynced = pl.tracks.length === 0;
-  const sourceTheme = playlistSourceTheme(pl.source);
+  const sourceLabel = playlistSourceTheme(pl.source).label;
 
   return (
-    <div
-      className={`group relative glass-card p-3.5 flex flex-col justify-between transition-all duration-300 hover:shadow-xl hover:shadow-purple-500/5 ${
-        isPlayingThis
-          ? "border-[#1db954]/50 bg-[#1db954]/5 ring-1 ring-[#1db954]/30"
-          : "hover:border-purple-500/40"
-      }`}
-    >
+    <div className="group relative glass-card flex flex-col justify-between p-3.5">
       <div>
         {/* Artwork Banner Container */}
         <div
           onClick={onOpen}
-          className="relative aspect-[16/10] w-full rounded-2xl overflow-hidden mb-3 bg-black/10 dark:bg-black/30 cursor-pointer select-none"
+          className="relative mb-3 aspect-[16/10] w-full cursor-pointer select-none overflow-hidden rounded-lg bg-raised"
         >
           <CoverImage
             src={pl.cover}
@@ -67,19 +62,16 @@ export function PlaylistCard({
             className="w-full h-full"
             iconSize={36}
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 380px"
-            imgClassName="group-hover:scale-105 transition-transform duration-500 ease-out"
           />
 
           {/* Gradient Overlay */}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent pointer-events-none" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
 
           {/* Source Badge */}
-          <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 z-10">
-            <span
-              className={`text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full border flex items-center gap-1 shadow-xs ${sourceTheme.badge}`}
-            >
-              <span className={`w-1.5 h-1.5 rounded-full ${sourceTheme.dot}`} />
-              {sourceTheme.label}
+          <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5">
+            <span className="flex items-center gap-1 rounded-md bg-raised px-2 py-0.5 text-xs font-medium text-fg-2">
+              <ListMusic size={14} strokeWidth={1.5} />
+              {sourceLabel}
             </span>
           </div>
 
@@ -93,18 +85,18 @@ export function PlaylistCard({
               }}
               disabled={isDeleteDisabled}
               title="Eliminar playlist"
-              className={`absolute top-2.5 right-2.5 p-1.5 rounded-full bg-black/80 hover:bg-rose-500/80 text-white/70 hover:text-white border border-white/10 hover:border-rose-400/50 opacity-0 group-hover:opacity-100 transition-all duration-200 z-10 shadow-xs ${
-                isDeleteDisabled ? "cursor-not-allowed opacity-30 pointer-events-none" : "cursor-pointer"
+              className={`absolute top-3 right-3 z-10 rounded-md bg-black/70 p-1.5 text-white opacity-0 transition-opacity hover:bg-danger group-hover:opacity-100 ${
+                isDeleteDisabled ? "pointer-events-none cursor-not-allowed opacity-30" : "cursor-pointer"
               }`}
             >
-              <Trash2 size={13} />
+              <Trash2 size={14} strokeWidth={1.5} />
             </button>
           )}
 
-          {/* Track count pill */}
-          <div className="absolute bottom-2.5 left-2.5 flex items-center gap-1 z-10 pointer-events-none">
-            <span className="text-[10px] font-mono font-medium px-2 py-0.5 rounded-full bg-black/85 text-white/90 border border-white/10 flex items-center gap-1 shadow-xs">
-              <Music2 size={11} className="text-purple-400" />
+          {/* Track count label */}
+          <div className="pointer-events-none absolute bottom-3 left-3 z-10 flex items-center gap-1">
+            <span className="flex items-center gap-1 rounded-md bg-raised px-2 py-0.5 font-mono text-xs font-medium text-fg-2">
+              <Music2 size={14} strokeWidth={1.5} className="text-fg-3" />
               {neverSynced
                 ? pl.trackCount !== undefined
                   ? `${pl.trackCount} temas`
@@ -115,33 +107,34 @@ export function PlaylistCard({
 
           {/* Equalizer overlay when playing */}
           {isPlayingThis && (
-            <div className="absolute inset-0 bg-black/75 flex items-center justify-center gap-1.5 z-10">
-              <span className="w-1.5 h-6 bg-[#1ed760] rounded-full animate-pulse" />
-              <span className="w-1.5 h-8 bg-purple-400 rounded-full animate-pulse [animation-delay:150ms]" />
-              <span className="w-1.5 h-5 bg-[#1ed760] rounded-full animate-pulse [animation-delay:300ms]" />
+            <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/75">
+              <LiveEqualizer size="lg" variant="spotify" isPlaying />
             </div>
           )}
         </div>
 
         {/* Title & Metadata */}
         <div className="mb-2">
-          <h4
-            onClick={onOpen}
-            className="text-sm font-bold text-slate-900 dark:text-white truncate cursor-pointer hover:text-purple-400 dark:hover:text-purple-300 transition-colors"
-            title={pl.name}
-          >
-            {pl.name}
-          </h4>
+          <div className="flex min-w-0 items-center gap-2">
+            {isPlayingThis && <span className="led" aria-hidden="true" />}
+            <h4
+              onClick={onOpen}
+              className="min-w-0 cursor-pointer truncate text-sm font-medium text-fg transition-colors hover:text-accent"
+              title={pl.name}
+            >
+              {pl.name}
+            </h4>
+          </div>
 
-          <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 font-mono mt-1">
+          <div className="mt-1 flex items-center justify-between font-mono text-xs text-fg-2">
             {!neverSynced && (
-              <span className="flex items-center gap-1 text-slate-400 dark:text-slate-400">
-                <Clock size={11} />
+              <span className="flex items-center gap-1 text-fg-3">
+                <Clock size={14} strokeWidth={1.5} />
                 ~{formatDuration(totalDuration(pl.tracks))}
               </span>
             )}
             {pl.synced_at && (
-              <span className="text-[10px] text-slate-400/70 dark:text-slate-500">
+              <span className="text-xs text-fg-3">
                 {timeAgo(pl.synced_at)}
               </span>
             )}
@@ -151,13 +144,13 @@ export function PlaylistCard({
         {/* Top Tracks preview */}
         {pl.tracks.length > 0 ? (
           <p
-            className="text-[11px] text-slate-500 dark:text-slate-400/80 truncate mb-3"
+            className="mb-3 truncate text-xs text-fg-3"
             title={pl.tracks.slice(0, 4).map((t) => t.title).join(" • ")}
           >
             {pl.tracks.slice(0, 3).map((t) => t.title).join(" • ")}
           </p>
         ) : pl.uploader ? (
-          <p className="text-[11px] text-slate-400/70 dark:text-slate-400 truncate mb-3">
+          <p className="mb-3 truncate text-xs text-fg-3">
             Por {pl.uploader}
           </p>
         ) : (
@@ -165,28 +158,28 @@ export function PlaylistCard({
         )}
       </div>
 
-      {/* Streamlined Action Buttons: Orden: Añadir cola (principal), Siguiente, Play, Favoritos */}
-      <div className="flex items-center gap-1.5 sm:gap-2 pt-2.5 border-t border-black/5 dark:border-white/5 mt-auto">
+      {/* Action buttons: Ver temas, Añadir a la cola (principal), Reproducir, Favoritos */}
+      <div className="mt-auto flex items-center gap-2 border-t border-line pt-3">
         <button
           type="button"
           onClick={onOpen}
-          className="flex-1 py-2 px-2.5 sm:px-3 rounded-xl text-xs font-medium bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap min-w-0"
+          className="glass-btn flex h-8 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap px-3 text-xs font-medium text-fg cursor-pointer"
           title="Ver temas de la playlist"
         >
-          <Eye size={13} className="shrink-0" />
+          <Eye size={14} strokeWidth={1.5} className="shrink-0" />
           <span className="truncate">Ver temas</span>
         </button>
 
-        {/* Botón 1: Añadir a la cola (+) (principal coloreado) */}
+        {/* Botón 1: Añadir a la cola (+) (principal) */}
         <button
           type="button"
           onClick={onQueue}
           disabled={isQueueDisabled}
           title="Añadir toda la playlist a la cola"
           aria-label={`Añadir ${pl.name} a la cola`}
-          className="h-8.5 w-8.5 rounded-xl text-xs font-bold bg-[#1db954] hover:bg-[#1ed760] disabled:opacity-50 text-black flex items-center justify-center transition-all cursor-pointer disabled:cursor-not-allowed shadow-xs shrink-0"
+          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-accent text-accent-ink transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {isQueueingThis ? <Loader2 size={14} className="animate-spin text-black" /> : <Plus size={16} strokeWidth={2.5} />}
+          {isQueueingThis ? <Loader2 size={14} strokeWidth={1.5} className="animate-spin" /> : <Plus size={14} strokeWidth={1.5} />}
         </button>
 
         {/* Botón 2: Reproducir (Play) */}
@@ -196,25 +189,25 @@ export function PlaylistCard({
           disabled={isPlayDisabled}
           title={isPlayingThis ? "Sonando ahora" : "Reproducir playlist ahora"}
           aria-label={`Reproducir ${pl.name}`}
-          className="h-8.5 w-8.5 rounded-xl text-xs font-semibold glass-btn text-slate-600 dark:text-slate-300 hover:text-purple-400 hover:border-purple-500/30 disabled:opacity-50 flex items-center justify-center transition-all cursor-pointer disabled:cursor-not-allowed shrink-0"
+          className="glass-btn flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center text-fg hover:text-accent disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {isPlayingThis ? <Loader2 size={14} className="animate-spin text-purple-400" /> : <Play size={14} className="fill-current text-slate-700 dark:text-slate-200 ml-0.5" />}
+          {isPlayingThis ? <Loader2 size={14} strokeWidth={1.5} className="animate-spin text-accent" /> : <Play size={14} strokeWidth={1.5} className="ml-0.5 fill-current" />}
         </button>
 
-        {/* Botón 4: Favoritos (Star) CUARTO */}
+        {/* Botón 3: Favoritos */}
         <button
           type="button"
           onClick={onToggleFav}
           disabled={isFavDisabled}
           title={isFav ? "Quitar playlist de favoritos" : "Guardar todos los temas en favoritos"}
           aria-label={isFav ? `Quitar temas de ${pl.name} de favoritos` : `Guardar temas de ${pl.name} en favoritos`}
-          className={`h-8.5 w-8.5 rounded-xl flex items-center justify-center transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0 ${
+          className={`flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
             isFav
-              ? "bg-amber-400/20 text-amber-400 border border-amber-400/40 hover:bg-amber-400/30 shadow-xs"
-              : "glass-btn text-slate-500 dark:text-slate-300 hover:text-amber-400 hover:border-amber-400/30"
+              ? "rounded-lg border border-accent/30 bg-accent-soft text-accent"
+              : "glass-btn text-fg-2 hover:text-accent"
           }`}
         >
-          {isImportingThisFav ? <Loader2 size={14} className="animate-spin text-amber-400" /> : <Star size={14} className={isFav ? "fill-amber-400 text-amber-400" : ""} />}
+          {isImportingThisFav ? <Loader2 size={14} strokeWidth={1.5} className="animate-spin text-accent" /> : <Star size={14} strokeWidth={1.5} className={isFav ? "fill-current" : ""} />}
         </button>
       </div>
     </div>
@@ -224,17 +217,18 @@ export function PlaylistCard({
 /** Placeholder con la MISMA forma que PlaylistCard: banner 16:10, título, metadatos y pie. */
 export function PlaylistCardSkeleton() {
   return (
-    <div className="glass-card p-3.5 flex flex-col justify-between" aria-hidden="true">
+    <div className="glass-card flex flex-col justify-between p-3.5" aria-hidden="true">
       <div>
-        <Skeleton className="aspect-[16/10] w-full rounded-2xl mb-3" />
-        <Skeleton className="h-4 w-3/4 rounded-md mb-2" />
-        <Skeleton className="h-2.5 w-2/5 rounded-md mb-3" />
-        <Skeleton className="h-2.5 w-full rounded-md mb-3" />
+        <Skeleton className="mb-3 aspect-[16/10] w-full rounded-lg" />
+        <Skeleton className="mb-2 h-4 w-3/4 rounded-md" />
+        <Skeleton className="mb-3 h-2.5 w-2/5 rounded-md" />
+        <Skeleton className="mb-3 h-2.5 w-full rounded-md" />
       </div>
-      <div className="flex items-center gap-2">
-        <Skeleton className="h-8.5 flex-1 rounded-xl" />
-        <Skeleton className="h-8.5 w-8.5 rounded-xl" />
-        <Skeleton className="h-8.5 w-8.5 rounded-xl" />
+      <div className="mt-auto flex items-center gap-2 border-t border-line pt-3">
+        <Skeleton className="h-8 flex-1 rounded-lg" />
+        <Skeleton className="h-8 w-8 rounded-lg" />
+        <Skeleton className="h-8 w-8 rounded-lg" />
+        <Skeleton className="h-8 w-8 rounded-lg" />
       </div>
     </div>
   );

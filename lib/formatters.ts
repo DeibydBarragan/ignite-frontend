@@ -104,3 +104,9 @@ export function getSongExternalUrl(song: {
 
   return `https://www.youtube.com/results?search_query=${encodeURIComponent(query || "music")}`;
 }
+
+/** Spotify playlist snapshots provide metadata, but playback should resolve the track by search. */
+export function getPlaybackQuery(song: Pick<Song, "source" | "url" | "title" | "artist">): string {
+  if (song.source === "spotify") return `${song.artist} - ${song.title}`.trim();
+  return song.url || `${song.title} ${song.artist}`.trim();
+}

@@ -9,8 +9,8 @@ import { EditSoundModal } from "./edit-sound-modal";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { SoundPad, SoundPadSkeleton } from "./sound-pad";
 import { SoundboardToolbar, type SoundScope, type SoundSort } from "./soundboard-toolbar";
-import { ActivityFeed } from "./activity-feed";
 import { SOUND_GRID } from "@/components/ui/grids";
+import { Button } from "@/components/ui/button";
 import { Volume2, Plus, Trash2 } from "lucide-react";
 
 export function SoundboardView() {
@@ -141,16 +141,16 @@ export function SoundboardView() {
             ))}
           </div>
         ) : filteredSounds.length === 0 ? (
-          <div className="p-12 text-center glass-panel border border-dashed border-black/10 dark:border-white/10">
-            <Volume2 size={36} className="mx-auto text-purple-400/40 mb-3" />
-            <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+          <div className="p-12 text-center rounded-2xl border border-dashed border-line bg-card">
+            <Volume2 size={16} strokeWidth={1.5} className="mx-auto text-fg-3 mb-3" />
+            <h4 className="text-sm font-medium text-fg">
               {soundScope === "mine" && isFilterEmpty
                 ? "Aún no tienes sonidos propios"
                 : soundScope === "public" && isFilterEmpty
                 ? "No hay sonidos comunitarios"
                 : "Sin resultados"}
             </h4>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
+            <p className="text-xs text-fg-2 mt-1 max-w-md mx-auto">
               {soundScope === "mine" && isFilterEmpty
                 ? "Usa «Añadir sonido» con un .mp3 o edita uno existente y márcalo como «Propio»."
                 : soundScope === "public" && isFilterEmpty
@@ -158,13 +158,10 @@ export function SoundboardView() {
                 : "Prueba con otro nombre o categoría."}
             </p>
             {soundScope === "mine" && isFilterEmpty && (
-              <button
-                onClick={() => setIsAddSoundOpen(true)}
-                className="mt-4 px-3.5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold shadow-md shadow-purple-600/20 inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <Plus size={13} />
+              <Button variant="solid" className="mt-4" onPress={() => setIsAddSoundOpen(true)}>
+                <Plus size={14} strokeWidth={1.5} />
                 <span>Subir mi primer sonido</span>
-              </button>
+              </Button>
             )}
           </div>
         ) : (
@@ -188,9 +185,6 @@ export function SoundboardView() {
         )}
       </section>
 
-      {/* ═══════════════════ PARTE 2: ACTIVIDAD ═══════════════════ */}
-      <ActivityFeed />
-
       {/* Modals */}
       <AddSoundModal isOpen={isAddSoundOpen} onClose={() => setIsAddSoundOpen(false)} />
       <EditSoundModal
@@ -207,7 +201,7 @@ export function SoundboardView() {
           if (ok) setDeletingSound(null);
         }}
         maxWidth="md"
-        icon={<Trash2 size={20} className="text-rose-500" />}
+        icon={<Trash2 size={16} strokeWidth={1.5} className="text-danger" />}
         title="Eliminar sonido"
         subtitle={deletingSound ? `¿Seguro que deseas eliminar «${deletingSound.name}»?` : undefined}
         confirmText="Eliminar definitivamente"
@@ -215,18 +209,18 @@ export function SoundboardView() {
         confirmIcon={<Trash2 size={14} />}
       >
         {deletingSound && (
-          <div className="p-3.5 rounded-xl bg-black/[0.04] dark:bg-white/[0.04] border border-black/10 dark:border-white/10 flex items-center gap-3">
-            <div className="h-12 w-12 rounded-xl bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/10 flex items-center justify-center text-2xl shrink-0">
-              {deletingSound.emoji ? deletingSound.emoji : <Volume2 size={22} className="text-purple-400" />}
+          <div className="p-3.5 rounded-xl bg-raised border border-line flex items-center gap-3">
+            <div className="h-12 w-12 rounded-xl bg-card border border-line flex items-center justify-center text-2xl shrink-0">
+              {deletingSound.emoji ? deletingSound.emoji : <Volume2 size={16} strokeWidth={1.5} className="text-fg-3" />}
             </div>
             <div className="min-w-0 flex-1">
-              <h4 className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+              <h4 className="text-sm font-medium text-fg truncate">
                 {deletingSound.name}
               </h4>
-              <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <div className="flex items-center gap-2 text-xs text-fg-2 mt-0.5">
                 <span className="capitalize">{deletingSound.category}</span>
                 <span>·</span>
-                <span className={deletingSound.uploadedBy ? "text-emerald-500 font-semibold" : "text-purple-400 font-semibold"}>
+                <span className="text-fg font-medium">
                   {deletingSound.uploadedBy ? "Propio" : "De todos"}
                 </span>
               </div>

@@ -300,26 +300,23 @@ export function VoiceDevConsole({ guildId }: VoiceDevConsoleProps) {
   ];
 
   const toolBtn =
-    "inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md text-xs text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500/50";
+    "inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md text-xs hover:bg-raised transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50";
+  const toolIdle = "text-fg-2 hover:text-fg";
 
   return (
-    <div className="glass-card rounded-2xl border border-black/5 dark:border-white/10 overflow-hidden font-mono text-slate-700 dark:text-slate-300">
+    <div className="glass-card overflow-hidden font-mono text-fg-2">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-black/5 dark:border-white/10">
-        <div className="flex items-center gap-2.5 min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
+        <div className="flex min-w-0 items-center gap-2.5">
           <span
-            className="inline-flex items-center justify-center w-7 h-7 rounded-lg border border-black/5 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] text-purple-600 dark:text-purple-400 shrink-0"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-line bg-raised text-fg-2"
             aria-hidden="true"
           >
-            <Terminal size={14} />
+            <Terminal size={14} strokeWidth={1.5} />
           </span>
-          <span className="text-xs font-semibold text-slate-900 dark:text-white truncate">voice.log</span>
-          <span
-            className={`inline-flex items-center gap-1.5 text-[11px] ${
-              isLive ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"
-            }`}
-          >
-            <span className={`w-1.5 h-1.5 rounded-full ${isLive ? "bg-emerald-500 animate-pulse" : "bg-amber-500"}`} />
+          <span className="truncate text-xs font-medium text-fg">voice.log</span>
+          <span className={`inline-flex items-center gap-1.5 text-xs ${isLive ? "text-fg-2" : "text-warning"}`}>
+            <span className="led" data-state={isLive ? undefined : "warn"} />
             {isLive ? "en vivo" : "reconectando"}
           </span>
         </div>
@@ -329,12 +326,12 @@ export function VoiceDevConsole({ guildId }: VoiceDevConsoleProps) {
             type="button"
             onClick={() => setAutoScroll((prev) => !prev)}
             aria-pressed={autoScroll}
-            className={`${toolBtn} ${autoScroll ? "!text-purple-600 dark:!text-purple-400" : ""}`}
+            className={`${toolBtn} ${autoScroll ? "text-accent" : toolIdle}`}
           >
             <ArrowDownCircle size={12} />
             Auto-scroll
           </button>
-          <button type="button" onClick={loadLogs} className={toolBtn}>
+          <button type="button" onClick={loadLogs} className={`${toolBtn} ${toolIdle}`}>
             <RefreshCw size={12} />
             Actualizar
           </button>
@@ -342,12 +339,12 @@ export function VoiceDevConsole({ guildId }: VoiceDevConsoleProps) {
             type="button"
             onClick={handleCopyAll}
             disabled={logs.length === 0}
-            className={`${toolBtn} ${copied === "all" ? "!text-emerald-600 dark:!text-emerald-400" : ""}`}
+            className={`${toolBtn} ${copied === "all" ? "text-positive" : toolIdle}`}
           >
             {copied === "all" ? <Check size={12} /> : <Copy size={12} />}
             {copied === "all" ? "Copiado" : "Copiar todo"}
           </button>
-          <button type="button" onClick={handleClear} className={`${toolBtn} hover:!text-rose-600 dark:hover:!text-rose-400`}>
+          <button type="button" onClick={handleClear} className={`${toolBtn} text-fg-2 hover:text-danger`}>
             <Trash2 size={12} />
             Limpiar
           </button>
@@ -355,7 +352,7 @@ export function VoiceDevConsole({ guildId }: VoiceDevConsoleProps) {
       </div>
 
       {/* Filters + summary */}
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 border-b border-black/5 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.02]">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line bg-raised px-3">
         <div className="flex items-center gap-1 py-1.5" role="tablist" aria-label="Filtrar registros">
           {filters.map((f) => (
             <button
@@ -365,17 +362,15 @@ export function VoiceDevConsole({ guildId }: VoiceDevConsoleProps) {
               aria-selected={filter === f.id}
               onClick={() => setFilter(f.id)}
               className={`px-2.5 py-1 rounded-md text-xs transition-colors cursor-pointer ${
-                filter === f.id
-                  ? "bg-purple-600 text-white"
-                  : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10"
+                filter === f.id ? "bg-accent text-accent-ink" : "text-fg-2 hover:text-fg hover:bg-card"
               }`}
             >
-              {f.label} <span className={filter === f.id ? "text-white/80" : "text-slate-400"}>{f.count}</span>
+              {f.label} <span className={filter === f.id ? "text-accent-ink/80" : "text-fg-3"}>{f.count}</span>
             </button>
           ))}
         </div>
         <p
-          className="text-[11px] text-slate-500 dark:text-slate-400 py-1.5"
+          className="py-1.5 text-xs text-fg-3"
           title="Llamadas a Groq que no terminaron en un comando. Idealmente cercano a 0."
         >
           {stats.wasted} sin comando · {stats.groqPct}% a Groq
@@ -385,31 +380,27 @@ export function VoiceDevConsole({ guildId }: VoiceDevConsoleProps) {
       {/* Log list, newest first */}
       <div
         ref={logContainerRef}
-        className="overflow-y-auto py-1 text-xs leading-5 bg-black/[0.02] dark:bg-black/20 scrollbar-thin scrollbar-thumb-slate-400/30 scrollbar-track-transparent"
+        className="overflow-y-auto py-1 text-xs leading-5 scrollbar-thin scrollbar-thumb-fg-3/30 scrollbar-track-transparent"
         style={{ maxHeight: 420, minHeight: 200 }}
       >
         {isLoading ? (
-          <p className="px-4 py-2 text-slate-500">Cargando registro de voz...</p>
+          <p className="px-4 py-2 text-fg-3">Cargando registro de voz...</p>
         ) : filteredLogs.length === 0 ? (
-          <p className="px-4 py-2 text-slate-500">Sin actividad. Di la wake word seguida de un comando.</p>
+          <p className="px-4 py-2 text-fg-3">Sin actividad. Di la wake word seguida de un comando.</p>
         ) : (
           filteredLogs.map((entry) => {
             const time = formatTime(entry.timestamp);
             const isGroq = entry.groqEngaged;
             const executed = entry.status === "executed";
-            const accent = !isGroq
-              ? "border-l-transparent"
-              : executed
-                ? "border-l-emerald-500/70"
-                : "border-l-amber-500/70";
+            const accent = !isGroq ? "border-l-transparent" : executed ? "border-l-accent/70" : "border-l-warning/70";
 
             const rows: { tag: string; body: React.ReactNode }[] = [
               {
                 tag: "vosk",
                 body: entry.voskHeard ? (
-                  <span className="text-slate-800 dark:text-slate-200">&quot;{entry.voskHeard}&quot;</span>
+                  <span className="text-fg">&quot;{entry.voskHeard}&quot;</span>
                 ) : (
-                  <span className="text-slate-400">(silencio / desconocido)</span>
+                  <span className="text-fg-3">(silencio / desconocido)</span>
                 ),
               },
             ];
@@ -418,8 +409,8 @@ export function VoiceDevConsole({ guildId }: VoiceDevConsoleProps) {
                 tag: "groq",
                 body: (
                   <>
-                    <span className="text-slate-900 dark:text-white">&quot;{entry.groqText}&quot;</span>
-                    {entry.groqElapsedMs ? <span className="text-slate-400"> {entry.groqElapsedMs}ms</span> : null}
+                    <span className="text-fg">&quot;{entry.groqText}&quot;</span>
+                    {entry.groqElapsedMs ? <span className="text-fg-3"> {entry.groqElapsedMs}ms</span> : null}
                   </>
                 ),
               });
@@ -428,7 +419,7 @@ export function VoiceDevConsole({ guildId }: VoiceDevConsoleProps) {
                   tag: "exec",
                   body: (
                     <>
-                      <span className="text-purple-600 dark:text-purple-400 font-semibold">/{entry.commandId}</span>
+                      <span className="font-medium text-accent">/{entry.commandId}</span>
                       {entry.query ? <span> &quot;{entry.query}&quot;</span> : null}
                     </>
                   ),
@@ -455,21 +446,17 @@ export function VoiceDevConsole({ guildId }: VoiceDevConsoleProps) {
                     handleCopyEntry(entry);
                   }
                 }}
-                className={`px-4 py-1.5 border-l-2 ${accent} hover:bg-black/[0.03] dark:hover:bg-white/[0.04] focus-visible:outline-none focus-visible:bg-black/[0.05] dark:focus-visible:bg-white/[0.06] transition-colors break-words cursor-pointer`}
+                className={`px-4 py-1.5 border-l-2 ${accent} hover:bg-raised focus-visible:bg-raised focus-visible:outline-none transition-colors break-words cursor-pointer`}
               >
                 <div className="flex flex-wrap items-baseline gap-x-2">
-                  <span className="text-slate-400 tabular-nums">{time}</span>
-                  <span
-                    className={`text-[10px] font-semibold uppercase ${
-                      isGroq ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400"
-                    }`}
-                  >
+                  <span className="tabular-nums text-fg-3">{time}</span>
+                  <span className={`text-xs font-medium ${isGroq ? "text-accent" : "text-fg-3"}`}>
                     {isGroq ? "groq" : "skip"}
                   </span>
-                  <span className="text-slate-700 dark:text-slate-300">{summaryOf(entry)}</span>
-                  <span className="ml-auto text-[10px] text-slate-400 tabular-nums">
+                  <span className="text-fg-2">{summaryOf(entry)}</span>
+                  <span className="ml-auto text-xs tabular-nums text-fg-3">
                     {copied === entry.id ? (
-                      <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+                      <span className="inline-flex items-center gap-1 text-positive">
                         <Check size={11} /> copiado
                       </span>
                     ) : (
@@ -481,9 +468,9 @@ export function VoiceDevConsole({ guildId }: VoiceDevConsoleProps) {
                   </span>
                 </div>
                 {rows.map((row, i) => (
-                  <div key={row.tag} className="pl-2 text-slate-600 dark:text-slate-400">
-                    <span className="text-slate-300 dark:text-slate-600">{i === rows.length - 1 ? "└" : "├"}</span>{" "}
-                    <span className="inline-block w-9 text-slate-400">{row.tag}</span>
+                  <div key={row.tag} className="pl-2 text-fg-2">
+                    <span className="text-fg-3">{i === rows.length - 1 ? "└" : "├"}</span>{" "}
+                    <span className="inline-block w-9 text-fg-3">{row.tag}</span>
                     {row.body}
                   </div>
                 ))}

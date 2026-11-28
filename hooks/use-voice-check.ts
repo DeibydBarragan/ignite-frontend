@@ -6,6 +6,7 @@ import { igniteApi } from "@/lib/ignite-api";
 import type { AuthVoiceStatusLike } from "@/types/auth";
 import type { VoiceCheckResult } from "@/types/player";
 import type { ToastOptions, ToastType } from "@/components/ui/toast";
+import { isDevUserId, useDevModeStore } from "@/features/auth/hooks/use-dev-mode";
 
 interface UseVoiceCheckParams {
   isLoggedIn: boolean;
@@ -51,19 +52,23 @@ export function useVoiceCheck({
       setIsBotOnline(true);
       applyVoiceStatus(status);
 
-      if (!status.user) {
-        const msg = "¡Debes estar en un canal de voz en Discord para reproducir música!";
-        toast(msg, "error", { duration: 5000 });
-        return { canPlay: false, reason: msg };
-      }
+      const isDev = isDevUserId(user?.id) || useDevModeStore.getState().isDevMode;
 
-      if (status.bot && status.user.id !== status.bot.id) {
-        const msg = `¡Debes estar en el mismo canal de voz que el bot ("${status.bot.name}")! Estás en "${status.user.name}".`;
-        toast(msg, "error", { duration: 5500 });
-        return {
-          canPlay: false,
-          reason: `¡Debes estar en el mismo canal de voz que el bot ("${status.bot.name}")!`,
-        };
+      if (!isDev) {
+        if (!status.user) {
+          const msg = "¡Debes estar en un canal de voz en Discord para reproducir música!";
+          toast(msg, "error", { duration: 5000 });
+          return { canPlay: false, reason: msg };
+        }
+
+        if (status.bot && status.user.id !== status.bot.id) {
+          const msg = `¡Debes estar en el mismo canal de voz que el bot ("${status.bot.name}")! Estás en "${status.user.name}".`;
+          toast(msg, "error", { duration: 5500 });
+          return {
+            canPlay: false,
+            reason: `¡Debes estar en el mismo canal de voz que el bot ("${status.bot.name}")!`,
+          };
+        }
       }
 
       return { canPlay: true };

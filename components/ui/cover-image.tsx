@@ -44,6 +44,19 @@ function isUnoptimizedUrl(url: string): boolean {
   }
 }
 
+/**
+ * Las miniaturas hqdefault, sddefault y default de YouTube son 4:3 y traen franjas negras
+ * dibujadas (12.5 % arriba y abajo) alrededor del video 16:9. Se recortan con un zoom.
+ */
+function hasBakedBars(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return parsed.hostname.endsWith(".ytimg.com") && /\/(hq|sd)?default(_live)?\.jpg$/.test(parsed.pathname);
+  } catch {
+    return false;
+  }
+}
+
 export function CoverImage(props: CoverImageProps) {
   return <CoverImageInner key={props.src ?? "empty"} {...props} />;
 }
@@ -63,12 +76,13 @@ function CoverImageInner({
 
   const safeSrc = src?.trim() ?? "";
   const showPlaceholder = !safeSrc || failed || !loaded;
+  const cropBars = safeSrc ? hasBakedBars(safeSrc) : false;
 
   return (
-    <div className={`relative overflow-hidden bg-black/5 dark:bg-white/5 ${className}`}>
+    <div className={`relative overflow-hidden bg-raised ${className}`}>
       {showPlaceholder && (
-        <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-slate-200 via-slate-100 to-slate-200 dark:from-[#1b2030] dark:via-[#141724] dark:to-[#0d0f18] z-0">
-          <Disc3 size={iconSize} className="text-slate-400 dark:text-purple-400/70 shrink-0" />
+        <div className="absolute inset-0 flex items-center justify-center bg-raised z-0">
+          <Disc3 size={iconSize} strokeWidth={1.5} className="text-fg-3 shrink-0" />
           <div className="absolute inset-0 ignite-shimmer opacity-15 pointer-events-none" />
         </div>
       )}
@@ -83,9 +97,9 @@ function CoverImageInner({
           draggable={false}
           onLoad={() => setLoaded(true)}
           onError={() => setFailed(true)}
-          className={`h-full w-full object-cover transition-opacity duration-300 relative z-10 ${
+          className={`h-full w-full object-cover transition-opacity duration-150 relative z-10 ${
             loaded ? "opacity-100" : "opacity-0"
-          } ${imgClassName}`}
+          } ${cropBars ? "scale-[1.34]" : ""} ${imgClassName}`}
         />
       )}
     </div>

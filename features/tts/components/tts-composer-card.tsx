@@ -61,20 +61,16 @@ export function TTSComposerCard({
   }, [voices]);
 
   return (
-    <div className="glass-card p-5 sm:p-6 border border-black/5 dark:border-white/10">
-      <div className="flex items-center mb-4">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-purple-600/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">
-            <Mic size={16} />
-          </div>
-          <div>
-            <h3 className="font-semibold text-sm text-slate-900 dark:text-white">
-              Sintetizador de Voz (TTS)
-            </h3>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Voces neuronales de Microsoft y Loquendo conectadas en vivo con tu bot.
-            </p>
-          </div>
+    <div className="glass-card p-5 sm:p-6">
+      <div className="flex items-center gap-2.5 mb-4">
+        <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-raised text-fg-2">
+          <Mic size={16} strokeWidth={1.5} />
+        </div>
+        <div>
+          <h3 className="text-sm font-semibold text-fg">Sintetizador de voz (TTS)</h3>
+          <p className="text-xs text-fg-2">
+            Voces neuronales de Microsoft y Loquendo conectadas en vivo con tu bot.
+          </p>
         </div>
       </div>
 
@@ -87,7 +83,7 @@ export function TTSComposerCard({
           value={text}
           onChange={(e) => onTextChange(e.target.value)}
           onKeyDown={onKeyDown}
-          className="glass-input w-full p-3.5 pb-8 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 resize-none"
+          className="glass-input w-full p-3.5 pb-8 text-xs text-fg placeholder:text-fg-3 resize-none"
         />
 
         {/* Barra inferior del textarea: Botones de historial (Deshacer/Rehacer/Limpiar) y contador */}
@@ -99,9 +95,9 @@ export function TTSComposerCard({
               disabled={!canUndo}
               title="Volver al texto anterior (Ctrl+Z)"
               aria-label="Volver al texto anterior"
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 h-6 rounded-md text-xs font-medium text-fg-3 hover:text-fg hover:bg-raised disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
             >
-              <Undo2 size={12} />
+              <Undo2 size={12} strokeWidth={1.5} />
               <span>Anterior</span>
             </button>
           )}
@@ -112,9 +108,9 @@ export function TTSComposerCard({
               onClick={onRedo}
               title="Rehacer texto (Ctrl+Y o Ctrl+Shift+Z)"
               aria-label="Rehacer texto"
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 h-6 rounded-md text-xs font-medium text-fg-3 hover:text-fg hover:bg-raised transition-colors cursor-pointer"
             >
-              <Redo2 size={12} />
+              <Redo2 size={12} strokeWidth={1.5} />
               <span className="hidden sm:inline">Rehacer</span>
             </button>
           )}
@@ -125,16 +121,16 @@ export function TTSComposerCard({
               onClick={() => onTextChange("")}
               title="Limpiar texto"
               aria-label="Limpiar texto"
-              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-medium text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer"
+              className="inline-flex items-center px-1.5 h-6 rounded-md text-fg-3 hover:text-danger hover:bg-danger/10 transition-colors cursor-pointer"
             >
-              <X size={12} />
+              <X size={12} strokeWidth={1.5} />
             </button>
           )}
         </div>
 
         <span
-          className={`absolute bottom-2.5 right-3 text-[10px] font-mono tabular-nums ${
-            charsLeft < 30 ? "text-amber-500" : "text-slate-400"
+          className={`absolute bottom-2.5 right-3 text-xs font-mono tabular-nums ${
+            charsLeft < 30 ? "text-warning" : "text-fg-3"
           }`}
         >
           {charsLeft} caracteres restantes
@@ -142,12 +138,10 @@ export function TTSComposerCard({
       </div>
 
       {/* Voice Selector & Sliders */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 p-3.5 rounded-xl bg-black/[0.02] dark:bg-white/[0.02] border border-black/5 dark:border-white/5 mb-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 p-3.5 rounded-xl border border-line bg-raised mb-4">
         {/* Voice Dropdown */}
         <div>
-          <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mb-1">
-            Voz seleccionada
-          </label>
+          <label className="block mb-1 text-xs font-medium text-fg-2">Voz seleccionada</label>
           <GlassSelect
             value={selectedVoiceId}
             onChange={onVoiceChange}
@@ -159,12 +153,8 @@ export function TTSComposerCard({
         {/* Pitch Slider */}
         <div>
           <div className="flex justify-between items-center mb-1">
-            <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-              Tono
-            </label>
-            <span className="text-[11px] font-mono tabular-nums text-purple-600 dark:text-purple-400">
-              {pitch.toFixed(1)}x
-            </span>
+            <label className="text-xs font-medium text-fg-2">Tono</label>
+            <span className="text-xs font-mono tabular-nums text-fg-2">{pitch.toFixed(1)}x</span>
           </div>
           <input
             type="range"
@@ -173,19 +163,15 @@ export function TTSComposerCard({
             step="0.1"
             value={pitch}
             onChange={(e) => onPitchChange(Number(e.target.value))}
-            className="w-full h-1 bg-black/10 dark:bg-white/10 rounded-full appearance-none cursor-pointer accent-purple-600"
+            className="w-full h-1 rounded-full appearance-none cursor-pointer bg-fg/15 accent-accent"
           />
         </div>
 
         {/* Rate / Speed Slider */}
         <div>
           <div className="flex justify-between items-center mb-1">
-            <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-              Velocidad
-            </label>
-            <span className="text-[11px] font-mono tabular-nums text-purple-600 dark:text-purple-400">
-              {rate.toFixed(1)}x
-            </span>
+            <label className="text-xs font-medium text-fg-2">Velocidad</label>
+            <span className="text-xs font-mono tabular-nums text-fg-2">{rate.toFixed(1)}x</span>
           </div>
           <input
             type="range"
@@ -194,7 +180,7 @@ export function TTSComposerCard({
             step="0.1"
             value={rate}
             onChange={(e) => onRateChange(Number(e.target.value))}
-            className="w-full h-1 bg-black/10 dark:bg-white/10 rounded-full appearance-none cursor-pointer accent-purple-600"
+            className="w-full h-1 rounded-full appearance-none cursor-pointer bg-fg/15 accent-accent"
           />
         </div>
       </div>
@@ -205,20 +191,16 @@ export function TTSComposerCard({
           type="button"
           onClick={onPreview}
           disabled={!text.trim() || isPreviewing || isSending || isPhraseBusy}
-          className="px-3 py-1.5 rounded-lg text-xs font-medium text-purple-600 dark:text-purple-400 bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/20 flex items-center gap-1.5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+          className="glass-btn h-8 px-3 text-xs text-fg-2 flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
         >
-          {isPreviewing ? <Loader2 size={13} className="animate-spin" /> : <Volume2 size={13} />}
+          {isPreviewing ? <Loader2 size={13} className="animate-spin" /> : <Volume2 size={13} strokeWidth={1.5} />}
           <span>Probar en navegador</span>
         </button>
 
         <button
           onClick={onSend}
           disabled={!text.trim() || isSending || isPhraseBusy || isPreviewing}
-          className={`px-4 py-2 rounded-xl font-medium text-xs shadow-xs flex items-center gap-1.5 transition-all shrink-0 cursor-pointer ${
-            isSending
-              ? "bg-[#1db954] text-black"
-              : "bg-purple-600 hover:bg-purple-700 text-white active:scale-95"
-          } disabled:opacity-40 disabled:cursor-not-allowed`}
+          className="h-8 px-4 rounded-lg bg-accent hover:bg-accent-hover text-accent-ink text-xs font-medium flex items-center gap-1.5 shrink-0 transition-colors active:scale-[0.98] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {isSending ? (
             <>
@@ -227,7 +209,7 @@ export function TTSComposerCard({
             </>
           ) : (
             <>
-              <Send size={13} />
+              <Send size={13} strokeWidth={1.5} />
               <span>Emitir en Discord</span>
             </>
           )}

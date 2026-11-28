@@ -164,18 +164,16 @@ export function EmojiPicker({
         type="button"
         onClick={toggleOpen}
         title="Elegir emoji"
-        className={`glass-input w-full h-10 px-3.5 flex items-center justify-between gap-2 cursor-pointer hover:border-purple-500/40 transition-colors ${
-          isOpen ? "border-purple-500 ring-2 ring-purple-500/20" : ""
-        }`}
+        className="glass-input w-full h-10 px-3.5 flex items-center justify-between gap-2 cursor-pointer"
       >
         <span className="text-xl leading-none">{value || "🎵"}</span>
-        <SmilePlus size={15} className={`shrink-0 transition-colors ${isOpen ? "text-purple-500" : "text-slate-400"}`} />
+        <SmilePlus size={16} strokeWidth={1.5} className={`shrink-0 transition-colors ${isOpen ? "text-fg" : "text-fg-3"}`} />
       </button>
 
       {isOpen && mounted && typeof document !== "undefined" && createPortal(
         <>
           <div
-            className="fixed inset-0 z-[10000]"
+            className="fixed inset-0 z-(--z-popover-scrim)"
             onClick={() => setIsOpen(false)}
             aria-hidden="true"
           />

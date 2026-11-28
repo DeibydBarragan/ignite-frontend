@@ -170,12 +170,12 @@ export function PlaylistsView({ playlistsState }: PlaylistsViewProps = {}) {
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="glass-panel p-8 text-center rounded-2xl flex flex-col items-center gap-2">
-          <ListMusic size={32} className="text-slate-400" />
-          <p className="text-sm font-semibold text-slate-900 dark:text-white">
+        <div className="glass-panel flex flex-col items-center gap-2 p-8 text-center">
+          <ListMusic size={16} strokeWidth={1.5} className="text-fg-3" />
+          <p className="text-sm font-medium text-fg">
             {search ? "No se encontraron playlists" : "No tienes playlists guardadas"}
           </p>
-          <p className="text-xs text-slate-500 max-w-sm">
+          <p className="max-w-sm text-xs text-fg-2">
             {search
               ? "Prueba con otro término de búsqueda."
               : "Importa una playlist de Spotify o YouTube con la barra superior para acceder a ella rápidamente."}

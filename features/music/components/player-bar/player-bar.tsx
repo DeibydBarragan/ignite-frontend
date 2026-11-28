@@ -32,15 +32,25 @@ export function PlayerBar() {
 
   if (!currentSong) return null;
 
+  // Tinte del vidrio: la portada desenfocada, solo si es una URL http(s).
+  const cover = currentSong.albumArt || currentSong.coverUrl || "";
+  const tintUrl = /^https?:\/\//.test(cover) ? cover : null;
+
   const isFav = isFavorite(currentSong.id) || isFavorite(currentSong.url);
+  const isTrackTransitioning = pendingAction === "skip" || pendingAction === "previous" || pendingAction === "play" || pendingAction === "autoplay";
 
   return (
     <>
       {isPlayerCollapsed ? (
         <PlayerCollapsedBar />
       ) : (
-        <div className="fixed bottom-3 inset-x-3 sm:inset-x-6 z-40 max-w-7xl mx-auto">
-          <div className="glass-panel player-glass-dock p-3 sm:py-2.5 sm:px-4 border border-black/10 dark:border-white/10 shadow-2xl backdrop-blur-2xl">
+        <div className="dock-wrap">
+          <div className="glass-panel player-glass-dock isolate p-3 sm:py-2.5 sm:px-4">
+            {tintUrl && (
+              <span aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[inherit]">
+                <span className="dock-tint" style={{ backgroundImage: `url(${JSON.stringify(tintUrl)})` }} />
+              </span>
+            )}
             <div className="flex flex-col md:flex-row items-center justify-between gap-3 md:gap-6">
               {/* Left: Song Info */}
               <PlayerTrackInfo
@@ -61,40 +71,38 @@ export function PlayerBar() {
                 {/* Autoplay */}
                 <button
                   onClick={toggleAutoplay}
-                  disabled={isPlayerBusy}
+                  disabled={isPlayerBusy && !isTrackTransitioning}
                   title={autoplay ? "Autoplay activado" : "Autoplay desactivado"}
-                  className={`glass-btn p-1.5 rounded-lg transition-colors cursor-pointer disabled:opacity-40 ${
+                  className={`p-1.5 rounded-lg transition-colors cursor-pointer disabled:opacity-40 ${
                     autoplay
-                      ? "text-[#1ed760] bg-[#1db954]/15"
-                      : "text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                      ? "text-accent bg-accent-soft"
+                      : "text-fg-2 hover:text-fg hover:bg-raised"
                   }`}
                 >
-                  <ListPlus size={15} />
+                  <ListPlus size={15} strokeWidth={1.5} />
                 </button>
 
                 {/* Stop */}
                 <button
                   onClick={stopPlayback}
-                  disabled={isPlayerBusy}
+                  disabled={isPlayerBusy && !isTrackTransitioning}
                   title="Detener y salir del canal de voz"
-                  className="glass-btn p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer disabled:opacity-40"
+                  className="p-1.5 rounded-lg text-fg-2 hover:text-danger hover:bg-raised transition-colors cursor-pointer disabled:opacity-40"
                 >
                   {pendingAction === "stop" ? (
-                    <Loader2 size={14} className="animate-spin text-rose-400" />
+                    <Loader2 size={14} strokeWidth={1.5} className="animate-spin" />
                   ) : (
-                    <Square size={14} className="fill-current" />
+                    <Square size={14} strokeWidth={1.5} className="fill-current" />
                   )}
                 </button>
 
                 <button
                   onClick={() => setIsQueueOpen(true)}
-                  className="glass-btn px-2.5 py-1.5 text-xs flex items-center gap-1.5 text-slate-700 dark:text-slate-200 hover:border-purple-500/30 cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 text-fg-2 hover:text-fg hover:bg-raised transition-colors cursor-pointer"
                 >
-                  <ListMusic size={15} />
+                  <ListMusic size={15} strokeWidth={1.5} />
                   <span>Cola</span>
-                  <span className="px-1.5 py-0.2 rounded-full bg-purple-600/20 text-purple-400 font-bold text-[10px] border border-purple-500/30">
-                    {queueLength}
-                  </span>
+                  <span className="font-mono tabular-nums text-fg-3">{queueLength}</span>
                 </button>
 
                 {/* Contraer a la esquina (Desktop) */}
@@ -102,10 +110,10 @@ export function PlayerBar() {
                   type="button"
                   onClick={() => setIsPlayerCollapsed(true)}
                   title="Contraer reproductor a la esquina"
-                  className="glass-btn p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:border-purple-500/30 transition-colors cursor-pointer hidden md:flex items-center justify-center"
+                  className="p-1.5 rounded-lg text-fg-3 hover:text-fg hover:bg-raised transition-colors cursor-pointer hidden md:flex items-center justify-center"
                   aria-label="Contraer reproductor a la esquina"
                 >
-                  <Minimize2 size={15} />
+                  <Minimize2 size={15} strokeWidth={1.5} />
                 </button>
               </div>
             </div>

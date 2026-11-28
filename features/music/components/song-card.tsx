@@ -13,11 +13,11 @@ import { logger } from "@/lib/logger";
 import { SongCoverOverlays, type FeedbackStatus } from "./song-cover-overlays";
 import { SongCardActions } from "./song-card-actions";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Clock, Star } from "lucide-react";
+import { Clock, Flame, Star } from "lucide-react";
 
 const SOURCE_COLORS: Record<Song["source"], { label: string; bg: string; text: string }> = {
-  youtube: { label: "YouTube", bg: "bg-red-500/10", text: "text-red-500 border-red-500/20" },
-  spotify: { label: "Spotify", bg: "bg-emerald-500/10", text: "text-emerald-500 border-emerald-500/20" },
+  youtube: { label: "YouTube", bg: "bg-raised", text: "text-fg-2 border-line" },
+  spotify: { label: "Spotify", bg: "bg-raised", text: "text-fg-2 border-line" },
 };
 
 function useProgressiveFeedback(visibleMs = 1500, fadeMs = 700) {
@@ -86,17 +86,15 @@ export const SongCard = memo(function SongCard({ song }: { song: Song }) {
 
   const sourceConfig = SOURCE_COLORS[song.source] || {
     label: song.source,
-    bg: "bg-slate-500/10",
-    text: "text-slate-500 border-slate-500/20",
+    bg: "bg-raised",
+    text: "text-fg-2 border-line",
   };
 
   return (
     <article
       aria-label={`${song.title} por ${song.artist}`}
-      className={`group relative glass-card p-2.5 flex flex-col justify-between transition-all duration-300 hover:shadow-xl hover:shadow-purple-500/5 ${
-        isCurrent
-          ? "border-[#1db954]/50 bg-[#1db954]/5 ring-1 ring-[#1db954]/30"
-          : "hover:border-purple-500/40"
+      className={`group relative glass-card p-2.5 flex flex-col justify-between ${
+        isCurrent ? "outline-2 -outline-offset-2 outline-accent" : ""
       }`}
     >
       <div>
@@ -104,7 +102,7 @@ export const SongCard = memo(function SongCard({ song }: { song: Song }) {
         <div
           onClick={() => !isActionDisabled && playSong(song)}
           title={`Reproducir: ${song.title}`}
-          className="relative aspect-square w-full rounded-2xl overflow-hidden mb-2 bg-black/20 dark:bg-black/40 shadow-inner group/cover cursor-pointer select-none"
+          className="relative aspect-square w-full rounded-md overflow-hidden mb-2 bg-raised group/cover cursor-pointer select-none"
         >
           <CoverImage
             src={song.albumArt}
@@ -112,7 +110,6 @@ export const SongCard = memo(function SongCard({ song }: { song: Song }) {
             className="w-full h-full"
             iconSize={32}
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 240px"
-            imgClassName="group-hover:scale-105 transition-transform duration-500 ease-out"
           />
 
           {/* Gradient Overlay */}
@@ -121,12 +118,12 @@ export const SongCard = memo(function SongCard({ song }: { song: Song }) {
           {/* Badges (Top-Left): Source Badge & Rank */}
           <div className="absolute top-2 left-2 flex items-center gap-1 z-10 pointer-events-none">
             {typeof song.rank === "number" && (
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-black/85 text-amber-400 border border-amber-400/30 font-mono shadow-xs">
+              <span className="text-xs font-mono tabular-nums px-1.5 py-0.5 rounded-md bg-black/70 text-white">
                 #{song.rank}
               </span>
             )}
             <span
-              className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full border shadow-xs ${sourceConfig.bg} ${sourceConfig.text}`}
+              className={`text-xs px-1.5 py-0.5 rounded-md border ${sourceConfig.bg} ${sourceConfig.text}`}
             >
               {sourceConfig.label}
             </span>
@@ -140,22 +137,23 @@ export const SongCard = memo(function SongCard({ song }: { song: Song }) {
               toggleFavorite(song);
             }}
             title={isFav ? "Quitar de favoritos" : "Guardar en favoritos"}
-            className={`absolute top-2 right-2 p-1.5 rounded-full transition-all cursor-pointer z-20 ${
+            className={`absolute top-2 right-2 p-1.5 rounded-lg transition-colors cursor-pointer z-20 border border-line ${
               isFav
-                ? "bg-amber-400/20 text-amber-400 border border-amber-400/30 opacity-100 scale-105"
-                : "bg-black/75 border border-white/10 text-white/70 hover:text-amber-400 hover:bg-black/90 opacity-0 group-hover:opacity-100"
+                ? "bg-raised text-accent opacity-100"
+                : "bg-black/70 text-white hover:text-accent opacity-0 group-hover:opacity-100"
             }`}
           >
-            <Star size={12} className={isFav ? "fill-amber-400" : ""} />
+            <Star size={14} strokeWidth={1.5} className={isFav ? "fill-current" : ""} />
           </button>
 
           {/* Play Count Badge (Bottom-left of cover) */}
           {typeof song.playCount === "number" && song.playCount > 0 && (
             <span
               title={`${song.playCount} ${song.playCount === 1 ? "reproducción" : "reproducciones"}`}
-              className="absolute bottom-2 left-2 text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/85 text-amber-400 border border-amber-400/30 flex items-center gap-1 shadow-md z-10 pointer-events-none"
+              className="absolute bottom-2 left-2 text-xs font-mono tabular-nums px-2 py-0.5 rounded-md bg-black/70 text-white flex items-center gap-1 z-10 pointer-events-none"
             >
-              🔥 {song.playCount}
+              <Flame size={12} strokeWidth={1.5} />
+              {song.playCount}
             </span>
           )}
 
@@ -177,21 +175,21 @@ export const SongCard = memo(function SongCard({ song }: { song: Song }) {
           )}
           <h3
             onClick={() => !isActionDisabled && handleAddToQueue()}
-            className={`font-semibold text-xs truncate transition-colors cursor-pointer ${
-              isCurrent ? "text-[#1ed760] font-bold" : "text-slate-900 dark:text-white hover:text-[#1ed760]"
+            className={`font-medium text-xs truncate transition-colors cursor-pointer ${
+              isCurrent ? "text-accent" : "text-fg hover:text-accent"
             }`}
             title={`Añadir a la cola: ${song.title}`}
           >
             {song.title}
           </h3>
         </div>
-        <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5" title={song.artist}>{song.artist}</p>
+        <p className="text-xs text-fg-2 truncate mt-0.5" title={song.artist}>{song.artist}</p>
       </div>
 
       {/* Footer & Actions */}
-      <div className="mt-2.5 pt-2 border-t border-black/5 dark:border-white/5 flex items-center justify-between gap-1.5 text-xs">
-        <span className="text-[10px] text-slate-400 flex items-center gap-1 font-mono tabular-nums shrink-0">
-          <Clock size={10} />
+      <div className="mt-2.5 pt-2 border-t border-line flex items-center justify-between gap-1.5 text-xs">
+        <span className="text-xs text-fg-3 flex items-center gap-1 font-mono tabular-nums shrink-0">
+          <Clock size={14} strokeWidth={1.5} />
           {formatDuration(song.duration)}
         </span>
 
@@ -218,8 +216,8 @@ export function SongCardSkeleton() {
   return (
     <article className="glass-card p-2.5 flex flex-col justify-between" aria-hidden="true">
       <div>
-        <Skeleton className="aspect-square w-full rounded-2xl mb-2" />
-        {/* Título (~16px + mt) y artista (~16.5px): igualan el alto del texto real. */}
+        <Skeleton className="aspect-square w-full rounded-md mb-2" />
+        {/* Título (~16px + mt) y artista (~16px): igualan el alto del texto real. */}
         <div className="flex items-center gap-1.5 mt-0.5 h-[18px]">
           <Skeleton className="h-3.5 w-3/4 rounded-md" />
         </div>
@@ -227,7 +225,7 @@ export function SongCardSkeleton() {
           <Skeleton className="h-3 w-1/2 rounded-md" />
         </div>
       </div>
-      <div className="mt-2.5 pt-2 border-t border-black/5 dark:border-white/5 flex items-center justify-between gap-1.5">
+      <div className="mt-2.5 pt-2 border-t border-line flex items-center justify-between gap-1.5">
         <Skeleton className="h-2.5 w-10 rounded-md" />
         <Skeleton className="h-6 w-16 rounded-lg" />
       </div>

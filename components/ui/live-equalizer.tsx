@@ -22,20 +22,13 @@ export function LiveEqualizer({
     lg: { height: "h-7", barWidth: "w-[4px]", gap: "gap-[3px]", barCount: 5 },
   }[size];
 
+  // Solo acento verde y neutros. Sin brillos: el color lo da la variante.
   const getBarColor = (index: number) => {
-    if (!isPlaying) return "bg-slate-400/50 dark:bg-slate-600/70";
-    if (variant === "purple") {
-      return "bg-purple-500 dark:bg-purple-400 drop-shadow-[0_0_6px_rgba(168,85,247,0.6)]";
-    }
-    if (variant === "gradient") {
-      return index % 2 === 0
-        ? "bg-[#1ed760] drop-shadow-[0_0_6px_rgba(30,215,96,0.6)]"
-        : "bg-purple-400 drop-shadow-[0_0_6px_rgba(192,132,252,0.6)]";
-    }
-    if (variant === "monochrome") {
-      return "bg-white drop-shadow-[0_0_6px_rgba(255,255,255,0.4)]";
-    }
-    return "bg-[#1ed760] drop-shadow-[0_0_6px_rgba(30,215,96,0.6)]";
+    if (!isPlaying) return "bg-fg-3";
+    if (variant === "purple") return "bg-fg-2";
+    if (variant === "gradient") return index % 2 === 0 ? "bg-accent" : "bg-fg-2";
+    if (variant === "monochrome") return "bg-fg";
+    return "bg-accent";
   };
 
   const animClasses = ["ignite-eq-1", "ignite-eq-2", "ignite-eq-3", "ignite-eq-4", "cover-eq-5"];

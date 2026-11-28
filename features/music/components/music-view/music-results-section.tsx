@@ -8,7 +8,7 @@ import { PlaylistsView } from "../playlists/playlists-view";
 import { Pagination } from "./pagination";
 import { SongGridSkeleton } from "@/components/ui/view-skeletons";
 import { SONG_GRID } from "@/components/ui/grids";
-import { Star, Sparkles, Radio, Trophy, Music2 } from "lucide-react";
+import { Star, Radio, Trophy, Music2 } from "lucide-react";
 
 export interface MusicResultsSectionProps {
   activeTab: MusicSubTab;
@@ -27,6 +27,10 @@ export interface MusicResultsSectionProps {
   onExploreSuggestions: () => void;
   playlistsState?: ReturnType<typeof usePlaylists>;
 }
+
+const EMPTY_PANEL = "p-12 text-center glass-panel";
+const EMPTY_TITLE = "text-sm font-medium text-fg";
+const EMPTY_TEXT = "text-xs text-fg-2 mt-1 max-w-md mx-auto";
 
 export function MusicResultsSection({
   activeTab,
@@ -56,21 +60,19 @@ export function MusicResultsSection({
 
     if (favoritesCount === 0) {
       return (
-        <div className="p-12 text-center glass-panel border border-dashed border-black/10 dark:border-white/10">
-          <Star size={36} className="mx-auto text-amber-400/40 mb-3" />
-          <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-            Aún no tienes canciones favoritas
-          </h4>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
-            Presiona el botón <span className="font-semibold text-amber-400">⭐ Favorito</span> en Discord mientras escuchas música, o guarda canciones desde la radio o el top.
+        <div className={EMPTY_PANEL}>
+          <Star size={16} strokeWidth={1.5} className="mx-auto text-fg-3 mb-3" />
+          <h4 className={EMPTY_TITLE}>Aún no tienes canciones favoritas</h4>
+          <p className={EMPTY_TEXT}>
+            Presiona el botón <span className="font-medium text-fg">Favorito</span> en Discord mientras escuchas música, o guarda canciones desde la radio o el top.
           </p>
           <button
             type="button"
             onClick={onExploreSuggestions}
-            className="mt-4 px-3.5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold shadow-md shadow-purple-600/20 inline-flex items-center gap-1.5 cursor-pointer"
+            className="mt-4 px-3.5 py-1.5 rounded-lg bg-accent hover:bg-accent-hover text-accent-ink text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
           >
-            <Sparkles size={13} />
-            <span>Sintonizar Radio en vivo</span>
+            <Radio size={14} strokeWidth={1.5} />
+            <span>Sintonizar radio en vivo</span>
           </button>
         </div>
       );
@@ -84,12 +86,10 @@ export function MusicResultsSection({
 
     if (songsCount === 0) {
       return (
-        <div className="p-12 text-center glass-panel border border-dashed border-black/10 dark:border-white/10">
-          <Radio size={36} className="mx-auto text-purple-400/40 mb-3" />
-          <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-            La Radio en vivo se activa con la música
-          </h4>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
+        <div className={EMPTY_PANEL}>
+          <Radio size={16} strokeWidth={1.5} className="mx-auto text-fg-3 mb-3" />
+          <h4 className={EMPTY_TITLE}>La radio en vivo se activa con la música</h4>
+          <p className={EMPTY_TEXT}>
             No hay ninguna canción sonando ahora mismo en el bot. Pon una canción en Discord o desde el buscador para generar una radio con temas afines.
           </p>
         </div>
@@ -104,12 +104,12 @@ export function MusicResultsSection({
 
     if (songsCount === 0) {
       return (
-        <div className="p-12 text-center glass-panel border border-dashed border-black/10 dark:border-white/10">
-          <Trophy size={36} className="mx-auto text-amber-400/40 mb-3" />
-          <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-            Aún no hay reproducciones en el {topSubTab === "week" ? "Top Semanal" : topSubTab === "month" ? "Top Mensual" : "Top Histórico"}
+        <div className={EMPTY_PANEL}>
+          <Trophy size={16} strokeWidth={1.5} className="mx-auto text-fg-3 mb-3" />
+          <h4 className={EMPTY_TITLE}>
+            Aún no hay reproducciones en el {topSubTab === "week" ? "top semanal" : topSubTab === "month" ? "top mensual" : "top histórico"}
           </h4>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
+          <p className={EMPTY_TEXT}>
             Cada canción que tú o tus amigos escuchen en Discord sumará reproducciones y aparecerá aquí automáticamente.
           </p>
         </div>
@@ -119,12 +119,12 @@ export function MusicResultsSection({
 
   if (displayedSongs.length === 0) {
     return (
-      <div className="p-12 text-center glass-panel">
-        <Music2 size={32} className="mx-auto text-slate-400 mb-2 opacity-50" />
-        <h4 className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+      <div className={EMPTY_PANEL}>
+        <Music2 size={16} strokeWidth={1.5} className="mx-auto text-fg-3 mb-2" />
+        <h4 className={EMPTY_TITLE}>
           Sin resultados para &ldquo;{searchInput}&rdquo;
         </h4>
-        <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+        <p className="text-xs text-fg-2 mt-1">
           Puedes pegar un enlace directo de Spotify o YouTube para reproducirlo.
         </p>
       </div>

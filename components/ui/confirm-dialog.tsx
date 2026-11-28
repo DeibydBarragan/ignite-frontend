@@ -49,13 +49,6 @@ export function ConfirmDialog({
     }
   };
 
-  const confirmBtnClasses =
-    confirmVariant === "danger"
-      ? "bg-rose-600 hover:bg-rose-500 text-white font-semibold shadow-xs"
-      : confirmVariant === "solid"
-      ? "bg-purple-600 hover:bg-purple-500 text-white font-semibold shadow-xs"
-      : "";
-
   return (
     <GlassModal
       isOpen={isOpen}
@@ -72,16 +65,16 @@ export function ConfirmDialog({
             size="sm"
             onPress={onClose}
             isDisabled={loading}
-            className="text-slate-600 dark:text-slate-300 cursor-pointer"
+            className="cursor-pointer"
           >
             {cancelText}
           </Button>
           <Button
             size="sm"
-            variant={confirmVariant === "glass" ? "glass" : undefined}
+            variant={confirmVariant}
             isDisabled={loading}
             onPress={handleConfirm}
-            className={`${confirmBtnClasses} flex items-center gap-1.5 cursor-pointer`}
+            className="flex items-center gap-1.5 cursor-pointer"
           >
             {loading ? (
               <Loader2 size={14} className="animate-spin" />

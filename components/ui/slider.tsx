@@ -43,9 +43,9 @@ export function Slider({
         aria-valuenow={value}
         aria-valuemin={min}
         aria-valuemax={max}
-        className="w-full h-1.5 bg-slate-300 dark:bg-white/10 rounded-full appearance-none cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 accent-purple-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+        className="w-full h-1.5 rounded-full appearance-none cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 accent-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         style={{
-          background: `linear-gradient(to right, #7c3aed ${percentage}%, rgba(255,255,255,0.1) ${percentage}%)`,
+          background: `linear-gradient(to right, var(--accent) ${percentage}%, color-mix(in srgb, var(--fg) 15%, transparent) ${percentage}%)`,
         }}
       />
     </div>

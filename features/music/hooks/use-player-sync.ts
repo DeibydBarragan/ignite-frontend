@@ -11,6 +11,59 @@ import { useToast } from "@/components/ui/toast";
 import { useLiveEvents } from "@/context/live-events-context";
 import { useAuthCore } from "@/context/auth-context";
 
+let skipTransitionSongId: string | null = null;
+let autoplayTransitionSequence = 0;
+
+function startAutoplayTransition() {
+  const player = usePlayerStore.getState();
+  if (player.pendingAction) return;
+  player.setPendingAction("autoplay");
+  const sequence = ++autoplayTransitionSequence;
+  setTimeout(() => {
+    if (sequence !== autoplayTransitionSequence) return;
+    const current = usePlayerStore.getState();
+    if (current.pendingAction === "autoplay") {
+      current.setPendingAction(null);
+      current.setPlayerSnapshot({ currentSong: null, isPlaying: false, currentTime: 0 });
+    }
+  }, 45_000);
+}
+
+function settleAutoplayTransition(isPlaying: boolean) {
+  const player = usePlayerStore.getState();
+  if (player.pendingAction === "autoplay" && isPlaying) {
+    autoplayTransitionSequence++;
+    player.setPendingAction(null);
+  }
+}
+
+function settleSkipTransition(previousSongId: string | undefined, currentSongId: string, isPlaying: boolean) {
+  const player = usePlayerStore.getState();
+  if (player.pendingAction !== "skip") {
+    skipTransitionSongId = null;
+    return;
+  }
+  if (currentSongId !== previousSongId) skipTransitionSongId = currentSongId;
+  if (isPlaying && skipTransitionSongId === currentSongId) {
+    player.setPendingAction(null);
+    skipTransitionSongId = null;
+  }
+}
+
+function settlePlayTransition(currentSongId: string, isPlaying: boolean) {
+  const player = usePlayerStore.getState();
+  if (player.pendingAction === "play" && player.pendingTrackId === currentSongId && isPlaying) {
+    player.setPendingAction(null);
+  }
+}
+
+function settleSeekTransition(currentSongId: string, isPlaying: boolean) {
+  const player = usePlayerStore.getState();
+  if (player.pendingAction === "seek" && player.pendingTrackId === currentSongId && isPlaying) {
+    player.setPendingAction(null);
+  }
+}
+
 /**
  * Función global de reconciliación rápida para uso en handlers y mutaciones optimistas.
  */
@@ -28,6 +81,10 @@ export async function syncPlayerState(guildId?: string): Promise<void> {
     useGuildStore.getState().setIsBotOnline(true);
 
     if (state.hasQueue && state.currentSong) {
+      const previousSongId = usePlayerStore.getState().currentSong?.id;
+      if (state.autoplay && !state.isPlaying && previousSongId && previousSongId !== state.currentSong.id) {
+        startAutoplayTransition();
+      }
       usePlayerStore.getState().setPlayerSnapshot({
         currentSong: state.currentSong,
         isPlaying: state.isPlaying,
@@ -37,21 +94,25 @@ export async function syncPlayerState(guildId?: string): Promise<void> {
         autoplay: state.autoplay,
         activeFilter: state.filter ?? null,
       });
+      settleSkipTransition(previousSongId, state.currentSong.id, state.isPlaying);
+      settlePlayTransition(state.currentSong.id, state.isPlaying);
+      settleSeekTransition(state.currentSong.id, state.isPlaying);
+      settleAutoplayTransition(state.isPlaying);
       useQueueStore.getState().setQueue(state.queue);
       useGuildStore.getState().setIsVoiceConnected(true);
       if (state.voiceChannel) {
         useGuildStore.getState().setBotVoiceChannel(state.voiceChannel);
       }
     } else if (!state.hasQueue) {
-      usePlayerStore.getState().setPlayerSnapshot({
-        currentSong: null,
-        isPlaying: false,
-        currentTime: 0,
-        autoplay: state.autoplay,
-        activeFilter: null,
+      const player = usePlayerStore.getState();
+      const awaitingAutoplay = state.autoplay && player.currentSong && player.pendingAction !== "stop";
+      if (awaitingAutoplay) startAutoplayTransition();
+      player.setPlayerSnapshot({
+        currentSong: awaitingAutoplay ? player.currentSong : null,
+        isPlaying: false, currentTime: 0, autoplay: state.autoplay, activeFilter: null,
       });
       useQueueStore.getState().setQueue([]);
-      useGuildStore.getState().setBotVoiceChannel(null);
+      if (!awaitingAutoplay) useGuildStore.getState().setBotVoiceChannel(null);
     }
   } catch {
     useGuildStore.getState().setIsBotOnline(false);
@@ -65,7 +126,6 @@ export function usePlayerSync(): { sync: () => Promise<void>; isLive: boolean } 
   const { isLoggedIn, selectedGuildId } = useAuthCore();
   const { toast } = useToast();
   const { addLiveEvent } = useLiveEvents();
-  const knownSongIdsRef = useRef<Set<string>>(new Set());
   const lastNotifiedDisconnectRef = useRef<string | null>(null);
 
   const sync = useCallback(async () => {
@@ -79,6 +139,10 @@ export function usePlayerSync(): { sync: () => Promise<void>; isLive: boolean } 
       useGuildStore.getState().setIsBotOnline(true);
 
       if (state.hasQueue && state.currentSong) {
+        const previousSongId = usePlayerStore.getState().currentSong?.id;
+        if (state.autoplay && !state.isPlaying && previousSongId && previousSongId !== state.currentSong.id) {
+          startAutoplayTransition();
+        }
         usePlayerStore.getState().setPlayerSnapshot({
           currentSong: state.currentSong,
           isPlaying: state.isPlaying,
@@ -88,36 +152,26 @@ export function usePlayerSync(): { sync: () => Promise<void>; isLive: boolean } 
           autoplay: state.autoplay,
           activeFilter: state.filter ?? null,
         });
+        settleSkipTransition(previousSongId, state.currentSong.id, state.isPlaying);
+        settlePlayTransition(state.currentSong.id, state.isPlaying);
+        settleSeekTransition(state.currentSong.id, state.isPlaying);
+        settleAutoplayTransition(state.isPlaying);
         useQueueStore.getState().setQueue(state.queue);
         useGuildStore.getState().setIsVoiceConnected(true);
         if (state.voiceChannel) {
           useGuildStore.getState().setBotVoiceChannel(state.voiceChannel);
         }
 
-        const allSongs = [state.currentSong, ...(state.queue || [])];
-        for (const s of allSongs) {
-          if (s.isAutoplay && !knownSongIdsRef.current.has(s.id)) {
-            knownSongIdsRef.current.add(s.id);
-            toast(`Autoplay: canción recomendada añadida ("${s.title}")`, "info", { duration: 4000 });
-            addLiveEvent({
-              type: "music_play",
-              title: "Autoplay",
-              description: `Canción recomendada añadida: '${s.title}'`,
-            });
-          } else {
-            knownSongIdsRef.current.add(s.id);
-          }
-        }
       } else if (!state.hasQueue) {
-        usePlayerStore.getState().setPlayerSnapshot({
-          currentSong: null,
-          isPlaying: false,
-          currentTime: 0,
-          autoplay: state.autoplay,
-          activeFilter: null,
+        const player = usePlayerStore.getState();
+        const awaitingAutoplay = state.autoplay && player.currentSong && player.pendingAction !== "stop";
+        if (awaitingAutoplay) startAutoplayTransition();
+        player.setPlayerSnapshot({
+          currentSong: awaitingAutoplay ? player.currentSong : null,
+          isPlaying: false, currentTime: 0, autoplay: state.autoplay, activeFilter: null,
         });
         useQueueStore.getState().setQueue([]);
-        useGuildStore.getState().setBotVoiceChannel(null);
+        if (!awaitingAutoplay) useGuildStore.getState().setBotVoiceChannel(null);
       }
 
       if (state.disconnectReason && lastNotifiedDisconnectRef.current !== state.disconnectReason) {
@@ -161,8 +215,8 @@ export function usePlayerSync(): { sync: () => Promise<void>; isLive: boolean } 
   useEffect(() => {
     const timer = setInterval(() => {
       if (typeof document !== "undefined" && document.hidden) return;
-      const { isPlaying, currentSong } = usePlayerStore.getState();
-      if (isPlaying && currentSong) {
+      const { isPlaying, currentSong, pendingAction } = usePlayerStore.getState();
+      if (isPlaying && currentSong && pendingAction !== "seek") {
         usePlayerStore.getState().tickSecond();
       }
     }, 1000);

@@ -23,7 +23,7 @@ export default async function Page() {
 
   if (!user) {
     return (
-      <div className="min-h-screen flex flex-col relative selection:bg-purple-600 selection:text-white">
+      <div className="min-h-screen flex flex-col relative selection:bg-accent selection:text-accent-ink">
         <AuthWallClient />
       </div>
     );

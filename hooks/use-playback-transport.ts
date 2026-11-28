@@ -13,7 +13,7 @@ export interface PlaybackTransportValue {
   togglePlayPause: () => Promise<void>;
   skipNext: () => Promise<void>;
   skipPrevious: () => Promise<void>;
-  seekTo: (seconds: number) => void;
+  seekTo: (seconds: number) => Promise<void>;
   stopPlayback: () => Promise<void>;
 }
 
@@ -50,8 +50,9 @@ export function usePlaybackTransport(): PlaybackTransportValue {
   }, [isLoggedIn, selectedGuildId, setIsBotOnline, isPlayerBusy, isPlaying, toast]);
 
   const skipNext = useCallback(async () => {
-    if (!isLoggedIn || isPlayerBusy) return;
+    if (!isLoggedIn || usePlayerStore.getState().isPlayerBusy) return;
     usePlayerStore.getState().setPendingAction("skip");
+    let waitForTrackStart = false;
     try {
       const res = await igniteApi.control(selectedGuildId, "skip");
       if (!res.success) {
@@ -59,15 +60,26 @@ export function usePlaybackTransport(): PlaybackTransportValue {
         toast(res.error || "No se pudo saltar la pista.", "error");
       } else {
         setIsBotOnline(true);
+        waitForTrackStart = true;
       }
       await syncPlayerState(selectedGuildId);
     } catch {
       setIsBotOnline(false);
       toast("Error al conectar con el bot de música.", "error");
     } finally {
-      usePlayerStore.getState().setPendingAction(null);
+      if (!waitForTrackStart) {
+        usePlayerStore.getState().setPendingAction(null);
+      } else {
+        // El endpoint confirma el salto antes de que DisTube termine de iniciar el audio.
+        // SSE/polling libera el botón cuando detecta la nueva pista en reproducción.
+        setTimeout(() => {
+          if (usePlayerStore.getState().pendingAction === "skip") {
+            usePlayerStore.getState().setPendingAction(null);
+          }
+        }, 45_000);
+      }
     }
-  }, [isLoggedIn, selectedGuildId, setIsBotOnline, isPlayerBusy, toast]);
+  }, [isLoggedIn, selectedGuildId, setIsBotOnline, toast]);
 
   const skipPrevious = useCallback(async () => {
     if (!isLoggedIn || isPlayerBusy) return;
@@ -90,17 +102,48 @@ export function usePlaybackTransport(): PlaybackTransportValue {
   }, [isLoggedIn, selectedGuildId, setIsBotOnline, isPlayerBusy, toast]);
 
   const seekTo = useCallback(
-    (seconds: number) => {
-      if (!isLoggedIn || !currentSong) return;
+    async (seconds: number) => {
+      if (!isLoggedIn || !currentSong || usePlayerStore.getState().isPlayerBusy) return;
       const clamped = Math.max(0, Math.min(seconds, currentSong.duration));
+      const { currentTime: previousTime, isPlaying: wasPlaying } = usePlayerStore.getState();
+      usePlayerStore.getState().setPendingAction("seek");
       usePlayerStore.getState().setCurrentTime(clamped);
-      igniteApi.control(selectedGuildId, "seek", clamped);
+      let waitForPlaybackStart = false;
+      try {
+        const res = await igniteApi.control(selectedGuildId, "seek", clamped);
+        if (!res.success) {
+          usePlayerStore.getState().setCurrentTime(previousTime);
+          toast(res.error || "No se pudo cambiar la posición de la canción.", "error");
+          return;
+        }
+        if (wasPlaying) {
+          usePlayerStore.getState().setPendingAction("seek", currentSong.id);
+          waitForPlaybackStart = true;
+        }
+        await syncPlayerState(selectedGuildId);
+      } catch {
+        usePlayerStore.getState().setCurrentTime(previousTime);
+        toast("Error al cambiar la posición de la canción.", "error");
+      } finally {
+        if (!waitForPlaybackStart) {
+          usePlayerStore.getState().setPendingAction(null);
+        } else {
+          setTimeout(() => {
+            const player = usePlayerStore.getState();
+            if (player.pendingAction === "seek" && player.pendingTrackId === currentSong.id) {
+              player.setPendingAction(null);
+            }
+          }, 45_000);
+        }
+      }
     },
-    [isLoggedIn, selectedGuildId, currentSong]
+    [isLoggedIn, selectedGuildId, currentSong, toast]
   );
 
   const stopPlayback = useCallback(async () => {
-    if (!isLoggedIn || isPlayerBusy) return;
+    const player = usePlayerStore.getState();
+    const isTrackTransitioning = player.pendingAction === "skip" || player.pendingAction === "previous" || player.pendingAction === "play" || player.pendingAction === "autoplay";
+    if (!isLoggedIn || (player.isPlayerBusy && !isTrackTransitioning)) return;
     usePlayerStore.getState().setPendingAction("stop");
     try {
       const res = await igniteApi.control(selectedGuildId, "stop");
@@ -129,7 +172,7 @@ export function usePlaybackTransport(): PlaybackTransportValue {
     } finally {
       usePlayerStore.getState().setPendingAction(null);
     }
-  }, [isLoggedIn, selectedGuildId, setIsBotOnline, isPlayerBusy, addLiveEvent, toast]);
+  }, [isLoggedIn, selectedGuildId, setIsBotOnline, addLiveEvent, toast]);
 
   return { togglePlayPause, skipNext, skipPrevious, seekTo, stopPlayback };
 }

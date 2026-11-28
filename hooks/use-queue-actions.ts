@@ -11,6 +11,7 @@ import { igniteApi } from "@/lib/ignite-api";
 import { useVoiceCheck } from "@/hooks/use-voice-check";
 import { useQueueProcessor } from "@/hooks/use-queue-processor";
 import { syncPlayerState } from "@/hooks/use-player-sync";
+import { getPlaybackQuery } from "@/lib/formatters";
 
 export interface QueueActionsValue {
   playSong: (song: Song) => Promise<void>;
@@ -45,7 +46,9 @@ export function useQueueActions(): QueueActionsValue {
       if (!voiceCheck.canPlay) return;
 
       if (currentSong && (currentSong.id === song.id || currentSong.url === song.url) && !isPlaying) {
+        usePlayerStore.getState().setPendingAction("play", currentSong.id);
         usePlayerStore.getState().setPlayerSnapshot({ isPlaying: true, currentTime: 0 });
+        let waitForPlaybackStart = false;
         try {
           await igniteApi.control(auth.selectedGuildId, "seek", 0).catch(() => {});
           const res = await igniteApi.control(auth.selectedGuildId, "resume");
@@ -53,18 +56,33 @@ export function useQueueActions(): QueueActionsValue {
             await igniteApi.control(auth.selectedGuildId, "toggle");
           }
           await syncPlayerState(auth.selectedGuildId);
+          waitForPlaybackStart = usePlayerStore.getState().pendingAction === "play";
         } catch {
           toast("Error al reanudar la reproducción.", "error");
+        } finally {
+          if (waitForPlaybackStart) {
+            setTimeout(() => {
+              const player = usePlayerStore.getState();
+              if (player.pendingAction === "play" && player.pendingTrackId === currentSong.id) {
+                player.setPendingAction(null);
+              }
+            }, 45_000);
+          } else {
+            usePlayerStore.getState().setPendingAction(null);
+          }
         }
         return;
       }
 
       useQueueStore.getState().setPendingSongAction(song.id, "play");
+      usePlayerStore.getState().setPendingAction("play", song.id);
+      let waitForPlaybackStart = false;
+      let playbackTrackId = song.id;
 
       try {
         const res = await igniteApi.play(auth.selectedGuildId, {
-          query: song.url || `${song.title} ${song.artist}`,
-          voiceChannelId: auth.currentVoiceChannelId || undefined,
+          query: getPlaybackQuery(song),
+          voiceChannelId: auth.currentVoiceChannelId || auth.botVoiceChannel?.id || undefined,
           userId: auth.user?.id || undefined,
           skip: true,
         });
@@ -84,6 +102,9 @@ export function useQueueActions(): QueueActionsValue {
             ? { id: auth.user.id, username: auth.user.username, avatar: auth.user.avatar || null }
             : song.requestedBy || null,
         };
+        playbackTrackId = songWithRequester.id;
+        usePlayerStore.getState().setPendingAction("play", songWithRequester.id);
+        waitForPlaybackStart = true;
         usePlayerStore.getState().setPlayerSnapshot({
           currentSong: songWithRequester,
           currentTime: 0,
@@ -105,6 +126,16 @@ export function useQueueActions(): QueueActionsValue {
         toast("Error al conectar con el servicio del bot.", "error");
       } finally {
         useQueueStore.getState().setPendingSongAction(song.id, null);
+        if (!waitForPlaybackStart) {
+          usePlayerStore.getState().setPendingAction(null);
+        } else {
+          setTimeout(() => {
+            const player = usePlayerStore.getState();
+            if (player.pendingAction === "play" && player.pendingTrackId === playbackTrackId) {
+              usePlayerStore.getState().setPendingAction(null);
+            }
+          }, 45_000);
+        }
       }
     },
     [auth, checkVoiceRequirement, currentSong, isPlaying, addLiveEvent, toast]

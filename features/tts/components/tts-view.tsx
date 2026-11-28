@@ -9,8 +9,7 @@ import { fetchSavedPhrases, deleteSavedPhrase } from "@/lib/phrases-service";
 import { AddPhraseModal } from "./add-phrase-modal";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { TTSComposerCard } from "./tts-composer-card";
-import { RecentTTSCard } from "./recent-tts-card";
-import { SavedPhrasesCard } from "./saved-phrases-card";
+import { TTSSidePanel } from "./tts-side-panel";
 import { useVoices } from "@/hooks/use-voices";
 import { useToast } from "@/components/ui/toast";
 import { useTextHistory } from "../hooks/use-text-history";
@@ -167,12 +166,12 @@ export function TTSView() {
         />
       </div>
 
-      {/* ─── Frases Guardadas (Right column - Supabase) ────────── */}
-      <div className="space-y-3">
-        <RecentTTSCard messages={recentTTS} />
-        <SavedPhrasesCard
+      {/* ─── Frases guardadas y emisiones recientes (columna derecha) ────────── */}
+      <div className="relative">
+        <TTSSidePanel
           phrases={savedPhrases}
-          isLoading={isLoadingPhrases}
+          isLoadingPhrases={isLoadingPhrases}
+          recent={recentTTS}
           voices={voices}
           playingPhraseId={playingPhraseId}
           emittingPhraseId={emittingPhraseId}
@@ -214,7 +213,7 @@ export function TTSView() {
           }
         }}
         maxWidth="md"
-        icon={<Trash2 size={20} className="text-rose-500" />}
+        icon={<Trash2 size={20} strokeWidth={1.5} className="text-danger" />}
         title="Eliminar frase guardada"
         subtitle={phraseToDelete ? `¿Seguro que deseas eliminar «${phraseToDelete.title}»?` : undefined}
         confirmText="Eliminar definitivamente"
@@ -223,27 +222,21 @@ export function TTSView() {
       >
         {phraseToDelete && (
           <div className="space-y-4">
-            <div className="p-3.5 rounded-xl bg-black/[0.04] dark:bg-white/[0.04] border border-black/10 dark:border-white/10 flex items-start gap-3">
-              <div className="h-10 w-10 rounded-xl bg-purple-600/10 border border-purple-500/20 text-purple-400 flex items-center justify-center shrink-0 mt-0.5">
-                <Mic size={18} />
+            <div className="p-3.5 rounded-xl border border-line bg-raised flex items-start gap-3">
+              <div className="h-10 w-10 rounded-xl border border-line bg-card text-fg-2 flex items-center justify-center shrink-0 mt-0.5">
+                <Mic size={18} strokeWidth={1.5} />
               </div>
               <div className="min-w-0 flex-1">
-                <h4 className="text-sm font-semibold text-slate-900 dark:text-white leading-tight">
-                  {phraseToDelete.title}
-                </h4>
-                <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 italic line-clamp-3 leading-relaxed">
-                  &ldquo;{phraseToDelete.text}&rdquo;
-                </p>
-                <div className="flex items-center gap-2 mt-2">
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-400 border border-purple-500/20 font-medium">
-                    {voices.find((v) => v.id === phraseToDelete.voice)?.name || phraseToDelete.voice}
-                  </span>
-                </div>
+                <h4 className="text-sm font-semibold text-fg leading-tight">{phraseToDelete.title}</h4>
+                <p className="text-xs text-fg-2 mt-1 italic line-clamp-3 leading-relaxed">&ldquo;{phraseToDelete.text}&rdquo;</p>
+                <span className="inline-block mt-2 text-xs px-1.5 py-0.5 rounded-md border border-line text-fg-2">
+                  {voices.find((v) => v.id === phraseToDelete.voice)?.name || phraseToDelete.voice}
+                </span>
               </div>
             </div>
 
-            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-start gap-2.5 text-xs text-rose-600 dark:text-rose-400">
-              <AlertTriangle size={16} className="shrink-0 mt-0.5" />
+            <div className="p-3 rounded-xl bg-danger/10 border border-danger/20 flex items-start gap-2.5 text-xs text-danger">
+              <AlertTriangle size={16} strokeWidth={1.5} className="shrink-0 mt-0.5" />
               <p className="leading-relaxed">
                 Esta frase se eliminará de forma permanente de tu biblioteca personal.
               </p>

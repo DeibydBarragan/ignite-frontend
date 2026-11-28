@@ -1,0 +1,225 @@
+/* Custom Scrollbar */
+.custom-scrollbar::-webkit-scrollbar {
+  height: 6px;
+  width: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 9999px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.25);
+  border-radius: 9999px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.45);
+}
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.25) transparent;
+}
+
+/* Shimmer para placeholders de carga (portadas, skeletons).
+   Base sólida visible en ambos temas + brillo barriendo por encima. */
+@keyframes ignite-shimmer-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.ignite-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: color-mix(in srgb, var(--fg) 9%, transparent);
+}
+
+.ignite-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    transparent 20%,
+    color-mix(in srgb, var(--fg) 10%, transparent) 50%,
+    transparent 80%
+  );
+  animation: ignite-shimmer-sweep 1.4s linear infinite;
+  pointer-events: none;
+}
+
+/* Barra de progreso indeterminada (el resolve es una sola petición, sin % real) */
+@keyframes ignite-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(250%);
+  }
+}
+
+.ignite-progress-slide {
+  animation: ignite-slide 1.2s ease-in-out infinite;
+}
+
+/* Animación de barras de ecualizador para reproductor contraído (acelerado por GPU) */
+@keyframes ignite-eq-bar {
+  0%, 100% {
+    transform: scaleY(0.28);
+    opacity: 0.6;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+.ignite-eq-1,
+.ignite-eq-2,
+.ignite-eq-3,
+.ignite-eq-4 {
+  display: inline-block;
+  height: 14px;
+  transform-origin: bottom;
+  will-change: transform;
+}
+
+.ignite-eq-1 {
+  animation: ignite-eq-bar 0.75s ease-in-out infinite;
+}
+.ignite-eq-2 {
+  animation: ignite-eq-bar 0.55s ease-in-out infinite 0.15s;
+}
+.ignite-eq-3 {
+  animation: ignite-eq-bar 0.9s ease-in-out infinite 0.3s;
+}
+.ignite-eq-4 {
+  animation: ignite-eq-bar 0.65s ease-in-out infinite 0.45s;
+}
+
+/* 5-bar dynamic equalizer for song card (animación acelerada por GPU con transform: scaleY) */
+@keyframes cover-eq-bar-1 {
+  0%, 100% {
+    transform: scaleY(0.2);
+  }
+  50% {
+    transform: scaleY(0.87);
+  }
+}
+@keyframes cover-eq-bar-2 {
+  0%, 100% {
+    transform: scaleY(0.8);
+  }
+  50% {
+    transform: scaleY(0.27);
+  }
+}
+@keyframes cover-eq-bar-3 {
+  0%, 100% {
+    transform: scaleY(0.33);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+@keyframes cover-eq-bar-4 {
+  0%, 100% {
+    transform: scaleY(0.87);
+  }
+  50% {
+    transform: scaleY(0.4);
+  }
+}
+@keyframes cover-eq-bar-5 {
+  0%, 100% {
+    transform: scaleY(0.27);
+  }
+  50% {
+    transform: scaleY(0.67);
+  }
+}
+
+.cover-eq-1,
+.cover-eq-2,
+.cover-eq-3,
+.cover-eq-4,
+.cover-eq-5,
+.eq-bar-1,
+.eq-bar-2,
+.eq-bar-3 {
+  display: inline-block;
+  height: 30px;
+  transform-origin: bottom;
+  will-change: transform;
+}
+
+.cover-eq-1 {
+  animation: cover-eq-bar-1 0.75s ease-in-out infinite;
+}
+.cover-eq-2 {
+  animation: cover-eq-bar-2 0.6s ease-in-out infinite 0.12s;
+}
+.cover-eq-3 {
+  animation: cover-eq-bar-3 0.85s ease-in-out infinite 0.24s;
+}
+.cover-eq-4 {
+  animation: cover-eq-bar-4 0.65s ease-in-out infinite 0.16s;
+}
+.cover-eq-5 {
+  animation: cover-eq-bar-5 0.8s ease-in-out infinite 0.28s;
+}
+
+/* 3-bar aliases */
+.eq-bar-1 {
+  animation: cover-eq-bar-1 0.75s ease-in-out infinite;
+}
+.eq-bar-2 {
+  animation: cover-eq-bar-3 0.85s ease-in-out infinite 0.24s;
+}
+.eq-bar-3 {
+  animation: cover-eq-bar-5 0.8s ease-in-out infinite 0.28s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Cambio de vista: un fundido corto con subida de 8 px. Solo opacidad y transform. */
+@keyframes view-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.view-enter {
+  animation: view-enter 240ms var(--ease);
+}
+
+/* Entrada del cajón lateral: fundido con desplazamiento de 16 px desde la derecha. */
+@keyframes drawer-enter {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.drawer-enter {
+  animation: drawer-enter 220ms var(--ease);
+}

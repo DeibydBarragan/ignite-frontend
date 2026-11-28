@@ -1,185 +1,172 @@
 "use client";
 
+import { useRef, useState } from "react";
 import type { VoiceItem, SavedPhrase } from "@/types/domain";
+import { Popover } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Bookmark, Plus, Play, Trash2, ArrowUpLeft, Radio, Loader2 } from "lucide-react";
+import { Bookmark, Play, Trash2, ArrowUpLeft, Radio, Loader2, MoreHorizontal } from "lucide-react";
 
-export interface SavedPhrasesCardProps {
+export interface SavedPhrasesListProps {
   phrases: SavedPhrase[];
   isLoading: boolean;
   voices: VoiceItem[];
   playingPhraseId: string | null;
   emittingPhraseId: string | null;
   isComposerBusy: boolean;
-  onNewPhrase: () => void;
   onDeleteRequest: (phrase: SavedPhrase) => void;
   onLoadToComposer: (phrase: SavedPhrase) => void;
   onPreview: (phrase: SavedPhrase) => void;
   onEmit: (phrase: SavedPhrase) => void;
 }
 
-export function SavedPhrasesCard({
+const MENU_ITEM =
+  "flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-xs transition-colors";
+
+/** Acciones secundarias de una frase: cargarla al editor o eliminarla. */
+function PhraseMenu({ disabled, onLoad, onDelete }: { disabled: boolean; onLoad: () => void; onDelete: () => void }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const anchorRef = useRef<HTMLDivElement>(null);
+
+  return (
+    <div ref={anchorRef}>
+      <button
+        type="button"
+        onClick={() => setIsOpen((open) => !open)}
+        disabled={disabled}
+        aria-haspopup="dialog"
+        aria-expanded={isOpen}
+        aria-label="Más acciones de la frase"
+        title="Más acciones"
+        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-fg-3 transition-colors hover:bg-card hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        <MoreHorizontal size={14} strokeWidth={1.5} />
+      </button>
+      <Popover
+        isOpen={isOpen}
+        onClose={() => setIsOpen(false)}
+        anchor={anchorRef}
+        label="Acciones de la frase"
+        sheetOnMobile={false}
+        className="w-48"
+      >
+        <button
+          type="button"
+          onClick={() => {
+            setIsOpen(false);
+            onLoad();
+          }}
+          className={`${MENU_ITEM} text-fg hover:bg-raised`}
+        >
+          <ArrowUpLeft size={14} strokeWidth={1.5} className="text-fg-3" />
+          <span>Cargar al editor</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setIsOpen(false);
+            onDelete();
+          }}
+          className={`${MENU_ITEM} text-fg-2 hover:bg-raised hover:text-danger`}
+        >
+          <Trash2 size={14} strokeWidth={1.5} />
+          <span>Eliminar frase</span>
+        </button>
+      </Popover>
+    </div>
+  );
+}
+
+/** Lista de frases guardadas. El encabezado y "Nueva frase" viven en el panel lateral. */
+export function SavedPhrasesList({
   phrases,
   isLoading,
   voices,
   playingPhraseId,
   emittingPhraseId,
   isComposerBusy,
-  onNewPhrase,
   onDeleteRequest,
   onLoadToComposer,
   onPreview,
   onEmit,
-}: SavedPhrasesCardProps) {
-  return (
-    <div className="glass-card p-4 border border-black/5 dark:border-white/10">
-      <div className="flex items-center justify-between mb-3 border-b border-black/5 dark:border-white/5 pb-2.5">
-        <div className="flex items-center gap-2">
-          <Bookmark size={15} className="text-purple-600 dark:text-purple-400" />
-          <h4 className="text-xs font-semibold text-slate-900 dark:text-white">
-            Frases Guardadas
-          </h4>
-        </div>
+}: SavedPhrasesListProps) {
+  if (isLoading) return <SavedPhrasesSkeleton />;
 
-        <button
-          onClick={onNewPhrase}
-          className="glass-pill px-2.5 py-1 text-[11px] font-semibold text-purple-600 dark:text-purple-400 hover:text-purple-500 border border-purple-500/30 flex items-center gap-1 cursor-pointer transition-all active:scale-95"
-        >
-          <Plus size={12} />
-          <span>Nueva frase</span>
-        </button>
+  if (phrases.length === 0) {
+    return (
+      <div className="px-2 py-8 text-center">
+        <Bookmark size={28} strokeWidth={1.5} className="mx-auto mb-2 text-fg-3" />
+        <p className="text-xs text-fg-2">No tienes frases guardadas aún.</p>
+        <p className="mt-1 text-xs text-fg-3">Crea una frase para reproducirla con un solo clic.</p>
       </div>
+    );
+  }
 
-      {isLoading ? (
-        <SavedPhrasesSkeleton />
-      ) : phrases.length === 0 ? (
-        <div className="text-center py-8 px-2">
-          <Bookmark size={28} className="mx-auto text-slate-400/50 mb-2" />
-          <p className="text-xs text-slate-400">No tienes frases guardadas aún.</p>
-          <p className="text-[11px] text-slate-500 mt-1">
-            Crea una frase para reproducirla con un solo clic.
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-2.5 max-h-[460px] overflow-y-auto custom-scrollbar pr-1">
-          {phrases.map((phrase) => {
-            const voiceInfo = voices.find((v) => v.id === phrase.voice);
-            const isPlaying = playingPhraseId === phrase.id;
-            const isEmitting = emittingPhraseId === phrase.id;
-            const isPhraseBusy =
-              isPlaying || isEmitting || isComposerBusy || !!playingPhraseId || !!emittingPhraseId;
+  return (
+    <div className="space-y-1.5">
+      {phrases.map((phrase) => {
+        const voiceInfo = voices.find((v) => v.id === phrase.voice);
+        const isPlaying = playingPhraseId === phrase.id;
+        const isEmitting = emittingPhraseId === phrase.id;
+        const isPhraseBusy = isPlaying || isEmitting || isComposerBusy || !!playingPhraseId || !!emittingPhraseId;
+        const voiceLabel = voiceInfo ? `${voiceInfo.flag} ${voiceInfo.name}` : phrase.voice;
 
-            return (
-              <div
-                key={phrase.id}
-                className="p-3 rounded-xl bg-black/[0.02] dark:bg-white/[0.02] border border-black/5 dark:border-white/5 flex flex-col gap-2 hover:border-purple-500/30 transition-colors"
+        return (
+          <div key={phrase.id} className="flex h-14 items-center gap-2 rounded-lg border border-line bg-raised px-3">
+            <div className="min-w-0 flex-1">
+              <h5 className="truncate text-sm font-medium text-fg" title={phrase.title}>
+                {phrase.title}
+              </h5>
+              <p className="truncate text-xs text-fg-3" title={phrase.text}>
+                {voiceLabel} · &ldquo;{phrase.text}&rdquo;
+              </p>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-1">
+              <button
+                onClick={() => onPreview(phrase)}
+                disabled={isPhraseBusy}
+                title="Probar en navegador"
+                aria-label={`Probar «${phrase.title}» en el navegador`}
+                className="glass-btn flex h-7 w-7 items-center justify-center text-fg-2 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h5 className="text-xs font-bold text-slate-900 dark:text-white leading-tight">
-                      {phrase.title}
-                    </h5>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 line-clamp-2 italic">
-                      &ldquo;{phrase.text}&rdquo;
-                    </p>
-                  </div>
+                {isPlaying ? <Loader2 size={12} className="animate-spin" /> : <Play size={12} strokeWidth={1.5} />}
+              </button>
 
-                  <button
-                    onClick={() => onDeleteRequest(phrase)}
-                    disabled={isPhraseBusy}
-                    title="Eliminar frase"
-                    className={`p-1 transition-colors ${
-                      isPhraseBusy
-                        ? "text-slate-300 dark:text-slate-700 cursor-not-allowed opacity-30 pointer-events-none"
-                        : "text-slate-400 hover:text-red-400 cursor-pointer"
-                    }`}
-                  >
-                    <Trash2 size={12} />
-                  </button>
-                </div>
+              <button
+                onClick={() => onEmit(phrase)}
+                disabled={isPhraseBusy}
+                title="Emitir en Discord"
+                className="glass-btn flex h-7 items-center gap-1 px-2 text-xs text-fg disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {isEmitting ? <Loader2 size={12} className="animate-spin" /> : <Radio size={12} strokeWidth={1.5} />}
+                <span>Emitir</span>
+              </button>
 
-                <div className="flex items-center justify-between border-t border-black/5 dark:border-white/5 pt-2 text-[10px]">
-                  {/* Voice Badge */}
-                  <span className="px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-400 border border-purple-500/20 font-medium">
-                    {voiceInfo ? `${voiceInfo.flag} ${voiceInfo.name}` : phrase.voice}
-                  </span>
-
-                  {/* Action buttons */}
-                  <div className="flex items-center gap-1.5">
-                    {/* Copy/Load to composer */}
-                    <button
-                      onClick={() => onLoadToComposer(phrase)}
-                      disabled={isPhraseBusy}
-                      title="Cargar al editor"
-                      className={`p-1 rounded transition-colors ${
-                        isPhraseBusy
-                          ? "text-slate-300 dark:text-slate-700 cursor-not-allowed opacity-30 pointer-events-none"
-                          : "text-slate-400 hover:text-white cursor-pointer"
-                      }`}
-                    >
-                      <ArrowUpLeft size={13} />
-                    </button>
-
-                    {/* Preview Audio */}
-                    <button
-                      onClick={() => onPreview(phrase)}
-                      disabled={isPhraseBusy}
-                      title="Probar en navegador"
-                      className="px-2 py-0.5 rounded bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300 flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                    >
-                      {isPlaying ? (
-                        <Loader2 size={10} className="animate-spin" />
-                      ) : (
-                        <Play size={10} />
-                      )}
-                      <span>Probar</span>
-                    </button>
-
-                    {/* Speak in Discord */}
-                    <button
-                      onClick={() => onEmit(phrase)}
-                      disabled={isPhraseBusy}
-                      title="Emitir en Discord"
-                      className="px-2.5 py-0.5 rounded bg-purple-600 hover:bg-purple-500 text-white font-medium flex items-center gap-1 shadow-xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                    >
-                      {isEmitting ? (
-                        <Loader2 size={10} className="animate-spin" />
-                      ) : (
-                        <Radio size={10} />
-                      )}
-                      <span>Emitir</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
+              <PhraseMenu
+                disabled={isPhraseBusy}
+                onLoad={() => onLoadToComposer(phrase)}
+                onDelete={() => onDeleteRequest(phrase)}
+              />
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }
 
-/** Placeholder con la MISMA forma que una frase guardada: título, texto y pie con acciones. */
+/** Placeholder con la MISMA altura que una fila de frase guardada (h-14). */
 export function PhraseSkeleton() {
   return (
-    <div
-      className="p-3 rounded-xl bg-black/[0.02] dark:bg-white/[0.02] border border-black/5 dark:border-white/5 flex flex-col gap-2"
-      aria-hidden="true"
-    >
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex-1 space-y-1.5">
-          <Skeleton className="h-3 w-2/5 rounded-md" />
-          <Skeleton className="h-2.5 w-4/5 rounded-md" />
-        </div>
-        <Skeleton className="h-4 w-4 rounded-md shrink-0" />
+    <div className="flex h-14 items-center gap-2 rounded-lg border border-line bg-raised px-3" aria-hidden="true">
+      <div className="min-w-0 flex-1 space-y-1.5">
+        <Skeleton className="h-3 w-2/5 rounded-md" />
+        <Skeleton className="h-2.5 w-4/5 rounded-md" />
       </div>
-      <div className="flex items-center justify-between border-t border-black/5 dark:border-white/5 pt-2">
-        <Skeleton className="h-4 w-20 rounded-full" />
-        <div className="flex items-center gap-1.5">
-          <Skeleton className="h-5 w-12 rounded" />
-          <Skeleton className="h-5 w-14 rounded" />
-        </div>
+      <div className="flex shrink-0 items-center gap-1">
+        <Skeleton className="h-7 w-7 rounded-md" />
+        <Skeleton className="h-7 w-16 rounded-md" />
+        <Skeleton className="h-7 w-7 rounded-md" />
       </div>
     </div>
   );
@@ -188,7 +175,7 @@ export function PhraseSkeleton() {
 /** Lista de placeholders de frases, para la carga de la tarjeta. */
 export function SavedPhrasesSkeleton({ count = 4 }: { count?: number }) {
   return (
-    <div className="space-y-2.5" aria-busy="true" aria-label="Cargando frases guardadas">
+    <div className="space-y-1.5" aria-busy="true" aria-label="Cargando frases guardadas">
       {Array.from({ length: count }).map((_, i) => (
         <PhraseSkeleton key={i} />
       ))}

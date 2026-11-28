@@ -96,10 +96,10 @@ export function SearchResultsSection({
 
   return (
     <div className="space-y-3" aria-busy={isSearching}>
-      <div className="flex items-center gap-2 px-1 text-[11px] text-slate-500 dark:text-slate-400">
-        <Search size={12} className="text-purple-400" />
+      <div className="flex items-center gap-2 px-1 text-xs text-fg-3">
+        <Search size={14} strokeWidth={1.5} />
         <span>
-          Resultados para <span className="font-semibold text-slate-700 dark:text-slate-200">&ldquo;{query}&rdquo;</span>
+          Resultados para <span className="font-medium text-fg-2">&ldquo;{query}&rdquo;</span>
         </span>
         <span aria-hidden="true">·</span>
         <span>
@@ -112,20 +112,20 @@ export function SearchResultsSection({
       </div>
 
       {isEmpty ? (
-        <div className="p-12 text-center glass-panel border border-dashed border-black/10 dark:border-white/10">
+        <div className="p-12 text-center glass-panel">
           {isPlaylistScope ? (
-            <ListMusic size={32} className="mx-auto text-purple-400/50 mb-3" />
+            <ListMusic size={16} strokeWidth={1.5} className="mx-auto text-fg-3 mb-3" />
           ) : (
-            <Star size={32} className="mx-auto text-amber-400/40 mb-3" />
+            <Star size={16} strokeWidth={1.5} className="mx-auto text-fg-3 mb-3" />
           )}
-          <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+          <h4 className="text-sm font-medium text-fg">
             {scope === "favorites"
               ? `Ninguna favorita coincide con “${query}”`
               : isPlaylistScope
               ? `Sin playlists para “${query}”`
               : `Sin resultados para “${query}”`}
           </h4>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
+          <p className="text-xs text-fg-2 mt-1 max-w-md mx-auto">
             {scope === "favorites"
               ? "Prueba a buscar también en YouTube."
               : isPlaylistScope
@@ -136,7 +136,7 @@ export function SearchResultsSection({
             <button
               type="button"
               onClick={() => onScopeChange("all")}
-              className="mt-4 px-3.5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold shadow-md shadow-purple-600/20 cursor-pointer"
+              className="mt-4 px-3.5 py-1.5 rounded-lg bg-accent hover:bg-accent-hover text-accent-ink text-xs font-medium cursor-pointer transition-colors"
             >
               {isPlaylistScope ? "Buscar canciones" : "Buscar en todo"}
             </button>

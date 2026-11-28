@@ -30,6 +30,17 @@ function getServerThemeSnapshot(): Theme {
   return "dark";
 }
 
+function applyTheme(next: Theme) {
+  document.documentElement.classList.toggle("dark", next === "dark");
+  try {
+    localStorage.setItem(STORAGE_KEYS.theme, next);
+  } catch {
+    // storage bloqueado
+  }
+  emitTheme();
+}
+
+/** Botón de ícono que alterna el tema. Se usa donde no hay menú, como en la pantalla de acceso. */
 export function ThemeToggle() {
   const mounted = useMounted();
   const theme = useSyncExternalStore(subscribeTheme, getThemeSnapshot, getServerThemeSnapshot);
@@ -43,20 +54,9 @@ export function ThemeToggle() {
     emitTheme();
   }, []);
 
-  function toggle() {
-    const next: Theme = getThemeSnapshot() === "dark" ? "light" : "dark";
-    document.documentElement.classList.toggle("dark", next === "dark");
-    try {
-      localStorage.setItem(STORAGE_KEYS.theme, next);
-    } catch {
-      // storage bloqueado
-    }
-    emitTheme();
-  }
-
   if (!mounted) {
     return (
-      <div className="h-9 w-9 rounded-xl border border-white/10 bg-white/5 opacity-50" />
+      <div className="glass-btn h-9 w-9 opacity-50" />
     );
   }
 
@@ -65,11 +65,48 @@ export function ThemeToggle() {
       variant="ghost"
       size="sm"
       isIconOnly
-      onPress={toggle}
+      onPress={() => applyTheme(getThemeSnapshot() === "dark" ? "light" : "dark")}
       aria-label="Alternar tema"
-      className="glass-btn flex h-9 w-9 items-center justify-center rounded-xl text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+      className="glass-btn flex h-9 w-9 items-center justify-center text-fg-2 hover:text-fg"
     >
-      {theme === "dark" ? <Sun size={17} className="text-amber-400" /> : <Moon size={17} className="text-indigo-600" />}
+      {theme === "dark" ? <Sun size={16} strokeWidth={1.5} /> : <Moon size={16} strokeWidth={1.5} />}
     </Button>
+  );
+}
+
+const THEME_OPTIONS: { id: Theme; label: string; icon: React.ReactNode }[] = [
+  { id: "light", label: "Claro", icon: <Sun size={14} strokeWidth={1.5} /> },
+  { id: "dark", label: "Oscuro", icon: <Moon size={14} strokeWidth={1.5} /> },
+];
+
+/** Control de dos opciones (Claro y Oscuro) para el menú de la cuenta. */
+export function ThemeSwitch() {
+  const theme = useSyncExternalStore(subscribeTheme, getThemeSnapshot, getServerThemeSnapshot);
+
+  return (
+    <div
+      role="radiogroup"
+      aria-label="Tema"
+      className="flex items-center gap-0.5 rounded-lg border border-line bg-raised p-0.5"
+    >
+      {THEME_OPTIONS.map((opt) => {
+        const selected = theme === opt.id;
+        return (
+          <button
+            key={opt.id}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            onClick={() => applyTheme(opt.id)}
+            className={`flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1 text-xs transition-colors ${
+              selected ? "bg-card font-medium text-fg" : "text-fg-2 hover:text-fg"
+            }`}
+          >
+            {opt.icon}
+            <span>{opt.label}</span>
+          </button>
+        );
+      })}
+    </div>
   );
 }

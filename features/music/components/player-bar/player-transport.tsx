@@ -1,6 +1,7 @@
 "use client";
 
 import { usePlayerStore } from "@/features/music/stores/player-store";
+import { useQueueStore } from "@/features/music/stores/queue-store";
 import { usePlaybackControls } from "@/hooks/use-playback-controls";
 import { ScrubberTimeline } from "./scrubber-timeline";
 import {
@@ -21,6 +22,9 @@ export function PlayerTransport() {
   const pendingAction = usePlayerStore((s) => s.pendingAction);
   const shuffle = usePlayerStore((s) => s.shuffle);
   const repeatMode = usePlayerStore((s) => s.repeatMode);
+  const autoplay = usePlayerStore((s) => s.autoplay);
+  const hasQueuedSongs = useQueueStore((s) => s.queue.length > 0);
+  const canSkipNext = hasQueuedSongs || autoplay;
 
   const {
     togglePlayPause,
@@ -47,11 +51,11 @@ export function PlayerTransport() {
               : "cursor-pointer"
           } ${
             shuffle
-              ? "text-[#1ed760] bg-[#1db954]/15"
-              : "text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+              ? "text-accent bg-accent-soft"
+              : "text-fg-2 hover:text-fg hover:bg-raised"
           }`}
         >
-          <Shuffle size={14} />
+          <Shuffle size={14} strokeWidth={1.5} />
         </button>
 
         <button
@@ -61,50 +65,49 @@ export function PlayerTransport() {
           className={`p-1.5 rounded-lg transition-colors ${
             isPlayerBusy
               ? "opacity-40 cursor-not-allowed"
-              : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white cursor-pointer"
+              : "text-fg-2 hover:text-fg hover:bg-raised cursor-pointer"
           }`}
         >
-          {pendingAction === "previous" ? (
-            <Loader2 size={17} className="animate-spin text-purple-400" />
-          ) : (
-            <SkipBack size={17} />
-          )}
+          <SkipBack size={17} strokeWidth={1.5} />
         </button>
 
         <button
           onClick={togglePlayPause}
           disabled={isPlayerBusy}
-          aria-label={isPlaying ? "Pausar" : "Reproducir"}
-          className={`h-10 w-10 rounded-full bg-[#1db954] text-black flex items-center justify-center shadow-lg shadow-[#1db954]/30 transition-all ${
+          aria-label={
+            pendingAction === "skip" || pendingAction === "previous" || pendingAction === "seek" || pendingAction === "play" || pendingAction === "autoplay"
+              ? "Cargando pista"
+              : isPlaying
+              ? "Pausar"
+              : "Reproducir"
+          }
+          aria-busy={pendingAction === "skip" || pendingAction === "previous" || pendingAction === "seek" || pendingAction === "play" || pendingAction === "autoplay"}
+          className={`h-10 w-10 rounded-full bg-accent text-accent-ink flex items-center justify-center transition-colors ${
             isPlayerBusy
               ? "opacity-60 cursor-not-allowed"
-              : "hover:bg-[#1ed760] hover:scale-105 active:scale-95 cursor-pointer"
+              : "hover:bg-accent-hover active:scale-[0.98] cursor-pointer"
           }`}
         >
-          {pendingAction === "toggle" ? (
-            <Loader2 size={18} className="animate-spin" />
+          {pendingAction === "toggle" || pendingAction === "skip" || pendingAction === "previous" || pendingAction === "seek" || pendingAction === "play" || pendingAction === "autoplay" ? (
+            <Loader2 size={18} strokeWidth={1.5} className="animate-spin" />
           ) : isPlaying ? (
-            <Pause size={18} className="fill-current" />
+            <Pause size={18} strokeWidth={1.5} className="fill-current" />
           ) : (
-            <Play size={18} className="fill-current ml-0.5" />
+            <Play size={18} strokeWidth={1.5} className="fill-current ml-0.5" />
           )}
         </button>
 
         <button
           onClick={skipNext}
-          disabled={isPlayerBusy}
-          title="Siguiente pista (Skip)"
+          disabled={isPlayerBusy || !canSkipNext}
+          title={canSkipNext ? "Siguiente pista (Skip)" : "No hay canciones en la cola"}
           className={`p-1.5 rounded-lg transition-colors ${
-            isPlayerBusy
+            isPlayerBusy || !canSkipNext
               ? "opacity-40 cursor-not-allowed"
-              : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white cursor-pointer"
+              : "text-fg-2 hover:text-fg hover:bg-raised cursor-pointer"
           }`}
         >
-          {pendingAction === "skip" ? (
-            <Loader2 size={17} className="animate-spin text-purple-400" />
-          ) : (
-            <SkipForward size={17} />
-          )}
+          <SkipForward size={17} strokeWidth={1.5} />
         </button>
 
         <button
@@ -123,11 +126,11 @@ export function PlayerTransport() {
               : "cursor-pointer"
           } ${
             repeatMode !== "off"
-              ? "text-[#1ed760] bg-[#1db954]/15"
-              : "text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+              ? "text-accent bg-accent-soft"
+              : "text-fg-2 hover:text-fg hover:bg-raised"
           }`}
         >
-          {repeatMode === "track" ? <Repeat1 size={14} /> : <Repeat size={14} />}
+          {repeatMode === "track" ? <Repeat1 size={14} strokeWidth={1.5} /> : <Repeat size={14} strokeWidth={1.5} />}
         </button>
       </div>
 

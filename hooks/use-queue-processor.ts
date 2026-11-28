@@ -5,10 +5,12 @@ import type { Song } from "@/types/domain";
 import type { PlayerQueueTask } from "@/types/player";
 import { useAuthCore } from "@/context/auth-context";
 import { useQueueStore } from "@/features/music/stores/queue-store";
+import { useGuildStore } from "@/features/guild/guild-store";
 import { useLiveEvents } from "@/context/live-events-context";
 import { useToast } from "@/components/ui/toast";
 import { igniteApi } from "@/lib/ignite-api";
 import { syncPlayerState } from "@/hooks/use-player-sync";
+import { getPlaybackQuery } from "@/lib/formatters";
 
 type AuthCore = ReturnType<typeof useAuthCore>;
 
@@ -44,8 +46,8 @@ async function runTask(task: SharedTask): Promise<void> {
 
   try {
     const res = await igniteApi.play(selectedGuildId, {
-      query: song.url || `${song.title} ${song.artist}`,
-      voiceChannelId: currentVoiceChannelId || undefined,
+      query: getPlaybackQuery(song),
+      voiceChannelId: currentVoiceChannelId || useGuildStore.getState().botVoiceChannel?.id || undefined,
       userId: user?.id || undefined,
       next: mode === "playNext",
       skip: false,

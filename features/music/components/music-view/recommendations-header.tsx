@@ -3,7 +3,15 @@
 import type { Song } from "@/types/domain";
 import type { TopSubTab } from "@/types/music";
 import { CoverImage } from "@/components/ui/cover-image";
-import { Flame, Trophy, CalendarDays, RefreshCw, Play, Radio } from "lucide-react";
+import { Flame, Trophy, CalendarDays, RefreshCw, Play, Radio, Star } from "lucide-react";
+
+const SUB_TAB_BASE =
+  "px-3 py-1.5 rounded-full text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer shrink-0";
+const SUB_TAB_INACTIVE = "text-fg-2 hover:text-fg hover:bg-raised";
+const REFRESH_BTN =
+  "glass-btn p-1.5 text-fg-3 hover:text-accent transition-colors disabled:opacity-50 cursor-pointer rounded-lg";
+const PLAY_ALL_BTN =
+  "glass-btn px-3 py-1 text-xs flex items-center gap-1.5 text-accent cursor-pointer disabled:opacity-50";
 
 export interface TopSongsHeaderProps {
   topSubTab: TopSubTab;
@@ -30,39 +38,27 @@ export function TopSongsHeader({
         <button
           type="button"
           onClick={() => onTopSubTabChange("week")}
-          className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer shrink-0 ${
-            topSubTab === "week"
-              ? "bg-purple-600 text-white shadow-xs"
-              : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5"
-          }`}
+          className={`${SUB_TAB_BASE} ${topSubTab === "week" ? "bg-accent text-accent-ink" : SUB_TAB_INACTIVE}`}
         >
-          <Flame size={12} className="text-amber-400" />
-          <span>Top Semanal</span>
+          <Flame size={14} strokeWidth={1.5} />
+          <span>Top semanal</span>
         </button>
 
         <button
           type="button"
           onClick={() => onTopSubTabChange("month")}
-          className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer shrink-0 ${
-            topSubTab === "month"
-              ? "bg-purple-600 text-white shadow-xs"
-              : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5"
-          }`}
+          className={`${SUB_TAB_BASE} ${topSubTab === "month" ? "bg-accent text-accent-ink" : SUB_TAB_INACTIVE}`}
         >
-          <CalendarDays size={12} className="text-sky-400" />
-          <span>Top Mensual</span>
+          <CalendarDays size={14} strokeWidth={1.5} />
+          <span>Top mensual</span>
         </button>
 
         <button
           type="button"
           onClick={() => onTopSubTabChange("all")}
-          className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer shrink-0 ${
-            topSubTab === "all"
-              ? "bg-purple-600 text-white shadow-xs"
-              : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5"
-          }`}
+          className={`${SUB_TAB_BASE} ${topSubTab === "all" ? "bg-accent text-accent-ink" : SUB_TAB_INACTIVE}`}
         >
-          <Trophy size={12} className="text-amber-400" />
+          <Trophy size={14} strokeWidth={1.5} />
           <span>De siempre</span>
         </button>
       </div>
@@ -73,9 +69,9 @@ export function TopSongsHeader({
           onClick={onRefresh}
           disabled={isLoadingTop}
           title="Refrescar ranking"
-          className="glass-btn p-1.5 text-slate-400 hover:text-purple-400 transition-colors disabled:opacity-50 cursor-pointer rounded-lg"
+          className={REFRESH_BTN}
         >
-          <RefreshCw size={13} className={isLoadingTop ? "animate-spin text-purple-400" : ""} />
+          <RefreshCw size={14} strokeWidth={1.5} className={isLoadingTop ? "animate-spin text-accent" : ""} />
         </button>
 
         {topSongsCount > 0 && (
@@ -83,10 +79,10 @@ export function TopSongsHeader({
             type="button"
             onClick={onPlayAll}
             disabled={isPlayerBusy}
-            className="glass-btn px-3 py-1 text-xs flex items-center gap-1.5 text-[#1ed760] border-[#1db954]/30 hover:bg-[#1db954]/10 cursor-pointer disabled:opacity-50 font-semibold"
+            className={PLAY_ALL_BTN}
           >
-            <Play size={11} className="fill-current" />
-            <span>Reproducir todo el Top</span>
+            <Play size={14} strokeWidth={1.5} className="fill-current" />
+            <span>Reproducir todo el top</span>
           </button>
         )}
       </div>
@@ -112,32 +108,32 @@ export function RadioHeader({
   onPlayAll,
 }: RadioHeaderProps) {
   return (
-    <div className="p-3 rounded-2xl glass-panel border border-purple-500/25 bg-purple-500/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="p-3 rounded-2xl glass-panel flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div className="flex items-center gap-3 min-w-0">
         {basedOnSong ? (
           <>
-            <div className="w-10 h-10 rounded-xl overflow-hidden shrink-0 bg-black/20 shadow-xs">
+            <div className="w-10 h-10 rounded-lg overflow-hidden shrink-0 bg-raised">
               <CoverImage src={basedOnSong.albumArt} alt={basedOnSong.title} sizes="40px" className="w-full h-full" />
             </div>
             <div className="min-w-0">
-              <span className="text-[10px] font-bold text-purple-400 uppercase tracking-wider flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="text-xs font-medium text-accent flex items-center gap-1.5">
+                <span className="led" aria-hidden="true" />
                 Radio en vivo generada a partir de
               </span>
-              <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+              <p className="text-xs font-medium text-fg truncate">
                 {basedOnSong.title}{" "}
-                <span className="font-normal text-slate-500 dark:text-slate-400">— {basedOnSong.artist}</span>
+                <span className="font-normal text-fg-2">— {basedOnSong.artist}</span>
               </p>
             </div>
           </>
         ) : (
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center shrink-0">
-              <Radio size={16} className="text-purple-400" />
+            <div className="w-9 h-9 rounded-lg bg-accent-soft border border-accent/20 flex items-center justify-center shrink-0">
+              <Radio size={16} strokeWidth={1.5} className="text-accent" />
             </div>
             <div>
-              <h4 className="text-xs font-bold text-slate-900 dark:text-white">Radio en vivo</h4>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              <h4 className="text-xs font-medium text-fg">Radio en vivo</h4>
+              <p className="text-xs text-fg-2">
                 Música contextual generada en tiempo real según lo que suena en Discord
               </p>
             </div>
@@ -151,9 +147,9 @@ export function RadioHeader({
           onClick={onRefresh}
           disabled={isLoadingRadio}
           title="Sintonizar de nuevo"
-          className="glass-btn p-1.5 text-slate-400 hover:text-purple-400 transition-colors disabled:opacity-50 cursor-pointer rounded-lg"
+          className={REFRESH_BTN}
         >
-          <RefreshCw size={13} className={isLoadingRadio ? "animate-spin text-purple-400" : ""} />
+          <RefreshCw size={14} strokeWidth={1.5} className={isLoadingRadio ? "animate-spin text-accent" : ""} />
         </button>
 
         {radioSongsCount > 0 && (
@@ -161,10 +157,10 @@ export function RadioHeader({
             type="button"
             onClick={onPlayAll}
             disabled={isPlayerBusy}
-            className="glass-btn px-3 py-1 text-xs flex items-center gap-1.5 text-[#1ed760] border-[#1db954]/30 hover:bg-[#1db954]/10 cursor-pointer disabled:opacity-50 font-semibold"
+            className={PLAY_ALL_BTN}
           >
-            <Play size={11} className="fill-current" />
-            <span>Reproducir Radio</span>
+            <Play size={14} strokeWidth={1.5} className="fill-current" />
+            <span>Reproducir radio</span>
           </button>
         )}
       </div>
@@ -172,21 +168,47 @@ export function RadioHeader({
   );
 }
 
+export interface FavoritesHeaderProps {
+  favoritesCount: number;
+  isPlayerBusy: boolean;
+  onPlayAll: () => void;
+}
+
+export function FavoritesHeader({ favoritesCount, isPlayerBusy, onPlayAll }: FavoritesHeaderProps) {
+  return (
+    <div className="p-3 rounded-2xl glass-panel flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex items-center gap-2.5">
+        <div className="w-9 h-9 rounded-lg bg-accent-soft border border-accent/20 flex items-center justify-center shrink-0">
+          <Star size={16} strokeWidth={1.5} className="text-accent" />
+        </div>
+        <div>
+          <h4 className="text-xs font-medium text-fg">Mis favoritos</h4>
+          <p className="text-xs text-fg-2">{favoritesCount} {favoritesCount === 1 ? "canción guardada" : "canciones guardadas"}</p>
+        </div>
+      </div>
+      <button type="button" onClick={onPlayAll} disabled={isPlayerBusy} className={`${PLAY_ALL_BTN} shrink-0 self-end sm:self-auto`}>
+        <Play size={14} strokeWidth={1.5} className="fill-current" />
+        <span>Reproducir todos mis favoritos</span>
+      </button>
+    </div>
+  );
+}
+
 export function BasedOnBanner({ song }: { song: Song }) {
   return (
-    <div className="p-3 rounded-2xl glass-panel border border-purple-500/25 bg-purple-500/5 flex items-center justify-between gap-3">
+    <div className="p-3 rounded-2xl glass-panel flex items-center justify-between gap-3">
       <div className="flex items-center gap-3 min-w-0">
-        <div className="w-10 h-10 rounded-xl overflow-hidden shrink-0 bg-black/20 shadow-xs">
+        <div className="w-10 h-10 rounded-lg overflow-hidden shrink-0 bg-raised">
           <CoverImage src={song.albumArt} alt={song.title} sizes="40px" className="w-full h-full" />
         </div>
         <div className="min-w-0">
-          <span className="text-[10px] font-bold text-purple-400 uppercase tracking-wider flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+          <span className="text-xs font-medium text-accent flex items-center gap-1.5">
+            <span className="led" aria-hidden="true" />
             Radio en vivo generada a partir de
           </span>
-          <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+          <p className="text-xs font-medium text-fg truncate">
             {song.title}{" "}
-            <span className="font-normal text-slate-500 dark:text-slate-400">— {song.artist}</span>
+            <span className="font-normal text-fg-2">— {song.artist}</span>
           </p>
         </div>
       </div>

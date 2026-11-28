@@ -68,8 +68,8 @@ export function QueueDrawer({
       isOpen={isOpen}
       onClose={onClose}
       maxWidth="2xl"
-      icon={<ListMusic size={20} />}
-      title="Cola de Reproducción"
+      icon={<ListMusic size={16} strokeWidth={1.5} />}
+      title="Cola de reproducción"
       subtitle={`${queue.length} temas en espera — Duración aproximada: ~${formatDuration(totalQueueSeconds)}`}
       footer={
         <div className="flex items-center justify-between w-full">
@@ -82,12 +82,12 @@ export function QueueDrawer({
           >
             {pendingAction === "clear" ? (
               <>
-                <Loader2 size={13} className="animate-spin text-rose-400" />
+                <Loader2 size={14} strokeWidth={1.5} className="animate-spin" />
                 <span>Vaciando</span>
               </>
             ) : (
               <>
-                <Trash2 size={13} />
+                <Trash2 size={14} strokeWidth={1.5} />
                 <span>Vaciar cola</span>
               </>
             )}
@@ -96,7 +96,6 @@ export function QueueDrawer({
             variant="outline"
             size="sm"
             onPress={onClose}
-            className="font-medium"
           >
             Cerrar
           </Button>
@@ -116,33 +115,33 @@ export function QueueDrawer({
 
         {/* Queued Songs List */}
         <div>
-          <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2 flex items-center justify-between">
+          <div className="mb-2 flex items-center justify-between text-xs font-medium text-fg-2">
             <span>A continuación ({queue.length})</span>
             {isReordering ? (
-              <span className="text-[11px] font-medium text-purple-600 dark:text-purple-400 flex items-center gap-1.5 animate-pulse">
-                <Loader2 size={12} className="animate-spin" />
+              <span className="flex items-center gap-1.5 text-xs font-medium text-fg-2">
+                <Loader2 size={14} strokeWidth={1.5} className="animate-spin" />
                 Actualizando orden
               </span>
             ) : queue.length > 1 && !isPlayerBusy ? (
-              <span className="text-[10px] font-normal text-slate-400 flex items-center gap-1">
-                <GripVertical size={11} />
+              <span className="flex items-center gap-1 text-xs text-fg-3">
+                <GripVertical size={14} strokeWidth={1.5} />
                 Arrastra para reordenar
               </span>
             ) : null}
           </div>
 
           {queue.length === 0 ? (
-            <div className="p-8 text-center border border-dashed border-black/10 dark:border-white/10 rounded-xl">
-              <Music size={28} className="mx-auto text-slate-400 mb-2" />
-              <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+            <div className="rounded-xl border border-dashed border-line p-8 text-center">
+              <Music size={16} strokeWidth={1.5} className="mx-auto mb-2 text-fg-3" />
+              <p className="text-xs font-medium text-fg-2">
                 La cola está vacía
               </p>
-              <p className="text-[11px] text-slate-400 mt-0.5">
+              <p className="mt-1 text-xs text-fg-3">
                 Añade temas desde el catálogo musical o pega un enlace de YouTube o Spotify.
               </p>
             </div>
           ) : (
-            <div className={`relative transition-opacity duration-200 ${isReordering || !!removingSongId || isPlayerBusy ? "pointer-events-none opacity-60 select-none" : ""}`}>
+            <div className={`relative transition-opacity duration-150 ${isReordering || !!removingSongId || isPlayerBusy ? "pointer-events-none opacity-60 select-none" : ""}`}>
               <DndContext
                 sensors={sensors}
                 onDragEnd={handleDragEnd}
@@ -151,7 +150,7 @@ export function QueueDrawer({
                   items={queue.map((_, index) => String(index))}
                   strategy={verticalListSortingStrategy}
                 >
-                  <div className="space-y-1.5 max-h-72 overflow-y-auto custom-scrollbar pr-1">
+                  <div className="max-h-72 space-y-1 overflow-y-auto custom-scrollbar pr-1">
                     {queue.map((song, index) => (
                       <SortableQueueItem
                         key={song.id + "-" + index}
@@ -186,33 +185,33 @@ export function QueueDrawer({
         clearQueue();
       }}
       maxWidth="md"
-      icon={<Trash2 size={20} className="text-rose-500" />}
+      icon={<Trash2 size={16} strokeWidth={1.5} className="text-danger" />}
       title="Vaciar cola de reproducción"
       subtitle="¿Seguro que deseas eliminar todas las canciones en espera?"
       cancelText="Conservar cola"
       confirmText={pendingAction === "clear" ? "Vaciando" : "Vaciar cola ahora"}
       confirmVariant="danger"
-      confirmIcon={<Trash2 size={14} />}
+      confirmIcon={<Trash2 size={14} strokeWidth={1.5} />}
       isLoading={pendingAction === "clear"}
     >
       <div className="space-y-4">
-        <div className="p-3.5 rounded-xl bg-black/[0.04] dark:bg-white/[0.04] border border-black/10 dark:border-white/10 flex items-center gap-3">
-          <div className="h-12 w-12 rounded-xl bg-purple-600/10 border border-purple-500/20 text-purple-400 flex items-center justify-center shrink-0">
-            <ListMusic size={22} />
+        <div className="flex items-center gap-3 rounded-xl border border-line bg-raised p-3">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-line bg-card text-fg-2">
+            <ListMusic size={16} strokeWidth={1.5} />
           </div>
           <div className="min-w-0 flex-1">
-            <h4 className="text-sm font-semibold text-slate-900 dark:text-white leading-tight">
+            <h4 className="text-sm font-medium leading-tight text-fg">
               {queue.length} {queue.length === 1 ? "canción en espera" : "canciones en espera"}
             </h4>
-            <div className="flex items-center gap-2 mt-1 text-xs text-slate-500 dark:text-slate-400 font-mono">
-              <Clock size={12} className="text-purple-400" />
+            <div className="mt-1 flex items-center gap-2 font-mono text-xs text-fg-2">
+              <Clock size={14} strokeWidth={1.5} className="text-fg-3" />
               <span>Duración total aproximada: ~{formatDuration(totalQueueSeconds)}</span>
             </div>
           </div>
         </div>
 
-        <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-start gap-2.5 text-xs text-rose-600 dark:text-rose-400">
-          <AlertTriangle size={16} className="shrink-0 mt-0.5" />
+        <div className="flex items-start gap-2.5 rounded-xl border border-danger/20 bg-danger/10 p-3 text-xs text-danger">
+          <AlertTriangle size={16} strokeWidth={1.5} className="mt-0.5 shrink-0" />
           <p className="leading-relaxed">
             Esta acción eliminará todas las pistas pendientes de la lista para todos los miembros conectados al canal de voz de Discord. El tema que está sonando actualmente continuará hasta terminar.
           </p>

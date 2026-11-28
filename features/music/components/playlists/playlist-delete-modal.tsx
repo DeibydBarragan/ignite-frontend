@@ -27,42 +27,36 @@ export function PlaylistDeleteModal({
         await onConfirm(target.id, target.name);
       }}
       maxWidth="md"
-      icon={<Trash2 size={20} className="text-rose-500" />}
+      icon={<Trash2 size={16} strokeWidth={1.5} className="text-danger" />}
       title="Eliminar playlist"
       subtitle={playlist ? `¿Seguro que deseas eliminar «${playlist.name}»?` : undefined}
       confirmText="Eliminar definitivamente"
       confirmVariant="danger"
-      confirmIcon={<Trash2 size={14} />}
+      confirmIcon={<Trash2 size={14} strokeWidth={1.5} />}
     >
       {playlist && (
         <div className="space-y-4">
-          <div className="p-3.5 rounded-xl bg-black/[0.04] dark:bg-white/[0.04] border border-black/10 dark:border-white/10 flex items-center gap-3">
-            <div className="h-14 w-14 rounded-xl overflow-hidden bg-black/10 dark:bg-white/5 shrink-0">
+          <div className="flex items-center gap-3 rounded-xl border border-line bg-raised p-3">
+            <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg">
               <CoverImage src={playlist.cover} alt={playlist.name} sizes="56px" className="w-full h-full" />
             </div>
             <div className="min-w-0 flex-1">
-              <h4 className="text-sm font-semibold text-slate-900 dark:text-white truncate leading-tight">
+              <h4 className="truncate text-sm font-medium leading-tight text-fg">
                 {playlist.name}
               </h4>
-              <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                <span
-                  className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded-full border ${
-                    playlist.source === "spotify"
-                      ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
-                      : "bg-red-500/10 text-red-500 border-red-500/20"
-                  }`}
-                >
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <span className="rounded-md border border-line bg-card px-2 py-0.5 text-xs font-medium text-fg-2">
                   {playlist.source === "spotify" ? "Spotify" : "YouTube"}
                 </span>
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1 font-mono">
-                  <Music2 size={11} className="text-purple-400" />
+                <span className="flex items-center gap-1 font-mono text-xs text-fg-2">
+                  <Music2 size={14} strokeWidth={1.5} className="text-fg-3" />
                   {playlist.tracks?.length ?? 0} temas
                 </span>
               </div>
             </div>
           </div>
-          <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-start gap-2.5 text-xs text-rose-600 dark:text-rose-400">
-            <AlertTriangle size={16} className="shrink-0 mt-0.5" />
+          <div className="flex items-start gap-2.5 rounded-xl border border-danger/20 bg-danger/10 p-3 text-xs text-danger">
+            <AlertTriangle size={16} strokeWidth={1.5} className="mt-0.5 shrink-0" />
             <p className="leading-relaxed">
               Esta playlist se eliminará de tu biblioteca de Ignite. Las canciones seguirán existiendo en tu cuenta de origen.
             </p>

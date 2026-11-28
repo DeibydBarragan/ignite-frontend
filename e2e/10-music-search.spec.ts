@@ -65,8 +65,11 @@ test.describe("Fase 7 — Buscador de música con tarjetas", () => {
     });
 
     await authedPage.goto("/#music");
+    const input = authedPage.getByPlaceholder(/Buscar canción, artista/i);
+    // El alcance de la búsqueda aparece al enfocar el campo.
+    await input.click();
     await authedPage.getByRole("radio", { name: "Favoritos" }).click();
-    await authedPage.getByPlaceholder(/Buscar canción, artista/i).fill("bad bunny");
+    await input.fill("bad bunny");
 
     await expect(authedPage.getByRole("article")).toHaveCount(1);
     await authedPage.waitForTimeout(700);

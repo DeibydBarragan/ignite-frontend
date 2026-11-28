@@ -6,12 +6,17 @@ import { useAuth } from "@/context/auth-context";
 import { igniteApi } from "@/lib/ignite-api";
 import { setApiDevMode } from "@/lib/http";
 
-const DEV_USER_IDS = (
+export const DEV_USER_IDS = (
   process.env.NEXT_PUBLIC_DEV_USER_IDS || "472144161357824000"
 )
   .split(",")
   .map((id) => id.trim())
   .filter(Boolean);
+
+export function isDevUserId(userId?: string | null): boolean {
+  if (!userId) return false;
+  return DEV_USER_IDS.includes(userId.trim());
+}
 
 const STORAGE_KEY = "ignite_dev_mode_active";
 

@@ -17,13 +17,14 @@ export interface PlayerState {
   isPlayerCollapsed: boolean;
   isPlayerBusy: boolean;
   pendingAction: PendingAction;
+  pendingTrackId: string | null;
   setPlayerSnapshot: (snapshot: Partial<Omit<PlayerState, "setPlayerSnapshot" | "tickSecond" | "setIsPlayerCollapsed">>) => void;
   setCurrentTime: (time: number | ((prev: number) => number)) => void;
   tickSecond: () => void;
   setVolume: (volume: number) => void;
   setIsMuted: (isMuted: boolean) => void;
   setIsPlayerCollapsed: (val: boolean | ((prev: boolean) => boolean)) => void;
-  setPendingAction: (action: PendingAction) => void;
+  setPendingAction: (action: PendingAction, trackId?: string) => void;
 }
 
 function getInitialCollapsed(): boolean {
@@ -49,6 +50,7 @@ export const usePlayerStore = create<PlayerState>((set) => ({
   isPlayerCollapsed: getInitialCollapsed(),
   isPlayerBusy: false,
   pendingAction: null,
+  pendingTrackId: null,
 
   setPlayerSnapshot: (snapshot) => set((state) => ({ ...state, ...snapshot })),
 
@@ -81,6 +83,10 @@ export const usePlayerStore = create<PlayerState>((set) => ({
       return { isPlayerCollapsed: next };
     }),
 
-  setPendingAction: (pendingAction) =>
-    set({ pendingAction, isPlayerBusy: pendingAction !== null }),
+  setPendingAction: (pendingAction, pendingTrackId) =>
+    set({
+      pendingAction,
+      pendingTrackId: pendingAction === "play" || pendingAction === "seek" ? pendingTrackId ?? null : null,
+      isPlayerBusy: pendingAction !== null,
+    }),
 }));

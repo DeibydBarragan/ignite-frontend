@@ -18,6 +18,9 @@ export interface SongCardActionsProps {
   onAddToQueue: () => void;
 }
 
+const BASE =
+  "h-7.5 w-7.5 sm:h-8 sm:w-8 rounded-lg text-xs font-medium disabled:opacity-50 flex items-center justify-center transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer disabled:cursor-not-allowed shrink-0";
+
 /**
  * Botones de acción de la tarjeta de canción, con diseño estilizado idéntico
  * a las tarjetas de playlist: Cola (+), Siguiente (ListPlus) y Reproducir (Play).
@@ -42,28 +45,22 @@ export function SongCardActions({
         type="button"
         onClick={onAddToQueue}
         disabled={isActionDisabled}
-        title={queueFeedback !== "idle" ? "¡Añadida a la cola!" : "Añadir a la cola"}
+        title={queueFeedback !== "idle" ? "Añadida a la cola" : "Añadir a la cola"}
         aria-label={`Añadir ${song.title} a la cola`}
-        className={`h-7.5 w-7.5 sm:h-8 sm:w-8 rounded-xl text-xs font-bold disabled:opacity-50 flex items-center justify-center transition-all duration-500 ease-out cursor-pointer disabled:cursor-not-allowed shadow-xs shrink-0 ${
-          queueFeedback === "visible"
-            ? "bg-[#1ed760] text-black scale-105"
-            : queueFeedback === "fading"
-            ? "bg-[#1db954] text-black scale-100"
-            : "bg-[#1db954] hover:bg-[#1ed760] text-black"
-        }`}
+        className={`${BASE} bg-accent text-accent-ink hover:bg-accent-hover`}
       >
         {isLoadingQueue ? (
-          <Loader2 size={13} className="animate-spin text-black" />
+          <Loader2 size={14} strokeWidth={1.5} className="animate-spin" />
         ) : queueFeedback !== "idle" ? (
           <Check
             size={14}
-            strokeWidth={3}
-            className={`text-black transition-all duration-700 ease-out ${
-              queueFeedback === "fading" ? "opacity-0 scale-75" : "animate-in zoom-in opacity-100"
+            strokeWidth={1.5}
+            className={`transition-[opacity,transform] duration-150 ${
+              queueFeedback === "fading" ? "opacity-0 scale-75" : "opacity-100"
             }`}
           />
         ) : (
-          <Plus size={15} strokeWidth={2.5} />
+          <Plus size={14} strokeWidth={1.5} />
         )}
       </button>
 
@@ -74,31 +71,30 @@ export function SongCardActions({
         disabled={isActionDisabled}
         title={
           nextFeedback !== "idle"
-            ? "¡Añadido como siguiente!"
+            ? "Añadido como siguiente"
             : isLoadingNext
-            ? "Poniendo siguiente..."
+            ? "Poniendo siguiente"
             : "Reproducir siguiente (salta la cola)"
         }
         aria-label={`Reproducir ${song.title} a continuación`}
-        className={`h-7.5 w-7.5 sm:h-8 sm:w-8 rounded-xl text-xs font-semibold disabled:opacity-50 flex items-center justify-center transition-all duration-500 ease-out cursor-pointer disabled:cursor-not-allowed shrink-0 ${
-          nextFeedback === "visible"
-            ? "bg-purple-600/30 text-purple-300 border border-purple-500/50 ring-1 ring-purple-500/40 scale-105"
-            : nextFeedback === "fading"
-            ? "bg-purple-600/10 text-purple-300/60 border border-purple-500/20 scale-100"
-            : "glass-btn text-slate-600 dark:text-slate-300 hover:text-purple-400 hover:border-purple-500/30"
+        className={`${BASE} ${
+          nextFeedback !== "idle"
+            ? "bg-accent-soft text-accent border border-accent/40"
+            : "glass-btn text-fg-2 hover:text-accent"
         }`}
       >
         {isLoadingNext ? (
-          <Loader2 size={13} className="animate-spin text-purple-400" />
+          <Loader2 size={14} strokeWidth={1.5} className="animate-spin text-accent" />
         ) : nextFeedback !== "idle" ? (
           <Check
-            size={13}
-            className={`text-purple-300 transition-all duration-700 ease-out ${
-              nextFeedback === "fading" ? "opacity-0 scale-75" : "animate-in zoom-in opacity-100"
+            size={14}
+            strokeWidth={1.5}
+            className={`text-accent transition-[opacity,transform] duration-150 ${
+              nextFeedback === "fading" ? "opacity-0 scale-75" : "opacity-100"
             }`}
           />
         ) : (
-          <ListPlus size={14} />
+          <ListPlus size={14} strokeWidth={1.5} />
         )}
       </button>
 
@@ -109,22 +105,22 @@ export function SongCardActions({
         disabled={isActionDisabled}
         title={
           isLoadingPlay
-            ? "Cargando audio..."
+            ? "Cargando audio"
             : isPlaying
             ? "Sonando ahora"
             : "Reproducir ahora (inmediato)"
         }
         aria-label={`Reproducir ${song.title}`}
-        className={`h-7.5 w-7.5 sm:h-8 sm:w-8 rounded-xl text-xs font-semibold disabled:opacity-50 flex items-center justify-center transition-all cursor-pointer disabled:cursor-not-allowed shrink-0 ${
+        className={`${BASE} ${
           isPlaying
-            ? "border-[#1db954]/50 bg-[#1db954]/20 text-[#1ed760] shadow-xs ring-1 ring-[#1db954]/30"
-            : "glass-btn text-slate-600 dark:text-slate-300 hover:text-[#1ed760] hover:border-[#1db954]/30"
+            ? "bg-accent-soft text-accent border border-accent/40"
+            : "glass-btn text-fg-2 hover:text-accent"
         }`}
       >
         {isLoadingPlay ? (
-          <Loader2 size={13} className="animate-spin text-[#1ed760]" />
+          <Loader2 size={14} strokeWidth={1.5} className="animate-spin text-accent" />
         ) : (
-          <Play size={13} className="fill-current text-slate-700 dark:text-slate-200 ml-0.5" />
+          <Play size={14} strokeWidth={1.5} className="fill-current ml-0.5" />
         )}
       </button>
     </div>

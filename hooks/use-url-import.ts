@@ -56,11 +56,13 @@ export function useUrlImport(): (url: string, opts?: { skip?: boolean; next?: bo
       }
 
       usePlayerStore.getState().setPendingAction(opts?.skip ? "play" : opts?.next ? "playNext" : "queue");
+      let waitForPlaybackStart = false;
+      let playbackTrackId: string | null = null;
 
       try {
         const res = await igniteApi.play(auth.selectedGuildId, {
           query: trimmed,
-          voiceChannelId: auth.currentVoiceChannelId || undefined,
+          voiceChannelId: auth.currentVoiceChannelId || auth.botVoiceChannel?.id || undefined,
           userId: auth.user?.id || undefined,
           next: opts?.next,
           skip: opts?.skip,
@@ -87,6 +89,9 @@ export function useUrlImport(): (url: string, opts?: { skip?: boolean; next?: bo
           };
 
           if (opts?.skip) {
+            playbackTrackId = songWithRequester.id;
+            usePlayerStore.getState().setPendingAction("play", songWithRequester.id);
+            waitForPlaybackStart = true;
             usePlayerStore.getState().setPlayerSnapshot({
               currentSong: songWithRequester,
               currentTime: 0,
@@ -144,7 +149,16 @@ export function useUrlImport(): (url: string, opts?: { skip?: boolean; next?: bo
         toast(errMsg, "error");
         return { success: false, message: errMsg };
       } finally {
-        usePlayerStore.getState().setPendingAction(null);
+        if (!waitForPlaybackStart) {
+          usePlayerStore.getState().setPendingAction(null);
+        } else {
+          setTimeout(() => {
+            const player = usePlayerStore.getState();
+            if (player.pendingAction === "play" && player.pendingTrackId === playbackTrackId) {
+              usePlayerStore.getState().setPendingAction(null);
+            }
+          }, 45_000);
+        }
       }
     },
     [auth, checkVoiceRequirement, addLiveEvent, toast]

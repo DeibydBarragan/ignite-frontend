@@ -57,26 +57,24 @@ export const SortableQueueItem = memo(function SortableQueueItem({
     <div
       ref={setNodeRef}
       style={style}
-      className={`group flex items-center justify-between gap-3 p-2 rounded-xl transition-colors border border-black/5 dark:border-white/5 bg-black/[0.02] dark:bg-white/[0.02] ${
-        isDragging
-          ? "opacity-40 border-purple-500/40 bg-purple-500/5 shadow-lg z-10"
-          : "hover:bg-black/5 dark:hover:bg-white/5"
+      className={`group flex h-14 items-center justify-between gap-3 rounded-lg px-2.5 transition-colors ${
+        isDragging ? "z-10 bg-raised opacity-60" : "hover:bg-raised"
       }`}
     >
-      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
         <span
           {...attributes}
           {...listeners}
           title="Arrastra para reordenar"
-          className={`p-1 -ml-1 rounded shrink-0 ${
+          className={`-ml-1 shrink-0 rounded-md p-1 ${
             isItemBusy
-              ? "opacity-30 cursor-not-allowed touch-auto"
-              : "cursor-grab active:cursor-grabbing touch-none text-slate-300 dark:text-slate-600 hover:text-purple-400"
+              ? "cursor-not-allowed touch-auto opacity-30"
+              : "cursor-grab touch-none text-fg-3 hover:text-fg active:cursor-grabbing"
           }`}
         >
-          <GripVertical size={14} />
+          <GripVertical size={14} strokeWidth={1.5} />
         </span>
-        <span className="text-xs font-mono text-slate-400 w-5 text-center shrink-0">
+        <span className="w-6 shrink-0 text-center font-mono text-xs text-fg-3">
           #{index + 1}
         </span>
         <a
@@ -85,7 +83,7 @@ export const SortableQueueItem = memo(function SortableQueueItem({
           rel="noopener noreferrer"
           title={`Abrir en ${song.source === "spotify" ? "Spotify" : "YouTube"} • ${fullTrackLabel}`}
           aria-label={`Abrir en ${song.source === "spotify" ? "Spotify" : "YouTube"}: ${fullTrackLabel}`}
-          className="relative group/cover shrink-0 block w-9 h-9 rounded-lg overflow-hidden cursor-pointer ring-1 ring-black/10 dark:ring-white/10 hover:ring-2 hover:ring-[#1db954] transition-all"
+          className="group/cover relative block h-9 w-9 shrink-0 cursor-pointer overflow-hidden rounded-md ring-1 ring-line hover:ring-accent"
         >
           <CoverImage
             src={song.albumArt}
@@ -93,24 +91,24 @@ export const SortableQueueItem = memo(function SortableQueueItem({
             sizes="36px"
             className="w-full h-full"
           />
-          <div className="absolute inset-0 bg-black/60 text-white flex items-center justify-center opacity-0 group-hover/cover:opacity-100 transition-opacity">
-            <ExternalLink size={12} className="text-white drop-shadow-xs" />
+          <div className="absolute inset-0 flex items-center justify-center bg-black/60 text-white opacity-0 transition-opacity group-hover/cover:opacity-100">
+            <ExternalLink size={14} strokeWidth={1.5} />
           </div>
         </a>
         <div className="min-w-0 flex-1" title={fullTrackLabel}>
           <p
             title={fullTrackLabel}
-            className="text-xs font-semibold text-slate-900 dark:text-white truncate cursor-default"
+            className="cursor-default truncate text-xs font-medium text-fg"
           >
             {song.title}
           </p>
-          <div className="flex items-center gap-1.5 text-[10px] text-slate-500 dark:text-slate-400 min-w-0" title={fullTrackLabel}>
-            <span className="truncate cursor-default" title={fullTrackLabel}>{song.artist}</span>
+          <div className="flex min-w-0 items-center gap-1.5 text-xs text-fg-2" title={fullTrackLabel}>
+            <span className="cursor-default truncate" title={fullTrackLabel}>{song.artist}</span>
             {song.requestedBy?.username && (
               <>
-                <span className="text-slate-300 dark:text-slate-600 shrink-0">•</span>
+                <span className="shrink-0 text-fg-3">•</span>
                 <span
-                  className="inline-flex items-center gap-1 text-purple-600 dark:text-purple-400 font-medium shrink-0 max-w-[100px] sm:max-w-[130px]"
+                  className="inline-flex max-w-24 shrink-0 items-center gap-1 font-medium text-fg-2 sm:max-w-32"
                   title={`Añadido por ${song.requestedBy.username}`}
                 >
                   {song.requestedBy.avatar ? (
@@ -118,10 +116,10 @@ export const SortableQueueItem = memo(function SortableQueueItem({
                       src={song.requestedBy.avatar}
                       alt={song.requestedBy.username}
                       sizes="16px"
-                      className="w-3 h-3 rounded-full inline-block shrink-0"
+                      className="inline-block h-3.5 w-3.5 shrink-0 rounded-full"
                     />
                   ) : (
-                    <User size={10} className="inline-block shrink-0" />
+                    <User size={14} strokeWidth={1.5} className="inline-block shrink-0" />
                   )}
                   <span className="truncate">{song.requestedBy.username}</span>
                 </span>
@@ -131,8 +129,8 @@ export const SortableQueueItem = memo(function SortableQueueItem({
         </div>
       </div>
 
-      <div className="flex items-center gap-1 shrink-0">
-        <span className="text-[11px] font-mono text-slate-400 mr-1">
+      <div className="flex shrink-0 items-center gap-1">
+        <span className="mr-1 font-mono text-xs tabular-nums text-fg-3">
           {formatDuration(song.duration)}
         </span>
         <button
@@ -140,66 +138,66 @@ export const SortableQueueItem = memo(function SortableQueueItem({
           onClick={() => onToggleFavorite(song)}
           disabled={isItemBusy}
           title={isFav ? "Quitar de favoritos" : "Guardar en favoritos"}
-          className={`p-1 rounded-lg transition-colors ${
+          className={`flex h-7 w-7 items-center justify-center rounded-lg transition-colors ${
             isItemBusy
-              ? "opacity-30 cursor-not-allowed"
+              ? "cursor-not-allowed opacity-30"
               : isFav
-              ? "text-amber-400 hover:bg-amber-400/10 cursor-pointer"
-              : "text-slate-400 hover:text-amber-400 hover:bg-amber-400/10 cursor-pointer"
+              ? "cursor-pointer text-accent"
+              : "cursor-pointer text-fg-3 hover:bg-raised hover:text-fg"
           }`}
         >
-          <Star size={13} className={isFav ? "fill-amber-400" : ""} />
+          <Star size={14} strokeWidth={1.5} className={isFav ? "fill-current" : ""} />
         </button>
         <button
           onClick={() => onMove(index, index - 1)}
           disabled={isItemBusy || index === 0}
           title="Subir en la cola"
-          className={`p-1 rounded-lg transition-colors ${
+          className={`flex h-7 w-7 items-center justify-center rounded-lg transition-colors ${
             isItemBusy || index === 0
-              ? "opacity-30 cursor-not-allowed"
-              : "hover:bg-purple-500/10 text-slate-400 hover:text-purple-500 cursor-pointer"
+              ? "cursor-not-allowed opacity-30"
+              : "cursor-pointer text-fg-3 hover:bg-raised hover:text-fg"
           }`}
         >
-          <ChevronUp size={13} />
+          <ChevronUp size={14} strokeWidth={1.5} />
         </button>
         <button
           onClick={() => onMove(index, index + 1)}
           disabled={isItemBusy || isLast}
           title="Bajar en la cola"
-          className={`p-1 rounded-lg transition-colors ${
+          className={`flex h-7 w-7 items-center justify-center rounded-lg transition-colors ${
             isItemBusy || isLast
-              ? "opacity-30 cursor-not-allowed"
-              : "hover:bg-purple-500/10 text-slate-400 hover:text-purple-500 cursor-pointer"
+              ? "cursor-not-allowed opacity-30"
+              : "cursor-pointer text-fg-3 hover:bg-raised hover:text-fg"
           }`}
         >
-          <ChevronDown size={13} />
+          <ChevronDown size={14} strokeWidth={1.5} />
         </button>
         <button
           onClick={() => onJump(index)}
           disabled={isItemBusy}
           title="Saltar a este tema ahora"
-          className={`p-1 rounded-lg transition-colors ${
+          className={`flex h-7 w-7 items-center justify-center rounded-lg transition-colors ${
             isItemBusy
-              ? "opacity-40 cursor-not-allowed"
-              : "hover:bg-indigo-500/10 text-slate-400 hover:text-indigo-500 cursor-pointer"
+              ? "cursor-not-allowed opacity-40"
+              : "cursor-pointer text-fg-3 hover:bg-raised hover:text-accent"
           }`}
         >
-          <Play size={13} />
+          <Play size={14} strokeWidth={1.5} />
         </button>
         <button
           onClick={() => onRemove(song.id)}
           disabled={isItemBusy}
           title="Eliminar de la cola"
-          className={`p-1 rounded-lg transition-colors ${
+          className={`flex h-7 w-7 items-center justify-center rounded-lg transition-colors ${
             isItemBusy
-              ? "opacity-40 cursor-not-allowed"
-              : "hover:bg-rose-500/10 text-slate-400 hover:text-rose-500 cursor-pointer"
+              ? "cursor-not-allowed opacity-40"
+              : "cursor-pointer text-fg-3 hover:bg-raised hover:text-danger"
           }`}
         >
           {removing ? (
-            <Loader2 size={13} className="animate-spin text-rose-400" />
+            <Loader2 size={14} strokeWidth={1.5} className="animate-spin" />
           ) : (
-            <X size={13} />
+            <X size={14} strokeWidth={1.5} />
           )}
         </button>
       </div>

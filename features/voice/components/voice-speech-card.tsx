@@ -74,162 +74,123 @@ export function VoiceSpeechCard({
     FALLBACK_VOICES.find((v) => v.id === ttsVoice) || FALLBACK_VOICES[2];
 
   return (
-    <div className="glass-card p-5 sm:p-6 border border-black/5 dark:border-white/10 space-y-5">
+    <div className="glass-card space-y-5 p-5 sm:p-6">
       {/* Header with the confirmation (TTS) master switch */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-black/5 dark:border-white/5">
+      <div className="flex flex-col justify-between gap-4 border-b border-line pb-4 sm:flex-row sm:items-center">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-600/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">
-            <Volume2 size={20} />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-raised text-fg-2">
+            <Volume2 size={16} strokeWidth={1.5} />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="font-semibold text-base text-slate-900 dark:text-white">
-                Confirmación Hablada (TTS)
-              </h3>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-base font-medium text-fg">Confirmación hablada (TTS)</h3>
               {activeVoiceInfo && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                  <Sparkles size={10} /> {activeVoiceInfo.flag} {activeVoiceInfo.name}
+                <span className="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 font-mono text-xs text-fg-2">
+                  <Sparkles size={14} strokeWidth={1.5} /> {activeVoiceInfo.flag} {activeVoiceInfo.name}
                 </span>
               )}
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-sm text-fg-2">
               El bot responderá hablando en el canal con el mensaje configurado al ejecutar cada orden.
             </p>
           </div>
         </div>
 
-        <label className="flex items-center gap-3 cursor-pointer select-none self-start sm:self-center">
-          <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
-            {ttsEnabled ? "Confirmación Activa" : "Silencioso"}
+        <label className="flex cursor-pointer select-none items-center gap-3 self-start sm:self-center">
+          <span className="text-sm text-fg-2">
+            {ttsEnabled ? "Confirmación activa" : "Silencioso"}
           </span>
           <span className="relative inline-flex items-center">
             <input
               type="checkbox"
               checked={ttsEnabled}
               onChange={(e) => onTtsEnabledChange(e.target.checked)}
-              className="sr-only peer"
+              className="peer sr-only"
             />
-            <span className="w-11 h-6 bg-slate-300 dark:bg-slate-700 peer-focus-visible:ring-2 peer-focus-visible:ring-purple-500 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-600" />
+            <span className="h-6 w-11 rounded-full border border-line bg-raised transition-colors after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-fg-3 after:transition-transform after:content-[''] peer-checked:border-accent peer-checked:bg-accent peer-checked:after:translate-x-full peer-checked:after:bg-accent-ink peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40" />
           </span>
         </label>
       </div>
 
       {/* Language + confirmation voice */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Language Selector */}
-        <div className="p-4 rounded-2xl border border-black/5 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.02] space-y-2">
-        <div className="flex items-center gap-2">
-          <Languages size={16} className="text-purple-500" />
-          <label className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-            Idioma de Reconocimiento (Whisper AI)
-          </label>
-        </div>
-        <p className="text-[11px] text-slate-500 dark:text-slate-400">
-          Optimiza el modelo Whisper de Groq para reconocer términos y acentos con alta precisión.
-        </p>
-        <div className="pt-1">
-          <GlassSelect
-            value={language}
-            onChange={onLanguageChange}
-            options={LANGUAGE_OPTIONS}
-            size="md"
-          />
-        </div>
-      </div>
-
-      {/* Confirmation Voice (TTS) Selector */}
-      <div className="p-4 rounded-2xl border border-black/5 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.02] space-y-2">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Volume2 size={16} className="text-purple-500" />
-            <label className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-              Voz de la Confirmación (TTS)
-            </label>
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div className="space-y-2">
+          <div className="flex items-center gap-2 text-fg-2">
+            <Languages size={16} strokeWidth={1.5} />
+            <label className="text-sm font-medium text-fg">Idioma de reconocimiento (Whisper AI)</label>
           </div>
-
-          {/* Test Voice Sample Button */}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handlePreviewVoice}
-            title="Escuchar una muestra de esta voz"
-            className="h-7 px-2.5 text-[11px] gap-1.5 rounded-lg border-purple-500/25 text-purple-600 dark:text-purple-300 hover:bg-purple-500/10"
-          >
-            {isPlayingPreview ? (
-              <>
-                <Square size={11} className="fill-current text-rose-500" />
-                <span>Detener</span>
-              </>
-            ) : (
-              <>
-                <Volume2 size={12} />
-                <span>Probar voz</span>
-              </>
-            )}
-          </Button>
-        </div>
-
-        <p className="text-[11px] text-slate-500 dark:text-slate-400">
-          Voz con la que el bot confirmará en el canal de voz cuando ejecutes una orden.
-        </p>
-
-        <div className="pt-1">
-          <GlassSelect
-            value={ttsVoice || "es-MX-DaliaNeural"}
-            onChange={onTtsVoiceChange}
-            options={voiceOptions}
-            size="md"
-          />
-        </div>
-
-        {/* Pitch & Rate Sliders */}
-        <div className="grid grid-cols-2 gap-3 pt-1">
-          <div className="p-2.5 rounded-xl bg-black/[0.02] dark:bg-white/[0.02] border border-black/5 dark:border-white/5">
-            <div className="flex justify-between items-center mb-1">
-              <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                Tono
-              </label>
-              <span className="text-[11px] font-mono tabular-nums text-purple-600 dark:text-purple-400">
-                {ttsPitch.toFixed(1)}x
-              </span>
-            </div>
-            <input
-              type="range"
-              min="0.6"
-              max="1.6"
-              step="0.1"
-              value={ttsPitch}
-              onChange={(e) => onTtsPitchChange?.(Number(e.target.value))}
-              className="w-full h-1 bg-black/10 dark:bg-white/10 rounded-full appearance-none cursor-pointer accent-purple-600"
-            />
-          </div>
-
-          <div className="p-2.5 rounded-xl bg-black/[0.02] dark:bg-white/[0.02] border border-black/5 dark:border-white/5">
-            <div className="flex justify-between items-center mb-1">
-              <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                Velocidad
-              </label>
-              <span className="text-[11px] font-mono tabular-nums text-purple-600 dark:text-purple-400">
-                {ttsRate.toFixed(1)}x
-              </span>
-            </div>
-            <input
-              type="range"
-              min="0.6"
-              max="1.6"
-              step="0.1"
-              value={ttsRate}
-              onChange={(e) => onTtsRateChange?.(Number(e.target.value))}
-              className="w-full h-1 bg-black/10 dark:bg-white/10 rounded-full appearance-none cursor-pointer accent-purple-600"
-            />
-          </div>
-        </div>
-
-        {activeVoiceInfo && (
-          <p className="text-[10px] text-slate-500 dark:text-slate-400 italic pt-0.5">
-            {activeVoiceInfo.description}
+          <p className="text-xs text-fg-2">
+            Optimiza el modelo Whisper de Groq para reconocer términos y acentos con alta precisión.
           </p>
-        )}
+          <div className="pt-1">
+            <GlassSelect value={language} onChange={onLanguageChange} options={LANGUAGE_OPTIONS} size="md" />
+          </div>
+        </div>
+
+        {/* Confirmation Voice (TTS) Selector */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-fg-2">
+              <Volume2 size={16} strokeWidth={1.5} />
+              <label className="text-sm font-medium text-fg">Voz de la confirmación (TTS)</label>
+            </div>
+
+            {/* Test Voice Sample Button */}
+            <Button size="sm" onClick={handlePreviewVoice} title="Escuchar una muestra de esta voz">
+              {isPlayingPreview ? <Square size={12} strokeWidth={1.5} /> : <Volume2 size={14} strokeWidth={1.5} />}
+              <span>{isPlayingPreview ? "Detener" : "Probar voz"}</span>
+            </Button>
+          </div>
+
+          <p className="text-xs text-fg-2">
+            Voz con la que el bot confirmará en el canal de voz cuando ejecutes una orden.
+          </p>
+
+          <div className="pt-1">
+            <GlassSelect
+              value={ttsVoice || "es-MX-DaliaNeural"}
+              onChange={onTtsVoiceChange}
+              options={voiceOptions}
+              size="md"
+            />
+          </div>
+
+          {/* Pitch & Rate Sliders */}
+          <div className="grid grid-cols-2 gap-4 pt-2">
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="text-xs text-fg-2">Tono</label>
+                <span className="font-mono text-xs tabular-nums text-fg">{ttsPitch.toFixed(1)}x</span>
+              </div>
+              <input
+                type="range"
+                min="0.6"
+                max="1.6"
+                step="0.1"
+                value={ttsPitch}
+                onChange={(e) => onTtsPitchChange?.(Number(e.target.value))}
+                className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-fg-3/20 accent-accent"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="text-xs text-fg-2">Velocidad</label>
+                <span className="font-mono text-xs tabular-nums text-fg">{ttsRate.toFixed(1)}x</span>
+              </div>
+              <input
+                type="range"
+                min="0.6"
+                max="1.6"
+                step="0.1"
+                value={ttsRate}
+                onChange={(e) => onTtsRateChange?.(Number(e.target.value))}
+                className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-fg-3/20 accent-accent"
+              />
+            </div>
+          </div>
+
+          {activeVoiceInfo && <p className="pt-0.5 text-xs italic text-fg-3">{activeVoiceInfo.description}</p>}
         </div>
       </div>
     </div>

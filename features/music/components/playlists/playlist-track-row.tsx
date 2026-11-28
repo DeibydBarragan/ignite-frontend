@@ -4,6 +4,7 @@ import { memo, useState } from "react";
 import type { Song } from "@/types/domain";
 import { formatDuration, getSongExternalUrl } from "@/lib/formatters";
 import { CoverImage } from "@/components/ui/cover-image";
+import { LiveEqualizer } from "@/components/ui/live-equalizer";
 import { Star, Play, ListPlus, Plus, Loader2, ExternalLink } from "lucide-react";
 
 export interface PlaylistTrackRowProps {
@@ -80,15 +81,19 @@ export const PlaylistTrackRow = memo(function PlaylistTrackRow({
 
   return (
     <div
-      className={`flex items-center justify-between gap-3 p-2 rounded-xl border transition-colors ${
-        isCurrent
-          ? "bg-black/5 dark:bg-white/5 border-black/10 dark:border-white/10"
-          : "hover:bg-black/5 dark:hover:bg-white/5 border-transparent hover:border-black/5 dark:hover:border-white/5"
+      className={`flex h-14 items-center justify-between gap-3 rounded-lg px-2.5 transition-colors ${
+        isCurrent ? "bg-raised" : "hover:bg-raised"
       }`}
     >
-      <div className="flex items-center gap-2.5 min-w-0 flex-1">
-        <span className="text-[11px] font-mono text-slate-400 w-6 text-center shrink-0">
-          {index + 1}
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        <span className="flex w-6 shrink-0 items-center justify-center font-mono text-xs text-fg-3">
+          {!isCurrent ? (
+            index + 1
+          ) : isPlaying ? (
+            <LiveEqualizer size="xs" variant="spotify" isPlaying />
+          ) : (
+            <span className="led" data-state="idle" aria-hidden="true" />
+          )}
         </span>
         <a
           href={externalUrl}
@@ -96,7 +101,7 @@ export const PlaylistTrackRow = memo(function PlaylistTrackRow({
           rel="noopener noreferrer"
           title={`Abrir en ${track.source === "spotify" ? "Spotify" : "YouTube"} • ${fullTrackLabel}`}
           aria-label={`Abrir en ${track.source === "spotify" ? "Spotify" : "YouTube"}: ${fullTrackLabel}`}
-          className="relative group/cover shrink-0 block w-9 h-9 rounded-lg overflow-hidden cursor-pointer ring-1 ring-black/10 dark:ring-white/10 hover:ring-2 hover:ring-[#1db954] transition-all"
+          className="group/cover relative block h-9 w-9 shrink-0 cursor-pointer overflow-hidden rounded-md ring-1 ring-line hover:ring-accent"
         >
           <CoverImage
             src={track.albumArt}
@@ -104,43 +109,40 @@ export const PlaylistTrackRow = memo(function PlaylistTrackRow({
             sizes="36px"
             className="w-full h-full"
           />
-          <div className="absolute inset-0 bg-black/60 text-white flex items-center justify-center opacity-0 group-hover/cover:opacity-100 transition-opacity">
-            <ExternalLink size={12} className="text-white drop-shadow-xs" />
+          <div className="absolute inset-0 flex items-center justify-center bg-black/60 text-white opacity-0 transition-opacity group-hover/cover:opacity-100">
+            <ExternalLink size={14} strokeWidth={1.5} />
           </div>
         </a>
         <div className="min-w-0 flex-1" title={fullTrackLabel}>
           <p
             title={fullTrackLabel}
-            className={`text-xs font-semibold truncate cursor-default ${
-              isCurrent ? "text-[#1ed760]" : "text-slate-900 dark:text-white"
+            className={`cursor-default truncate text-xs font-medium ${
+              isCurrent ? "text-accent" : "text-fg"
             }`}
           >
             {track.title}
           </p>
-          <p
-            title={fullTrackLabel}
-            className="text-[10px] text-slate-500 dark:text-slate-400 truncate cursor-default"
-          >
+          <p title={fullTrackLabel} className="cursor-default truncate text-xs text-fg-2">
             {track.artist} · {formatDuration(track.duration)}
           </p>
         </div>
       </div>
 
       {/* Orden de botones como en las tarjetas: Añadir a la cola (principal), Siguiente, Play, Favoritos */}
-      <div className="flex items-center gap-1 shrink-0">
+      <div className="flex shrink-0 items-center gap-1">
         {/* 1. Añadir a la cola (principal) */}
         <button
           type="button"
           onClick={handleAddToQueue}
           disabled={isBlocked}
-          title={isLoadingQueue ? "Añadiendo a la cola..." : "Añadir a la cola"}
+          title={isLoadingQueue ? "Añadiendo a la cola…" : "Añadir a la cola"}
           aria-label={`Añadir ${track.title} a la cola`}
-          className="p-1.5 rounded-lg bg-[#1db954] hover:bg-[#1ed760] text-black transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed font-bold"
+          className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg bg-accent text-accent-ink transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
         >
           {isLoadingQueue ? (
-            <Loader2 size={13} className="animate-spin text-black" />
+            <Loader2 size={14} strokeWidth={1.5} className="animate-spin" />
           ) : (
-            <Plus size={13} strokeWidth={2.5} />
+            <Plus size={14} strokeWidth={1.5} />
           )}
         </button>
 
@@ -151,16 +153,16 @@ export const PlaylistTrackRow = memo(function PlaylistTrackRow({
           disabled={isBlocked}
           title={
             isLoadingNext
-              ? "Poniendo siguiente..."
+              ? "Poniendo siguiente…"
               : "Reproducir a continuación (saltar cola)"
           }
           aria-label={`Reproducir ${track.title} a continuación`}
-          className="p-1.5 rounded-lg hover:bg-purple-500/15 text-slate-400 hover:text-purple-300 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-fg-3 transition-colors hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
         >
           {isLoadingNext ? (
-            <Loader2 size={13} className="animate-spin text-purple-400" />
+            <Loader2 size={14} strokeWidth={1.5} className="animate-spin" />
           ) : (
-            <ListPlus size={13} />
+            <ListPlus size={14} strokeWidth={1.5} />
           )}
         </button>
 
@@ -171,22 +173,22 @@ export const PlaylistTrackRow = memo(function PlaylistTrackRow({
           disabled={isBlocked}
           title={
             isLoadingPlay
-              ? "Cargando audio..."
+              ? "Cargando audio…"
               : isPlaying
               ? "Sonando ahora"
               : `Reproducir ${track.title}`
           }
           aria-label={`Reproducir ${track.title}`}
-          className={`p-1.5 rounded-lg transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+          className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
             isPlaying
-              ? "bg-[#1db954]/20 text-[#1ed760]"
-              : "hover:bg-[#1db954]/15 text-slate-400 hover:text-[#1ed760]"
+              ? "bg-accent-soft text-accent"
+              : "text-fg-3 hover:bg-raised hover:text-accent"
           }`}
         >
           {isLoadingPlay ? (
-            <Loader2 size={13} className="animate-spin text-[#1ed760]" />
+            <Loader2 size={14} strokeWidth={1.5} className="animate-spin" />
           ) : (
-            <Play size={13} className={isPlaying ? "fill-current text-[#1ed760]" : ""} />
+            <Play size={14} strokeWidth={1.5} className={isPlaying ? "fill-current" : ""} />
           )}
         </button>
 
@@ -197,13 +199,11 @@ export const PlaylistTrackRow = memo(function PlaylistTrackRow({
           disabled={isBlocked}
           title={isFav ? "Quitar de favoritos" : "Guardar en favoritos"}
           aria-label={isFav ? "Quitar de favoritos" : "Guardar en favoritos"}
-          className={`p-1.5 rounded-lg transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-            isFav
-              ? "text-amber-400 hover:text-amber-500"
-              : "hover:bg-amber-500/15 text-slate-400 hover:text-amber-400"
+          className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+            isFav ? "text-accent" : "text-fg-3 hover:bg-raised hover:text-fg"
           }`}
         >
-          <Star size={13} className={isFav ? "fill-amber-400" : ""} />
+          <Star size={14} strokeWidth={1.5} className={isFav ? "fill-current" : ""} />
         </button>
       </div>
     </div>
