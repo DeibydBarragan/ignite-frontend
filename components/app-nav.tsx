@@ -3,16 +3,14 @@
 import Link from "next/link";
 import { useAuth } from "@/context/auth-context";
 import { NavTabs } from "@/components/top-bar/nav-tabs";
-import { JoinBotButton } from "@/components/top-bar/join-bot-button";
-import { StatusMenu } from "@/components/top-bar/status-menu";
 import { ActivityDrawer } from "@/components/top-bar/activity-drawer";
-import { GuildSelector } from "@/features/guild/components/guild-selector";
+import { ServerMenu } from "@/features/guild/components/guild-selector";
 import { UserBadge } from "@/features/auth/components/user-badge";
 import { setActiveTab } from "@/lib/tab-store";
 import { Flame } from "lucide-react";
 
 /**
- * Barra única. Escritorio: marca, pestañas y, a la derecha, servidor, estado, actividad y cuenta.
+ * Barra única. Escritorio: marca, pestañas y, a la derecha, servidor, actividad y cuenta.
  * El tema y el modo dev viven en el menú de la cuenta.
  * Celular: dos filas (marca con servidor y controles; pestañas debajo).
  */
@@ -44,14 +42,12 @@ export function AppNav() {
         <NavTabs className="order-3 w-full md:order-2 md:w-auto" />
 
         <div className="order-2 flex min-w-0 flex-1 items-center justify-end gap-2 md:order-3">
-          <GuildSelector
+          <ServerMenu
             guilds={guilds}
             selectedGuild={selectedGuild}
             selectedGuildId={selectedGuildId}
             onSelectGuildId={setSelectedGuildId}
           />
-          <JoinBotButton />
-          <StatusMenu />
           <ActivityDrawer />
           <UserBadge
             user={user}

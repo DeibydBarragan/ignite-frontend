@@ -44,17 +44,18 @@ export const useDevModeStore = create<DevModeStore>((set) => ({
 
 export function useDevMode() {
   const { user } = useAuth();
+  const userId = user?.id;
   const isDevMode = useDevModeStore((s) => s.isDevMode);
   const isLoaded = useDevModeStore((s) => s.isLoaded);
   const setDevMode = useDevModeStore((s) => s.setDevMode);
   const setLoaded = useDevModeStore((s) => s.setLoaded);
 
-  const isDevUser = Boolean(user?.id && DEV_USER_IDS.includes(user.id));
+  const isDevUser = Boolean(userId && DEV_USER_IDS.includes(userId));
 
   // Load initial local preference and sync with bot backend
   useEffect(() => {
     if (!isDevUser) {
-      if (isDevMode) setDevMode(false);
+      if (useDevModeStore.getState().isDevMode) setDevMode(false);
       return;
     }
 
@@ -70,7 +71,7 @@ export function useDevMode() {
 
     // Sync with bot backend if reachable
     igniteApi
-      .getDevMode(user?.id)
+      .getDevMode(userId)
       .then((backendActive) => {
         setDevMode(backendActive);
       })
@@ -78,22 +79,22 @@ export function useDevMode() {
       .finally(() => {
         setLoaded(true);
       });
-  }, [isDevUser, user?.id, setDevMode, setLoaded]);
+  }, [isDevUser, userId, setDevMode, setLoaded]);
 
   const toggleDevMode = useCallback(async () => {
-    if (!isDevUser || !user?.id) return false;
+    if (!isDevUser || !userId) return false;
 
     const nextState = !isDevMode;
     setDevMode(nextState);
 
     try {
-      await igniteApi.setDevMode(nextState, user.id);
+      await igniteApi.setDevMode(nextState, userId);
     } catch (err) {
       console.warn("Could not sync dev mode with bot backend:", err);
     }
 
     return nextState;
-  }, [isDevUser, isDevMode, user?.id, setDevMode]);
+  }, [isDevUser, isDevMode, userId, setDevMode]);
 
   return {
     isDevUser,

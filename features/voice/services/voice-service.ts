@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { httpRequest, type Result } from "@/lib/http";
+import { supabase } from "@/lib/supabase/client";
 import type { GuildVoiceSettings, VoiceLogEntry } from "../types/voice-types";
 
 const voiceBindingSchema = z.object({
@@ -18,6 +19,7 @@ const voiceBindingSchema = z.object({
     "autoplay_off",
     "volume",
     "queue",
+    "requester",
     "hola_que_hace",
   ]),
 });
@@ -44,6 +46,11 @@ const guildVoiceSettingsSchema = z.object({
   bindings: z.array(voiceBindingSchema),
 });
 
+async function developerHeaders(): Promise<Record<string, string>> {
+  const { data: { session } } = await supabase.auth.getSession();
+  return session ? { Authorization: `Bearer ${session.access_token}` } : {};
+}
+
 export async function fetchGuildVoiceSettings(
   guildId: string
 ): Promise<Result<GuildVoiceSettings>> {
@@ -63,6 +70,7 @@ export async function updateGuildVoiceSettings(
     guildVoiceSettingsSchema,
     {
       method: "PUT",
+      headers: await developerHeaders(),
       body: JSON.stringify(settings),
     }
   );
@@ -74,7 +82,7 @@ export async function resetGuildVoiceSettings(
   return httpRequest<GuildVoiceSettings>(
     `/api/music/guilds/${encodeURIComponent(guildId)}/voice/reset`,
     guildVoiceSettingsSchema,
-    { method: "POST" }
+    { method: "POST", headers: await developerHeaders() }
   );
 }
 
@@ -108,7 +116,7 @@ export async function fetchVoiceLogs(
   return httpRequest<{ logs: VoiceLogEntry[] }>(
     `/api/music/guilds/${encodeURIComponent(guildId)}/voice/logs?limit=${limit}`,
     voiceLogsResponseSchema,
-    { method: "GET" }
+    { method: "GET", headers: await developerHeaders() }
   );
 }
 
@@ -118,6 +126,6 @@ export async function clearVoiceLogs(
   return httpRequest<{ ok: boolean }>(
     `/api/music/guilds/${encodeURIComponent(guildId)}/voice/logs`,
     z.object({ ok: z.boolean() }),
-    { method: "DELETE" }
+    { method: "DELETE", headers: await developerHeaders() }
   );
 }

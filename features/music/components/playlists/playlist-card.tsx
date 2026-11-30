@@ -6,7 +6,7 @@ import { CoverImage } from "@/components/ui/cover-image";
 import { LiveEqualizer } from "@/components/ui/live-equalizer";
 import { playlistSourceTheme } from "./playlist-source-theme";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ListMusic, Music2, Plus, Loader2, Play, Eye, Clock, Trash2, Star } from "lucide-react";
+import { ListMusic, Music2, Plus, Loader2, Play, Eye, Clock, Trash2, Star, Pencil } from "lucide-react";
 
 export interface PlaylistCardProps {
   playlist: UserPlaylist;
@@ -21,6 +21,7 @@ export interface PlaylistCardProps {
   onPlay: () => void;
   onQueue: () => void;
   onToggleFav: () => void;
+  onRename?: () => void;
   onDelete?: () => void;
 }
 
@@ -37,6 +38,7 @@ export function PlaylistCard({
   onPlay,
   onQueue,
   onToggleFav,
+  onRename,
   onDelete,
 }: PlaylistCardProps) {
   const isThisCardBusy = isPlayingThis || isQueueingThis || isImportingThisFav;
@@ -75,7 +77,18 @@ export function PlaylistCard({
             </span>
           </div>
 
-          {/* Delete Action Button */}
+          {onRename && (
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); onRename(); }}
+              disabled={isDeleteDisabled}
+              title="Cambiar nombre"
+              aria-label={`Cambiar nombre de ${pl.name}`}
+              className="absolute top-3 right-11 z-10 rounded-md bg-black/70 p-1.5 text-white transition-colors hover:bg-black/90 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Pencil size={14} strokeWidth={1.5} />
+            </button>
+          )}
           {onDelete && (
             <button
               type="button"
@@ -85,7 +98,7 @@ export function PlaylistCard({
               }}
               disabled={isDeleteDisabled}
               title="Eliminar playlist"
-              className={`absolute top-3 right-3 z-10 rounded-md bg-black/70 p-1.5 text-white opacity-0 transition-opacity hover:bg-danger group-hover:opacity-100 ${
+              className={`absolute top-3 right-3 z-10 rounded-md bg-black/70 p-1.5 text-white transition-colors hover:bg-danger ${
                 isDeleteDisabled ? "pointer-events-none cursor-not-allowed opacity-30" : "cursor-pointer"
               }`}
             >

@@ -98,7 +98,11 @@ export function useTextHistory(
 
   const managerRef = useRef<TextHistoryManager>(new TextHistoryManager(initialValue, maxHistory));
   const [text, setTextState] = useState(initialValue);
-  const [historyVersion, setHistoryVersion] = useState(0);
+  const [historyStatus, setHistoryStatus] = useState(() => ({
+    current: initialValue,
+    canUndo: false,
+    canRedo: false,
+  }));
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -111,7 +115,11 @@ export function useTextHistory(
   }, []);
 
   const triggerUpdate = useCallback(() => {
-    setHistoryVersion((v) => v + 1);
+    setHistoryStatus({
+      current: managerRef.current.current,
+      canUndo: managerRef.current.canUndo,
+      canRedo: managerRef.current.canRedo,
+    });
   }, []);
 
   const setText = useCallback(
@@ -198,9 +206,9 @@ export function useTextHistory(
   );
 
   const canUndo =
-    managerRef.current.canUndo ||
-    (text !== managerRef.current.current && managerRef.current.current !== "");
-  const canRedo = managerRef.current.canRedo;
+    historyStatus.canUndo ||
+    (text !== historyStatus.current && historyStatus.current !== "");
+  const canRedo = historyStatus.canRedo;
 
   return {
     text,

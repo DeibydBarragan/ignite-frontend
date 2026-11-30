@@ -213,7 +213,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setIsJoiningVoice(false);
       }
     },
-    [selectedGuildId, currentVoiceChannelId, selectedGuild, user?.id]
+    [selectedGuildId, currentVoiceChannelId, selectedGuild, user]
   );
 
   const leaveVoice = useCallback(async () => {

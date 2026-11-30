@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useRef, useCallback } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { useAuth } from "@/context/auth-context";
 import { useSoundboard } from "@/context/soundboard-context";
 import type { SoundItem, SoundCategory } from "@/types/domain";
@@ -15,7 +15,7 @@ import { Volume2, Plus, Trash2 } from "lucide-react";
 
 export function SoundboardView() {
   const { user } = useAuth();
-  const { sounds, isLoadingSounds, activeSoundId, playSound, attachSoundAudio, deleteCustomSound } = useSoundboard();
+  const { sounds, isLoadingSounds, activeSoundId, playSound, deleteCustomSound } = useSoundboard();
 
   const [searchSound, setSearchSound] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<"all" | SoundCategory>("all");
@@ -24,39 +24,6 @@ export function SoundboardView() {
   const [isAddSoundOpen, setIsAddSoundOpen] = useState(false);
   const [editingSound, setEditingSound] = useState<SoundItem | null>(null);
   const [deletingSound, setDeletingSound] = useState<SoundItem | null>(null);
-  const [isAttaching, setIsAttaching] = useState(false);
-  const [attachingSoundId, setAttachingSoundId] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const attachTargetRef = useRef<string | null>(null);
-
-  const ATTACH_EXTS = [".mp3", ".ogg", ".oga", ".wav", ".webm", ".m4a"];
-  const ATTACH_MAX_BYTES = 5 * 1024 * 1024;
-
-  const triggerAttach = (soundId: string) => {
-    attachTargetRef.current = soundId;
-    fileInputRef.current?.click();
-  };
-
-  const handleAttachFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    const targetId = attachTargetRef.current;
-    attachTargetRef.current = null;
-    if (!file || !targetId || isAttaching) return;
-
-    const ext = "." + (file.name.split(".").pop() || "").toLowerCase();
-    if (!ATTACH_EXTS.includes(ext)) return;
-    if (file.size > ATTACH_MAX_BYTES) return;
-
-    setIsAttaching(true);
-    setAttachingSoundId(targetId);
-    try {
-      await attachSoundAudio(targetId, file);
-    } finally {
-      setIsAttaching(false);
-      setAttachingSoundId(null);
-    }
-  };
 
   const isSoundMine = useCallback(
     (s: SoundItem): boolean => {
@@ -173,11 +140,8 @@ export function SoundboardView() {
               isPlaying={activeSoundId === snd.id}
               isMine={isSoundMine(snd)}
               showMineBadge={soundScope === "all"}
-              isAttachingAny={isAttaching}
-              attachingSoundId={attachingSoundId}
               onPlay={() => playSound(snd.id)}
               onEdit={() => setEditingSound(snd)}
-              onAttach={() => triggerAttach(snd.id)}
               onDelete={() => setDeletingSound(snd)}
             />
           ))}
@@ -229,14 +193,6 @@ export function SoundboardView() {
         )}
       </ConfirmDialog>
 
-      {/* Hidden file picker for attaching MP3 audio to existing sounds */}
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept=".mp3,.ogg,.oga,.wav,.webm,.m4a,audio/*"
-        className="hidden"
-        onChange={handleAttachFile}
-      />
     </div>
   );
 }

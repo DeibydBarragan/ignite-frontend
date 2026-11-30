@@ -92,7 +92,7 @@ export function SoundboardProvider({ children }: { children: ReactNode }) {
             description: res.success
               ? `Efecto ${sound.emoji || "🔊"} '${sound.name}' emitido en ${res.channel?.name || channelName}`
               : res.code === "NO_AUDIO_FILE"
-                ? `Efecto ${sound.emoji || "🔊"} '${sound.name}' sin audio en el bot. Súbelo con el icono de subir del pad`
+                ? `Efecto ${sound.emoji || "🔊"} '${sound.name}' sin audio en el bot. Abre Editar sonido para añadirlo.`
                 : res.error || "No se pudo emitir el sonido en Discord",
           });
         })

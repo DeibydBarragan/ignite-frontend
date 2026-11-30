@@ -4,10 +4,10 @@ import { memo } from "react";
 import type { SoundItem } from "@/types/domain";
 import { formatRelativeTime } from "@/lib/formatters";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Volume2, Pencil, Trash2, Clock, Upload, Loader2 } from "lucide-react";
+import { Volume2, Pencil, Trash2, Clock } from "lucide-react";
 
 function formatPadTime(ts: number | null | undefined): string | null {
-  return formatRelativeTime(ts ?? null);
+  return formatRelativeTime(ts ?? null)?.replace(/^hace /, "").replace("ahora mismo", "ahora") ?? null;
 }
 
 export interface SoundPadProps {
@@ -15,11 +15,8 @@ export interface SoundPadProps {
   isPlaying: boolean;
   isMine: boolean;
   showMineBadge: boolean;
-  isAttachingAny: boolean;
-  attachingSoundId: string | null;
   onPlay: () => void;
   onEdit: () => void;
-  onAttach: () => void;
   onDelete: () => void;
 }
 
@@ -31,15 +28,11 @@ export const SoundPad = memo(function SoundPad({
   isPlaying,
   isMine,
   showMineBadge,
-  isAttachingAny,
-  attachingSoundId,
   onPlay,
   onEdit,
-  onAttach,
   onDelete,
 }: SoundPadProps) {
-  const isPadBusy = isAttachingAny && attachingSoundId === sound.id;
-  const isUploadingThis = attachingSoundId === sound.id;
+  const isPadBusy = false;
 
   return (
     <button
@@ -81,17 +74,12 @@ export const SoundPad = memo(function SoundPad({
         <div className="flex items-center justify-between text-xs text-fg-3 mt-1 tabular-nums font-mono">
           <span className="capitalize font-sans text-fg-2">
             {sound.category}
-            {sound.hasFile && (
-              <span className="ml-1 font-sans font-medium text-accent" title="Tiene audio real: suena en Discord">
-                · MP3
-              </span>
-            )}
           </span>
           <span className="flex items-center gap-1">
             <span
               role="button"
               tabIndex={0}
-              title="Editar nombre, emoji, categoría y ámbito"
+              title="Editar sonido y audio"
               onClick={(ev) => {
                 ev.stopPropagation();
                 if (isPadBusy) return;
@@ -109,38 +97,6 @@ export const SoundPad = memo(function SoundPad({
               }`}
             >
               <Pencil size={14} strokeWidth={1.5} />
-            </span>
-            <span
-              role="button"
-              tabIndex={0}
-              title={
-                isUploadingThis
-                  ? "Subiendo audio"
-                  : sound.hasFile
-                  ? "Reemplazar audio MP3"
-                  : "Subir audio MP3 para que suene en Discord"
-              }
-              onClick={(ev) => {
-                ev.stopPropagation();
-                if (isAttachingAny) return;
-                onAttach();
-              }}
-              onKeyDown={(ev) => {
-                if (ev.key === "Enter" || ev.key === " ") {
-                  ev.stopPropagation();
-                  if (isAttachingAny) return;
-                  onAttach();
-                }
-              }}
-              className={`p-0.5 rounded-md transition-colors cursor-pointer ${
-                isUploadingThis ? "text-fg-2 cursor-not-allowed" : "text-fg-3 hover:text-fg"
-              }`}
-            >
-              {isUploadingThis ? (
-                <Loader2 size={14} strokeWidth={1.5} className="animate-spin" />
-              ) : (
-                <Upload size={14} strokeWidth={1.5} />
-              )}
             </span>
             <span
               role="button"

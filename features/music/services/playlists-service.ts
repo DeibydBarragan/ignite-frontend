@@ -8,10 +8,8 @@ import { userPlaylistRowSchema } from "@/lib/schemas/supabase";
 export type { UserPlaylist };
 export { detectPlaylistSource, derivePlaylistName };
 export { timeAgo } from "@/lib/formatters";
-
 export const FALLBACK_COVER =
   "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=400&q=80";
-
 const LOCAL_STORAGE_KEY = STORAGE_KEYS.userPlaylists;
 
 function genId(prefix = "pl"): string {
@@ -218,6 +216,22 @@ export async function updatePlaylistSnapshot(
     setLocalPlaylists(previous);
     logger.error("[updatePlaylistSnapshot] Supabase error:", err);
     throw err instanceof Error ? err : new Error("No se pudo sincronizar la playlist en Supabase");
+  }
+}
+
+export async function renameUserPlaylist(id: string, name: string): Promise<string> {
+  const nextName = name.trim();
+  if (!nextName || nextName.length > 60) throw new Error("El nombre debe tener entre 1 y 60 caracteres.");
+  const previous = getLocalPlaylists();
+  setLocalPlaylists(previous.map((p) => (p.id === id ? { ...p, name: nextName } : p)));
+  try {
+    const { error } = await supabase.from("user_playlists").update({ name: nextName }).eq("id", id);
+    if (error) throw new Error(error.message);
+    return nextName;
+  } catch (err) {
+    setLocalPlaylists(previous);
+    logger.error("[renameUserPlaylist] Supabase error:", err);
+    throw err instanceof Error ? err : new Error("No se pudo cambiar el nombre de la playlist.");
   }
 }
 

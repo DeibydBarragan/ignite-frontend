@@ -3,7 +3,6 @@
 import { useSyncExternalStore } from "react";
 import { Music, Volume2, Mic, Radio } from "lucide-react";
 import { usePlayerStore } from "@/features/music/stores/player-store";
-import { useDevMode } from "@/features/auth/hooks/use-dev-mode";
 import { LiveEqualizer } from "@/components/ui/live-equalizer";
 import {
   getServerTabSnapshot,
@@ -23,17 +22,13 @@ interface TabItem {
 /** Pestañas de las vistas del bot. Leen y escriben el hash de la URL a través del tab-store. */
 export function NavTabs({ className = "" }: { className?: string }) {
   const activeTab = useSyncExternalStore(subscribeTab, getTabSnapshot, getServerTabSnapshot);
-  const { isDevMode } = useDevMode();
   const hasLiveSong = usePlayerStore((s) => !!s.currentSong && s.isPlaying);
 
   const tabs: TabItem[] = [
     { id: "music", label: "Música", icon: <Music size={14} strokeWidth={1.5} />, live: hasLiveSong },
     { id: "soundboard", label: "Soundboard", icon: <Volume2 size={14} strokeWidth={1.5} />, live: false },
     { id: "tts", label: "Voz & TTS", icon: <Mic size={14} strokeWidth={1.5} />, live: false },
-    // Visible con el Modo Dev activo o si se entra expresamente por URL (/#voice o ?tab=voice)
-    ...(isDevMode || activeTab === "voice"
-      ? [{ id: "voice" as StoredTab, label: "Comandos de voz", icon: <Radio size={14} strokeWidth={1.5} />, live: false }]
-      : []),
+    { id: "voice", label: "Comandos de voz", icon: <Radio size={14} strokeWidth={1.5} />, live: false },
   ];
 
   return (

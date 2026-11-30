@@ -1,11 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useSoundboard } from "@/context/soundboard-context";
 import { GlassModal } from "@/components/ui/glass-modal";
 import { EmojiPicker } from "./emoji-picker";
 import { SoundScopeSelector } from "./sound-scope-selector";
 import { GlassSelect } from "@/components/ui/glass-select";
+import { YoutubeSoundPicker } from "./youtube-sound-picker";
+import type { YoutubeClipSelection } from "./youtube-sound-picker";
+import { LocalAudioEditor, trimLocalAudio, type LocalAudioSelection } from "./local-audio-editor";
 import type { SoundCategory } from "@/types/domain";
 import { Button } from "@/components/ui/button";
 import { Plus, Loader2 } from "lucide-react";
@@ -23,14 +26,34 @@ export function AddSoundModal({
   const [category, setCategory] = useState<SoundCategory>("memes");
   const [scope, setScope] = useState<"mine" | "all">("mine");
   const [audioFile, setAudioFile] = useState<File | null>(null);
+  const [localSelection, setLocalSelection] = useState<LocalAudioSelection | null>(null);
+  const [source, setSource] = useState<"file" | "youtube">("youtube");
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [clipSelection, setClipSelection] = useState<YoutubeClipSelection | null>(null);
+  const handleClipSelection = useCallback((selection: YoutubeClipSelection | null) => {
+    setClipSelection(selection);
+    if (selection) setName((current) => current.trim() ? current : selection.title.slice(0, 60));
+  }, []);
+  const resetYoutubeSelection = () => {
+    setClipSelection(null);
+    setError(null);
+  };
+  const closeModal = () => {
+    resetYoutubeSelection();
+    setName("");
+    setAudioFile(null);
+    setLocalSelection(null);
+    setSource("youtube");
+    onClose();
+  };
 
   const MAX_BYTES = 5 * 1024 * 1024;
   const ACCEPTED_EXTS = [".mp3", ".ogg", ".oga", ".wav", ".webm", ".m4a"];
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setError(null);
+    setLocalSelection(null);
     const file = e.target.files?.[0] || null;
     if (!file) {
       setAudioFile(null);
@@ -53,14 +76,42 @@ export function AddSoundModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || isUploading) return;
+    if (source === "youtube" && !clipSelection?.rangeValid) return;
+    if (source === "file" && (!audioFile || !localSelection)) {
+      setError("Selecciona un archivo y un fragmento de audio antes de guardar.");
+      return;
+    }
 
     setIsUploading(true);
     setError(null);
+    let file = audioFile || undefined;
+    if (source === "file" && localSelection) {
+      try { file = await trimLocalAudio(localSelection, name.trim()); }
+      catch { setIsUploading(false); setError("No se pudo preparar el fragmento del archivo."); return; }
+    }
+    if (source === "youtube" && clipSelection) {
+      try {
+        const { data: { session } } = await (await import("@/lib/supabase/client")).supabase.auth.getSession();
+        if (!session) throw new Error("La sesión ha caducado. Vuelve a iniciar sesión.");
+        const response = await fetch("/api/music/soundboard/clips/youtube/preview", {
+          method: "POST", cache: "no-store",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+          body: JSON.stringify({ videoId: clipSelection.videoId, startSeconds: clipSelection.startSeconds, endSeconds: clipSelection.endSeconds }),
+        });
+        if (!response.ok) throw new Error("No se pudo generar el audio del fragmento. Reintenta la vista previa.");
+        const blob = await response.blob();
+        file = new File([blob], `${name.trim().replace(/[^\p{L}\p{N}-]+/gu, "-")}.mp3`, { type: "audio/mpeg" });
+      } catch (cause) {
+        setIsUploading(false);
+        setError(cause instanceof Error ? cause.message : "No se pudo preparar el clip.");
+        return;
+      }
+    }
     const ok = await addCustomSound({
       name: name.trim(),
       emoji: emoji.trim() || undefined,
       category,
-      file: audioFile || undefined,
+      file,
       scope,
     });
     setIsUploading(false);
@@ -73,29 +124,57 @@ export function AddSoundModal({
     setName("");
     setEmoji("🔔");
     setAudioFile(null);
-    onClose();
+    setLocalSelection(null);
+    closeModal();
   };
 
   return (
     <GlassModal
       isOpen={isOpen}
-      onClose={onClose}
-      maxWidth="md"
+      onClose={closeModal}
+      maxWidth="lg"
       icon={<Plus size={20} />}
       title="Añadir sonido al soundboard"
-      subtitle="Registra un nuevo efecto sonoro en la base de datos de sonidos"
+      subtitle={source === "youtube" ? "Selecciona el video y el fragmento que quieres convertir en sonido" : "Registra un nuevo efecto sonoro en la base de datos de sonidos"}
       footer={
         <div className="flex items-center justify-end gap-2.5 w-full">
-          <Button variant="ghost" size="sm" onPress={onClose}>
+          <Button variant="ghost" size="sm" onPress={closeModal}>
             Cancelar
           </Button>
-          <Button type="submit" form="add-sound-form" variant="solid" size="sm" isDisabled={isUploading}>
+          <Button type="submit" form="add-sound-form" variant="solid" size="sm" isDisabled={isUploading || !name.trim() || (source === "youtube" ? !clipSelection?.videoId || !clipSelection.rangeValid : !audioFile || !localSelection)}>
             {isUploading && <Loader2 size={14} strokeWidth={1.5} className="animate-spin" />}
             <span>{isUploading ? "Subiendo" : "Guardar sonido"}</span>
           </Button>
         </div>
       }
     >
+      <div role="radiogroup" aria-label="Origen del sonido" className="mb-4 flex gap-1 rounded-lg border border-line bg-raised p-1">
+        {([ ["youtube", "Desde YouTube"], ["file", "Subir archivo"] ] as const).map(([id, label]) => (
+          <label key={id} className={`flex-1 cursor-pointer rounded-md px-3 py-2 text-center text-xs font-medium focus-within:ring-2 focus-within:ring-accent ${source === id ? "bg-card text-fg" : "text-fg-2 hover:text-fg"}`}>
+            <input type="radio" name="sound-source" value={id} checked={source === id} onChange={() => { setSource(id); resetYoutubeSelection(); setName(""); setAudioFile(null); setLocalSelection(null); }} className="sr-only" />
+            {label}
+          </label>
+        ))}
+      </div>
+      {source === "youtube" ? (
+        <form id="add-sound-form" onSubmit={handleSubmit} className="space-y-4">
+          <YoutubeSoundPicker onSelectionChange={handleClipSelection} />
+          {clipSelection && <>
+            <div>
+              <label htmlFor="youtube-sound-name" className="mb-1 block text-xs font-medium text-fg-2">Nombre del sonido</label>
+              <input id="youtube-sound-name" type="text" required maxLength={60} value={name} onChange={(event) => setName(event.target.value)} className="glass-input w-full px-3 py-2.5 text-sm text-fg" />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div><label className="mb-1 block text-xs font-medium text-fg-2">Emoji</label><EmojiPicker value={emoji} onChange={setEmoji} /></div>
+              <div><label className="mb-1 block text-xs font-medium text-fg-2">Categoría</label><GlassSelect value={category} onChange={(value) => setCategory(value as SoundCategory)} options={[
+                { value: "memes", label: "Memes" }, { value: "gaming", label: "Gaming" }, { value: "reactions", label: "Reacciones" }, { value: "sfx", label: "Efectos SFX" }, { value: "anime", label: "Anime" },
+              ]} size="md" /></div>
+            </div>
+            <SoundScopeSelector scope={scope} onChange={setScope} />
+          </>}
+          {error && <p role="alert" className="text-xs text-danger">{error}</p>}
+        </form>
+      ) : (
       <form id="add-sound-form" onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="text-xs font-medium text-fg-2 block mb-1">Nombre del sonido</label>
@@ -140,7 +219,7 @@ export function AddSoundModal({
         <SoundScopeSelector scope={scope} onChange={setScope} />
 
         <div>
-          <label className="text-xs font-medium text-fg-2 block mb-1">Archivo de audio (opcional)</label>
+          <label className="text-xs font-medium text-fg-2 block mb-1">Archivo de audio</label>
           <input
             type="file"
             accept=".mp3,.ogg,.oga,.wav,.webm,.m4a,audio/*"
@@ -149,15 +228,18 @@ export function AddSoundModal({
           />
           <span className="text-xs text-fg-3 mt-1 block">
             {audioFile
-              ? `Seleccionado: ${audioFile.name} (${(audioFile.size / 1024).toFixed(0)} KB). Sonará en Discord.`
-              : "Sin archivo solo sonará en tu navegador (preview). Con .mp3 sonará en el canal de voz."}
+              ? `Seleccionado: ${audioFile.name} (${(audioFile.size / 1024).toFixed(0)} KB).`
+              : "Selecciona un archivo para ajustar el fragmento que sonará en Discord."}
           </span>
         </div>
+
+        {audioFile && <LocalAudioEditor key={audioFile.name + audioFile.lastModified} file={audioFile} onChange={setLocalSelection} />}
 
         {error && (
           <p className="text-xs text-danger bg-danger/10 border border-danger/20 rounded-lg px-3 py-2">{error}</p>
         )}
       </form>
+      )}
     </GlassModal>
   );
 }

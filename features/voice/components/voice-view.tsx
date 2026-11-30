@@ -5,7 +5,7 @@ import { useAuth } from "@/context/auth-context";
 import { useDevMode } from "@/features/auth/hooks/use-dev-mode";
 import { useToast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
-import { VoiceViewSkeleton } from "@/components/ui/view-skeletons";
+import { VoiceCatalogSkeleton, VoiceViewSkeleton } from "@/components/ui/view-skeletons";
 import {
   fetchGuildVoiceSettings,
   updateGuildVoiceSettings,
@@ -14,6 +14,7 @@ import type { GuildVoiceSettings, VoiceBinding } from "../types/voice-types";
 import { VoiceWakeCard } from "./voice-wake-card";
 import { VoiceSpeechCard } from "./voice-speech-card";
 import { VoiceBindingsCard } from "./voice-bindings-card";
+import { VoiceCommandsCatalog } from "./voice-commands-catalog";
 import { VoiceDevConsole } from "./voice-dev-console";
 import { Save, AlertCircle, Bot, Mic, Terminal, ListMusic } from "lucide-react";
 
@@ -22,7 +23,8 @@ type VoiceTab = (typeof VALID_TABS)[number];
 
 export function VoiceView() {
   const { selectedGuildId, isBotOnline } = useAuth();
-  const { isDevMode } = useDevMode();
+  const { isDevMode, isDevUser } = useDevMode();
+  const canEditVoice = isDevUser && isDevMode;
   const { toast } = useToast();
 
   const [activeTab, setActiveTabState] = useState<VoiceTab>("general");
@@ -99,14 +101,24 @@ export function VoiceView() {
         </div>
         <h2 className="mb-2 text-base font-medium text-fg">Selecciona un servidor</h2>
         <p className="text-sm leading-relaxed text-fg-2">
-          Para personalizar los comandos de voz y la palabra de activación, selecciona un servidor en la barra superior.
+          {canEditVoice
+            ? "Para personalizar los comandos de voz y la palabra de activación, selecciona un servidor en la barra superior."
+            : "Selecciona un servidor en la barra superior para ver sus comandos de voz y la palabra de activación."}
         </p>
       </div>
     );
   }
 
   if (isLoading || !settings) {
-    return <VoiceViewSkeleton />;
+    return canEditVoice ? <VoiceViewSkeleton /> : <VoiceCatalogSkeleton />;
+  }
+
+  if (!canEditVoice) {
+    return (
+      <div className="pb-12">
+        <VoiceCommandsCatalog wakeWord={settings.wake_word} bindings={settings.bindings} />
+      </div>
+    );
   }
 
   // "consola" only exists in dev mode; fall back to general if dev mode is off

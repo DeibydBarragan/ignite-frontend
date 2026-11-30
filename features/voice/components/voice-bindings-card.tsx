@@ -5,17 +5,9 @@ import {
   Plus,
   Search,
   Music,
-  ListPlus,
-  ArrowRightCircle,
-  SkipForward,
-  Pause,
   Play,
-  Square,
   RotateCcw,
   Shuffle,
-  Repeat,
-  Volume2,
-  ListMusic,
   Lock,
   Sparkles,
   Layers,
@@ -26,6 +18,7 @@ import {
   Save,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { VOICE_COMMAND_ICONS } from "./voice-command-icons";
 import {
   type VoiceBinding,
   type VoiceCommandId,
@@ -46,25 +39,6 @@ export interface VoiceBindingsCardProps {
   isDirty: boolean;
 }
 
-const ICON_PROPS = { size: 15, strokeWidth: 1.5 };
-
-const COMMAND_ICONS: Record<VoiceCommandId, React.ReactNode> = {
-  play: <Music {...ICON_PROPS} />,
-  play_next: <ArrowRightCircle {...ICON_PROPS} />,
-  enqueue: <ListPlus {...ICON_PROPS} />,
-  skip: <SkipForward {...ICON_PROPS} />,
-  pause: <Pause {...ICON_PROPS} />,
-  resume: <Play {...ICON_PROPS} />,
-  stop: <Square {...ICON_PROPS} />,
-  previous: <RotateCcw {...ICON_PROPS} />,
-  shuffle: <Shuffle {...ICON_PROPS} />,
-  autoplay_on: <Repeat {...ICON_PROPS} />,
-  autoplay_off: <Repeat {...ICON_PROPS} />,
-  volume: <Volume2 {...ICON_PROPS} />,
-  queue: <ListMusic {...ICON_PROPS} />,
-  hola_que_hace: <Sparkles {...ICON_PROPS} />,
-};
-
 type CategoryId = "all" | "playback" | "control" | "queue";
 
 interface CategoryMeta {
@@ -79,9 +53,9 @@ const CATEGORIES: CategoryMeta[] = [
     id: "all",
     label: "Todos",
     icon: <Layers size={14} strokeWidth={1.5} />,
-    commandIds: ["play", "play_next", "enqueue", "pause", "resume", "skip", "previous", "stop", "queue", "shuffle", "autoplay_on", "autoplay_off", "volume", "hola_que_hace"],
+    commandIds: ["play", "play_next", "enqueue", "pause", "resume", "skip", "previous", "stop", "queue", "requester", "shuffle", "autoplay_on", "autoplay_off", "volume", "hola_que_hace"],
   },
-  { id: "playback", label: "Reproducir y cola", icon: <Music size={14} strokeWidth={1.5} />, commandIds: ["play", "play_next", "enqueue", "queue"] },
+  { id: "playback", label: "Reproducir y cola", icon: <Music size={14} strokeWidth={1.5} />, commandIds: ["play", "play_next", "enqueue", "queue", "requester"] },
   { id: "control", label: "Control de audio", icon: <Play size={14} strokeWidth={1.5} />, commandIds: ["pause", "resume", "skip", "previous", "stop"] },
   { id: "queue", label: "Ajustes y efectos", icon: <Shuffle size={14} strokeWidth={1.5} />, commandIds: ["shuffle", "autoplay_on", "autoplay_off", "volume"] },
 ];
@@ -264,7 +238,7 @@ export function VoiceBindingsCard({
                       isActive ? "bg-accent-soft text-accent" : "text-fg hover:bg-raised"
                     }`}
                   >
-                    <div className="p-1.5 rounded-md bg-raised text-fg-2 shrink-0">{COMMAND_ICONS[cmd.id]}</div>
+                    <div className="p-1.5 rounded-md bg-raised text-fg-2 shrink-0">{VOICE_COMMAND_ICONS[cmd.id]}</div>
                     <div className="min-w-0 flex-1">
                       <span className="block text-xs font-medium truncate">{cmd.label}</span>
                       <span className={`block font-mono text-xs truncate ${isActive ? "text-accent" : "text-fg-3"}`}>
@@ -284,7 +258,7 @@ export function VoiceBindingsCard({
         <div className="rounded-xl bg-raised p-4 sm:p-5 space-y-4">
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-md bg-card text-fg-2 shrink-0">{COMMAND_ICONS[selected.id]}</div>
+              <div className="p-2 rounded-md bg-card text-fg-2 shrink-0">{VOICE_COMMAND_ICONS[selected.id]}</div>
               <div>
                 <h4 className="font-medium text-sm text-fg">{selected.label}</h4>
                 <span className="block font-mono text-xs text-fg-3">ID: /{selected.id}</span>
@@ -398,9 +372,11 @@ export function VoiceBindingsCard({
               className="glass-input w-full px-3 py-1.5 text-xs placeholder:text-fg-3 disabled:opacity-50"
             />
             <p className="text-xs text-fg-3">
-              {selected.requiresParam
-                ? `Usa {query} para incluir lo que dijiste. Por defecto: "${selected.defaultTemplate}"`
-                : `Por defecto: "${selected.defaultTemplate}"`}
+              {selected.id === "requester"
+                ? 'Usa {answer} para incluir la respuesta. Por defecto: "{answer}"'
+                : selected.requiresParam
+                  ? `Usa {query} para incluir lo que dijiste. Por defecto: "${selected.defaultTemplate}"`
+                  : `Por defecto: "${selected.defaultTemplate}"`}
             </p>
           </div>
 

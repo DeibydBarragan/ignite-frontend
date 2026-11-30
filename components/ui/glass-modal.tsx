@@ -47,12 +47,17 @@ export function GlassModal({
   const mounted = useMounted();
   const modalRef = useRef<HTMLDivElement>(null);
   const previousActiveElementRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   const handleClose = useCallback(() => {
     if (isDismissable) {
-      onClose();
+      onCloseRef.current();
     }
-  }, [isDismissable, onClose]);
+  }, [isDismissable]);
 
   // Focus trap & Escape listener
   useEffect(() => {

@@ -12,6 +12,7 @@ import { PlaylistCard, PlaylistCardSkeleton } from "./playlist-card";
 import { PlaylistDetailModal } from "./playlist-detail-modal";
 import { PlaylistFavModal } from "./playlist-fav-modal";
 import { PlaylistDeleteModal } from "./playlist-delete-modal";
+import { PlaylistRenameModal } from "./playlist-rename-modal";
 import { useToast } from "@/components/ui/toast";
 import { PLAYLIST_GRID } from "@/components/ui/grids";
 import { ListMusic } from "lucide-react";
@@ -37,6 +38,7 @@ export function PlaylistsView({ playlistsState }: PlaylistsViewProps = {}) {
     isImporting,
     handleImport,
     handleDelete,
+    handleRename,
     selected,
     live,
     openPlaylist,
@@ -48,6 +50,7 @@ export function PlaylistsView({ playlistsState }: PlaylistsViewProps = {}) {
   const [search, setSearch] = useState("");
   const [importingFavId, setImportingFavId] = useState<string | null>(null);
   const [playlistToDelete, setPlaylistToDelete] = useState<UserPlaylist | null>(null);
+  const [playlistToRename, setPlaylistToRename] = useState<UserPlaylist | null>(null);
   const [favConfirmPlaylist, setFavConfirmPlaylist] = useState<UserPlaylist | null>(null);
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [queueingId, setQueueingId] = useState<string | null>(null);
@@ -198,6 +201,7 @@ export function PlaylistsView({ playlistsState }: PlaylistsViewProps = {}) {
               onPlay={() => handlePlayPlaylist(pl)}
               onQueue={() => handleQueuePlaylist(pl)}
               onToggleFav={() => setFavConfirmPlaylist(pl)}
+              onRename={() => setPlaylistToRename(pl)}
               onDelete={() => setPlaylistToDelete(pl)}
             />
           ))}
@@ -233,6 +237,13 @@ export function PlaylistsView({ playlistsState }: PlaylistsViewProps = {}) {
         onClose={() => setPlaylistToDelete(null)}
         onConfirm={handleDelete}
       />
+      {playlistToRename && (
+        <PlaylistRenameModal
+          playlist={playlistToRename}
+          onClose={() => setPlaylistToRename(null)}
+          onSave={handleRename}
+        />
+      )}
     </div>
   );
 }

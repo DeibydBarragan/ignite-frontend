@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from "vitest";
-import { useDevModeStore, isDevUserId, DEV_USER_IDS } from "@/features/auth/hooks/use-dev-mode";
+import { useDevModeStore, isDevUserId } from "@/features/auth/hooks/use-dev-mode";
 
 const STORAGE_KEY = "ignite_dev_mode_active";
 

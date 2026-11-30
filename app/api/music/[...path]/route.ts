@@ -5,8 +5,53 @@ import {
   BotOfflineError,
   invalidateMusicBaseUrlCache,
 } from "@/lib/server/upstream";
+import { createClient } from "@supabase/supabase-js";
+import { resolveDiscordId } from "@/lib/discord-profile";
 
 async function proxy(req: NextRequest, path: string[]) {
+  const isProtectedVoiceRoute = path[0] === "guilds" && path[2] === "voice" && (
+    (path.length === 3 && req.method === "PUT") ||
+    (path[3] === "reset" && req.method === "POST") ||
+    (path[3] === "logs" && (req.method === "GET" || req.method === "DELETE"))
+  );
+  let verifiedVoiceUserId: string | null = null;
+  if (isProtectedVoiceRoute) {
+    const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!token) return NextResponse.json({ error: "Inicia sesión para gestionar los comandos de voz." }, { status: 401 });
+    if (!url || !key) return NextResponse.json({ error: "Autenticación no configurada." }, { status: 503 });
+    try {
+      const { data, error } = await createClient(url, key).auth.getUser(token);
+      if (error || !data.user) return NextResponse.json({ error: "La sesión ha caducado." }, { status: 401 });
+      verifiedVoiceUserId = resolveDiscordId(data.user);
+      const developerIds = (process.env.DEV_USER_IDS || process.env.NEXT_PUBLIC_DEV_USER_IDS || "472144161357824000")
+        .split(",").map((id) => id.trim()).filter(Boolean);
+      if (!verifiedVoiceUserId || !developerIds.includes(verifiedVoiceUserId)) {
+        return NextResponse.json({ error: "Solo el desarrollador puede gestionar los comandos de voz." }, { status: 403 });
+      }
+    } catch {
+      return NextResponse.json({ error: "No se pudo verificar la sesión." }, { status: 503 });
+    }
+  }
+  let verifiedClipUserId: string | null = null;
+  if (path[0] === "soundboard" && path[1] === "clips") {
+    const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!token) return NextResponse.json({ error: "Inicia sesión para crear un clip." }, { status: 401 });
+    if (!url || !key) return NextResponse.json({ error: "Autenticación no configurada." }, { status: 503 });
+    try {
+      const { data, error } = await createClient(url, key).auth.getUser(token);
+      if (error || !data.user) return NextResponse.json({ error: "La sesión ha caducado." }, { status: 401 });
+      verifiedClipUserId = resolveDiscordId(data.user);
+      if (!/^\d{17,20}$/.test(verifiedClipUserId)) {
+        return NextResponse.json({ error: "La cuenta no tiene un usuario de Discord válido." }, { status: 403 });
+      }
+    } catch {
+      return NextResponse.json({ error: "No se pudo verificar la sesión." }, { status: 503 });
+    }
+  }
   let secret: string;
   try {
     secret = getServerSecret();
@@ -43,7 +88,7 @@ async function proxy(req: NextRequest, path: string[]) {
     headers["Content-Type"] = incomingContentType;
   }
   // Identidad del usuario autenticado (la exige el bot en POST/PUT/PATCH/DELETE).
-  const discordUserId = req.headers.get("x-user-discord-id");
+  const discordUserId = verifiedVoiceUserId ?? verifiedClipUserId ?? req.headers.get("x-user-discord-id");
   if (discordUserId) {
     headers["X-User-Discord-Id"] = discordUserId;
   }

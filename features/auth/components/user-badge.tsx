@@ -48,10 +48,10 @@ export function UserBadge({ user, isLoggedIn, onLogin, onLogout }: UserBadgeProp
         >
           <div className="relative">
             <CoverImage src={user.avatar} alt={user.username} sizes="24px" className="w-6 h-6 rounded-full" />
-            <span className="led absolute -bottom-0.5 -right-0.5 ring-2 ring-raised" />
+            <span className="led absolute -bottom-0.5 -right-0.5 z-20 ring-2 ring-raised" />
             {isDevUser && isDevMode && (
               <span
-                className="led absolute -right-0.5 -top-0.5 ring-2 ring-raised"
+                className="led absolute -right-0.5 -top-0.5 z-20 ring-2 ring-raised"
                 data-state="warn"
                 title="Modo dev activo"
               />
@@ -108,7 +108,7 @@ export function UserBadge({ user, isLoggedIn, onLogin, onLogout }: UserBadgeProp
           <div className="flex items-center gap-3 p-3 rounded-xl bg-raised border border-line">
             <div className="relative shrink-0">
               <CoverImage src={user.avatar} alt={user.username} sizes="40px" className="w-10 h-10 rounded-full" />
-              <span className="led absolute bottom-0 right-0 ring-2 ring-raised" />
+              <span className="led absolute bottom-0 right-0 z-20 ring-2 ring-raised" />
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium text-fg truncate">@{user.username}</p>

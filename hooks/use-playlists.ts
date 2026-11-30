@@ -8,6 +8,7 @@ import {
   fetchUserPlaylists,
   createUserPlaylist,
   updatePlaylistSnapshot,
+  renameUserPlaylist,
   deleteUserPlaylist,
 } from "@/lib/playlists-service";
 import { logger } from "@/lib/logger";
@@ -104,6 +105,19 @@ export function usePlaylists() {
     }
   };
 
+  const handleRename = async (id: string, name: string): Promise<boolean> => {
+    try {
+      const savedName = await renameUserPlaylist(id, name);
+      setPlaylists((prev) => prev.map((p) => (p.id === id ? { ...p, name: savedName } : p)));
+      setSelected((prev) => (prev?.id === id ? { ...prev, name: savedName } : prev));
+      showFeedback("success", `Playlist renombrada a "${savedName}".`);
+      return true;
+    } catch {
+      showFeedback("error", "No se pudo cambiar el nombre de la playlist.");
+      return false;
+    }
+  };
+
   // Abrir detalle = sincronizar con el estado ACTUAL de la plataforma
   const openPlaylist = async (pl: UserPlaylist) => {
     setSelected(pl);
@@ -145,6 +159,7 @@ export function usePlaylists() {
     isImporting,
     handleImport,
     handleDelete,
+    handleRename,
     selected,
     live,
     openPlaylist,

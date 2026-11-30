@@ -12,6 +12,7 @@ export type VoiceCommandId =
   | "autoplay_off"
   | "volume"
   | "queue"
+  | "requester"
   | "hola_que_hace";
 
 export interface VoiceBinding {
@@ -156,6 +157,14 @@ export const VOICE_COMMANDS: VoiceCommandDefinition[] = [
     requiresParam: false,
     defaultPhrases: ["cola", "lista", "fila", "canciones"],
     defaultTemplate: "Mostrando la lista",
+  },
+  {
+    id: "requester",
+    label: "Quién puso la canción",
+    description: "Dice quién solicitó la canción actual. Reconoce «quién puso» y «quién pidió» con finales flexibles.",
+    requiresParam: false,
+    defaultPhrases: ["quién puso", "quién pidió"],
+    defaultTemplate: "{answer}",
   },
   {
     id: "hola_que_hace",

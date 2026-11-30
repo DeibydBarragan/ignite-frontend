@@ -96,3 +96,18 @@ export function VoiceViewSkeleton() {
     </div>
   );
 }
+
+export function VoiceCatalogSkeleton() {
+  return (
+    <div className="glass-card space-y-5 p-5 sm:p-6" aria-busy="true" aria-label="Cargando comandos de voz">
+      <div className="flex justify-between gap-4 border-b border-line pb-5">
+        <div className="space-y-2"><Skeleton className="h-5 w-48 rounded-md" /><Skeleton className="h-3 w-72 max-w-full rounded-md" /></div>
+        <Skeleton className="hidden h-12 w-36 rounded-lg sm:block" />
+      </div>
+      <Skeleton className="h-9 w-full max-w-md rounded-lg" />
+      <div className="space-y-1 rounded-xl border border-line p-3">
+        {[0, 1, 2, 3].map((item) => <Skeleton key={item} className="h-16 w-full rounded-lg" />)}
+      </div>
+    </div>
+  );
+}
