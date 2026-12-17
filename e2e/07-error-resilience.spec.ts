@@ -13,6 +13,7 @@ test.describe("Fase 4 — 07 Resiliencia ante Errores de Red", () => {
     await authedPage.goto("/#music");
 
     // Debe mostrar indicador Offline sin romper la interfaz
+    await authedPage.getByRole("button", { name: /Servidor y conexión/i }).click();
     await expect(authedPage.getByText(/Música Offline/i)).toBeVisible();
     await expect(authedPage.getByRole("tab", { name: /Música/i })).toBeVisible();
   });
@@ -56,11 +57,13 @@ test.describe("Fase 4 — 07 Resiliencia ante Errores de Red", () => {
     });
 
     await authedPage.goto("/#music");
+    await authedPage.getByRole("button", { name: /Servidor y conexión/i }).click();
     await expect(authedPage.getByText(/Música Offline/i)).toBeVisible();
 
     // Restaurar salud del bot
     isHealthy = true;
     await authedPage.reload();
+    await authedPage.getByRole("button", { name: /Servidor y conexión/i }).click();
     await expect(authedPage.getByText(/Música Online/i)).toBeVisible();
   });
 });

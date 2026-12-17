@@ -66,6 +66,20 @@ const youtubeResults: PlaylistSearchResult[] = [
 ];
 
 describe("buildPlaylistSearchResults", () => {
+  it("conserva el orden de la primera tanda frente a Presenting y guardadas tardías", () => {
+    const official = {
+      ...youtubeResults[1], name: "Presentando a Luna", uploader: "YouTube Music",
+      id: "RDCL123", url: "https://youtube.com/playlist?list=RDCL123",
+    };
+    const alias = { ...official, id: "otro", url: "https://youtube.com/watch?v=123&list=RDCL123" };
+    const response = buildPlaylistSearchResults({
+      query: "Luna", userPlaylists: savedPlaylists, firstPageSize: 1,
+      youtubePlaylists: [youtubeResults[1], official, alias, youtubeResults[0], youtubeResults[1]],
+    });
+    expect(response.combined.map(pl => pl.id)).toEqual(["PL222", "RDCL123", "pl-1"]);
+    expect(response.userPlaylists).toEqual([savedPlaylists[0]]);
+  });
+
   it("extrae la clave de playlist de YouTube por parámetro list", () => {
     expect(extractPlaylistKey("https://www.youtube.com/playlist?list=PL12345")).toBe("list:PL12345");
     expect(extractPlaylistKey("https://youtube.com/playlist?feature=shared&list=PL12345")).toBe("list:PL12345");

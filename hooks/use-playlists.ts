@@ -128,7 +128,8 @@ export function usePlaylists() {
       const res = await igniteApi.resolvePlaylist(selectedGuildId, pl.url);
       if (!res.success || !res.tracks || res.tracks.length === 0) throw new Error("resolve failed");
       const cover = res.tracks[0]?.albumArt || pl.cover;
-      await updatePlaylistSnapshot(pl.id, { tracks: res.tracks, cover });
+      if (pl.user_id) await updatePlaylistSnapshot(pl.id, { tracks: res.tracks, cover });
+      if (liveForRef.current !== pl.id) return;
       const synced_at = new Date().toISOString();
       setPlaylists((prev) =>
         prev.map((p) => (p.id === pl.id ? { ...p, tracks: res.tracks!, cover, synced_at } : p))
@@ -139,6 +140,7 @@ export function usePlaylists() {
       setLive({ playlistId: pl.id, status: "ok", tracks: res.tracks, truncated: false });
     } catch {
       // Fallback: mostrar el último snapshot conocido
+      if (liveForRef.current !== pl.id) return;
       setLive({ playlistId: pl.id, status: "error", tracks: [], truncated: false });
     }
   };

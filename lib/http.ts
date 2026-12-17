@@ -54,7 +54,13 @@ export async function httpRequest<T>(
       headers.set("X-Dev-Mode", "true");
     }
 
-    const res = await fetch(url, { ...fetchOpts, headers, signal: controller.signal });
+    const signal = fetchOpts.signal
+      ? AbortSignal.any([controller.signal, fetchOpts.signal])
+      : controller.signal;
+    const res = await fetch(url, { ...fetchOpts, headers, signal });
+    if (res.status === 429) {
+      return { ok: false, status: 429, error: "Hay demasiadas solicitudes. Espera unos segundos y vuelve a intentarlo." };
+    }
     if (!res.ok) {
       // El bot responde errores como RFC 7807 (problem+json) con `code`/`detail`;
       // se mantiene `error` para el formato legacy.
@@ -77,6 +83,9 @@ export async function httpRequest<T>(
     }
     return { ok: true, data: parsed.data };
   } catch (err: unknown) {
+    if (fetchOpts.signal?.aborted) {
+      return { ok: false, error: "Solicitud cancelada", code: "ABORTED" };
+    }
     if (err instanceof DOMException && err.name === "AbortError") {
       return { ok: false, error: "Request timed out" };
     }

@@ -9,7 +9,9 @@ import { PlaylistDetailModal } from "../playlists/playlist-detail-modal";
 import { PlaylistDeleteModal } from "../playlists/playlist-delete-modal";
 import { PlaylistFavModal } from "../playlists/playlist-fav-modal";
 import { usePlaylistActions } from "@/features/music/hooks/use-playlist-actions";
-import { Pagination } from "./pagination";
+import type { SearchProgress } from "../../hooks/use-paged-search";
+import type { ArtistAction } from "../../lib/artist-catalog";
+import { SearchFooter } from "./search-footer";
 import { SONG_GRID, PLAYLIST_GRID } from "@/components/ui/grids";
 import { Search, Star, ListMusic } from "lucide-react";
 
@@ -19,20 +21,13 @@ export interface SearchResultsSectionProps {
   /** Cuántas son favoritas/guardadas y cuántas solo de YouTube (para la línea de resumen). */
   favoritesCount: number;
   youtubeCount: number;
-  /** Canciones paginadas (cuando scope !== "playlists"). */
-  paginatedSongs?: Song[];
-  /** Playlists paginadas (cuando scope === "playlists"). */
-  paginatedPlaylists?: UserPlaylist[];
-  /** Estado de playlists para abrir modal y sincronizar tracks. */
-  playlistsState?: ReturnType<typeof usePlaylists>;
-  totalItems: number;
-  currentPage: number;
-  totalPages: number;
-  itemsPerPage: number;
-  /** YouTube todavía está respondiendo. */
-  isSearching: boolean;
-  onPageChange: (page: number) => void;
+  songs: Song[];
+  playlists: UserPlaylist[];
+  playlistsState: ReturnType<typeof usePlaylists>;
+  progress: SearchProgress;
   onScopeChange: (scope: SearchScope) => void;
+  onArtist?: ArtistAction;
+  hidden: boolean;
 }
 
 function summaryText(scope: SearchScope, favorites: number, youtube: number): string {
@@ -60,22 +55,20 @@ export function SearchResultsSection({
   scope,
   favoritesCount,
   youtubeCount,
-  paginatedSongs = [],
-  paginatedPlaylists = [],
+  songs,
+  playlists,
   playlistsState,
-  totalItems,
-  currentPage,
-  totalPages,
-  itemsPerPage,
-  isSearching,
-  onPageChange,
+  progress,
   onScopeChange,
+  onArtist,
+  hidden,
 }: SearchResultsSectionProps) {
   const isPlaylistScope = scope === "playlists";
-  const items = isPlaylistScope ? paginatedPlaylists : paginatedSongs;
+  const items = isPlaylistScope ? playlists : songs;
+  const isSearching = progress.initial;
   const targetTotal = isPlaylistScope ? 5 : 12;
   const skeletonCount = isSearching ? Math.max(0, targetTotal - items.length) : 0;
-  const isEmpty = !isSearching && totalItems === 0;
+  const isEmpty = !progress.pending && !progress.error && !progress.hasMore && items.length === 0;
 
   const {
     isPlayerBusy,
@@ -92,17 +85,17 @@ export function SearchResultsSection({
     handlePlayNextPlaylist,
     handleQueuePlaylist,
     handleFavConfirm,
-  } = usePlaylistActions(playlistsState?.handleDelete);
+  } = usePlaylistActions(playlistsState.handleDelete);
 
   return (
     <div className="space-y-3" aria-busy={isSearching}>
-      <div className="flex items-center gap-2 px-1 text-xs text-fg-3">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-xs text-fg-3 [overflow-wrap:anywhere]">
         <Search size={14} strokeWidth={1.5} />
         <span>
           Resultados para <span className="font-medium text-fg-2">&ldquo;{query}&rdquo;</span>
         </span>
         <span aria-hidden="true">·</span>
-        <span>
+        <span aria-live="polite" aria-atomic="true">
           {isSearching && scope !== "favorites"
             ? isPlaylistScope
               ? "Buscando playlists en YouTube…"
@@ -145,7 +138,7 @@ export function SearchResultsSection({
       ) : isPlaylistScope ? (
         <>
           <div className={PLAYLIST_GRID}>
-            {paginatedPlaylists.map((pl) => (
+            {playlists.map((pl) => (
               <PlaylistCard
                 key={pl.id}
                 playlist={pl}
@@ -156,7 +149,7 @@ export function SearchResultsSection({
                 isPlayerBusy={isPlayerBusy}
                 isFavProcessing={importingFavId === pl.id}
                 favGlobalBusy={!!importingFavId}
-                onOpen={() => playlistsState?.openPlaylist(pl)}
+                onOpen={() => playlistsState.openPlaylist(pl)}
                 onPlay={() => handlePlayPlaylist(pl)}
                 onQueue={() => handleQueuePlaylist(pl)}
                 onToggleFav={() => setFavConfirmPlaylist(pl)}
@@ -168,75 +161,52 @@ export function SearchResultsSection({
             ))}
           </div>
 
-          {totalItems > itemsPerPage && (
-            <Pagination
-              currentPage={currentPage}
-              totalPages={totalPages}
-              totalItems={totalItems}
-              itemsPerPage={itemsPerPage}
-              onPageChange={onPageChange}
-            />
-          )}
+          <PlaylistDetailModal
+            playlist={playlistsState.selected}
+            live={playlistsState.live}
+            isFav={playlistsState.selected ? isPlaylistFav(playlistsState.selected) : false}
+            favGlobalBusy={!!importingFavId}
+            favProcessingId={importingFavId}
+            queueingId={queueingId}
+            playNextId={playNextId}
+            playingId={playingId}
+            onClose={playlistsState.closeModal}
+            onToggleFav={() => playlistsState.selected && setFavConfirmPlaylist(playlistsState.selected)}
+            onQueuePlaylist={handleQueuePlaylist}
+            onPlayNextPlaylist={handlePlayNextPlaylist}
+            onPlayPlaylist={handlePlayPlaylist}
+          />
 
-          {playlistsState && (
-            <>
-              <PlaylistDetailModal
-                playlist={playlistsState.selected}
-                live={playlistsState.live}
-                isFav={playlistsState.selected ? isPlaylistFav(playlistsState.selected) : false}
-                favGlobalBusy={!!importingFavId}
-                favProcessingId={importingFavId}
-                queueingId={queueingId}
-                playNextId={playNextId}
-                playingId={playingId}
-                onClose={playlistsState.closeModal}
-                onToggleFav={() => playlistsState.selected && setFavConfirmPlaylist(playlistsState.selected)}
-                onQueuePlaylist={handleQueuePlaylist}
-                onPlayNextPlaylist={handlePlayNextPlaylist}
-                onPlayPlaylist={handlePlayPlaylist}
-              />
+          <PlaylistDeleteModal
+            playlist={playlistToDelete}
+            onClose={() => setPlaylistToDelete(null)}
+            onConfirm={playlistsState.handleDelete}
+          />
 
-              <PlaylistDeleteModal
-                playlist={playlistToDelete}
-                onClose={() => setPlaylistToDelete(null)}
-                onConfirm={async (id, name) => {
-                  if (playlistsState.handleDelete) {
-                    await playlistsState.handleDelete(id, name);
-                  }
-                }}
-              />
-
-              <PlaylistFavModal
-                playlist={favConfirmPlaylist}
-                isFav={favConfirmPlaylist ? isPlaylistFav(favConfirmPlaylist) : false}
-                isProcessing={!!importingFavId}
-                onClose={() => setFavConfirmPlaylist(null)}
-                onConfirm={handleFavConfirm}
-              />
-            </>
-          )}
+          <PlaylistFavModal
+            playlist={favConfirmPlaylist}
+            isFav={favConfirmPlaylist ? isPlaylistFav(favConfirmPlaylist) : false}
+            isProcessing={!!importingFavId}
+            onClose={() => setFavConfirmPlaylist(null)}
+            onConfirm={handleFavConfirm}
+          />
         </>
       ) : (
-        <>
-          <div className={SONG_GRID}>
-            {paginatedSongs.map((song) => (
-              <SongCard key={song.id || song.url} song={song} />
-            ))}
-            {Array.from({ length: skeletonCount }).map((_, i) => (
-              <SongCardSkeleton key={`sk-${i}`} />
-            ))}
-          </div>
-
-          {totalItems > itemsPerPage && (
-            <Pagination
-              currentPage={currentPage}
-              totalPages={totalPages}
-              totalItems={totalItems}
-              itemsPerPage={itemsPerPage}
-              onPageChange={onPageChange}
-            />
-          )}
-        </>
+        <div className={SONG_GRID}>
+          {songs.map((song) => (
+            <SongCard key={song.id || song.url} song={song} onArtist={onArtist} />
+          ))}
+          {Array.from({ length: skeletonCount }).map((_, i) => (
+            <SongCardSkeleton key={`sk-${i}`} />
+          ))}
+        </div>
+      )}
+      {scope !== "favorites" && (
+        <SearchFooter
+          progress={progress}
+          paused={hidden || !!playlistsState.selected || !!playlistToDelete || !!favConfirmPlaylist}
+          count={items.length}
+        />
       )}
     </div>
   );

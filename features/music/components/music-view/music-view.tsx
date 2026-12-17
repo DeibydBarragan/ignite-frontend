@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo, useRef } from "react";
+import { useArtistSupport } from "@/lib/discovery-rollout";
 import { z } from "zod";
 import { useAuth } from "@/context/auth-context";
 import { usePlayerStore } from "@/features/music/stores/player-store";
@@ -8,9 +9,7 @@ import { useFavorites } from "@/context/favorites-context";
 import { useQueueActions } from "@/hooks/use-queue-actions";
 import { useUrlImport } from "@/hooks/use-url-import";
 import { useLocalStorage } from "@/hooks/use-local-storage";
-import { useLiveSearch } from "@/hooks/use-live-search";
 import { usePlaylists } from "@/hooks/use-playlists";
-import { usePlaylistSearch } from "@/features/music/hooks/use-playlist-search";
 import { useRecommendations } from "@/features/music/hooks/use-recommendations";
 import { detectPlatform } from "@/lib/formatters";
 import { STORAGE_KEYS } from "@/lib/storage-keys";
@@ -19,10 +18,7 @@ import { MusicSearchBar } from "./music-search-bar";
 import { MusicCatalogTabs } from "./music-catalog-tabs";
 import { FavoritesHeader, RadioHeader, TopSongsHeader } from "./recommendations-header";
 import { MusicResultsSection } from "./music-results-section";
-import { SearchResultsSection } from "./search-results-section";
-import { buildSearchResults } from "../../lib/build-search-results";
-import { buildPlaylistSearchResults } from "../../lib/build-playlist-search-results";
-import type { Song, UserPlaylist } from "@/types/domain";
+import { MusicSearchResults } from "./music-search-results";
 import type { MusicSubTab, SearchScope, TopSubTab } from "@/types/music";
 
 function detectInputPlatform(text: string): "spotify" | "youtube" | null {
@@ -55,12 +51,14 @@ export function MusicView() {
   );
 
   const [searchInput, setSearchInput] = useState("");
-  const [searchScope, setSearchScope] = useLocalStorage<SearchScope>(
+  const artistsEnabled = useArtistSupport();
+  const [preferredScope, setSearchScope] = useLocalStorage<SearchScope>(
     STORAGE_KEYS.musicSearchScope,
     "all",
-    z.enum(["all", "favorites", "youtube", "playlists"])
+    z.enum(["all", "favorites", "youtube", "playlists", "artists"])
   );
 
+  const searchScope = !artistsEnabled && preferredScope === "artists" ? "all" : preferredScope;
   const radioSongKey = activeTab === "radio" ? currentSong?.id : undefined;
   const { recSongs, basedOnSong, isLoadingRecs, refresh: refreshRecs } = useRecommendations({
     activeTab,
@@ -74,35 +72,13 @@ export function MusicView() {
   const isUrl = detectedPlatform !== null;
 
   const playlistsState = usePlaylists();
-  const { playlists: userPlaylists } = playlistsState;
-
-  const { searchResults, isSearching } = useLiveSearch(searchInput, isUrl, searchScope);
-  const { playlistResults, isSearchingPlaylists } = usePlaylistSearch(searchInput, isUrl, searchScope);
-
-  // Con texto (2+ letras, no un enlace) la zona de tarjetas muestra los resultados de búsqueda.
-  const isSearchActive = !isUrl && searchInput.trim().length >= 2;
-  const isPlaylistSearch = isSearchActive && searchScope === "playlists";
-
-  const searchGroups = useMemo(
-    () =>
-      buildSearchResults({
-        query: searchInput,
-        scope: searchScope,
-        favorites,
-        youtube: searchResults,
-      }),
-    [searchInput, searchScope, favorites, searchResults]
-  );
-
-  const playlistSearchGroups = useMemo(
-    () =>
-      buildPlaylistSearchResults({
-        query: searchInput,
-        userPlaylists,
-        youtubePlaylists: playlistResults,
-      }),
-    [searchInput, userPlaylists, playlistResults]
-  );
+  const query = searchInput.trim();
+  const isSearchActive = !isUrl && query.length >= 2;
+  const searchArtist = (name: string) => {
+    setSearchScope("artists");
+    setSearchInput(name);
+    catalogScrollRef.current?.scrollIntoView({ block: "start" });
+  };
 
   const playAllRecs = async () => {
     if (isPlayerBusy || recSongs.length === 0) return;
@@ -114,18 +90,8 @@ export function MusicView() {
   };
 
   const displayedSongs = activeTab === "favorites" ? favorites : recSongs;
-  const pagedSource = isSearchActive
-    ? isPlaylistSearch
-      ? playlistSearchGroups.combined
-      : searchGroups.combined
-    : displayedSongs;
-
-  // ══════════ PAGINACIÓN TRADICIONAL ══════════
-  // En Búsqueda y Radio en vivo se muestra todo en una sola vista fluida (hasta 24 temas, 4 filas completas),
-  // eliminando la segunda página vacía de solo 2 canciones.
-  // En Favoritos y Top Canciones se mantiene el paginador de 12 canciones por página.
-  const isSinglePageScope = isSearchActive || activeTab === "radio";
-  const itemsPerPage = isSinglePageScope ? 24 : 12;
+  // La paginación numerada solo corresponde al catálogo.
+  const itemsPerPage = activeTab === "radio" ? 24 : 12;
   const catalogScrollRef = useRef<HTMLDivElement | null>(null);
 
   const pageResetKey = `${activeTab}|${topSubTab}|${isSearchActive ? `${searchScope}|${searchInput}` : ""}`;
@@ -133,13 +99,13 @@ export function MusicView() {
   const currentPage = pageState.key === pageResetKey ? pageState.page : 1;
   const setCurrentPage = (page: number) => setPageState({ key: pageResetKey, page });
 
-  const totalPages = Math.max(1, Math.ceil(pagedSource.length / itemsPerPage));
+  const totalPages = Math.max(1, Math.ceil(displayedSongs.length / itemsPerPage));
   const safeCurrentPage = Math.min(currentPage, totalPages);
 
   const paginatedItems = useMemo(() => {
     const start = (safeCurrentPage - 1) * itemsPerPage;
-    return pagedSource.slice(start, start + itemsPerPage);
-  }, [pagedSource, safeCurrentPage, itemsPerPage]);
+    return displayedSongs.slice(start, start + itemsPerPage);
+  }, [displayedSongs, safeCurrentPage, itemsPerPage]);
 
   const goToPage = (page: number) => {
     const target = Math.max(1, Math.min(page, totalPages));
@@ -173,7 +139,7 @@ export function MusicView() {
     setActiveTab(tab);
     if (tab === "playlists") {
       setSearchScope("playlists");
-    } else if (searchScope === "playlists") {
+    } else if (searchScope === "playlists" || searchScope === "artists") {
       setSearchScope("all");
     }
   };
@@ -237,21 +203,14 @@ export function MusicView() {
 
       {/* ══════════ RESULTADOS DE BÚSQUEDA (favoritas primero, luego YouTube) ══════════ */}
       {isSearchActive ? (
-        <SearchResultsSection
-          query={searchInput.trim()}
+        <MusicSearchResults
+          key={JSON.stringify([selectedGuildId, searchScope, query])}
+          query={query}
           scope={searchScope}
-          favoritesCount={isPlaylistSearch ? playlistSearchGroups.userPlaylists.length : searchGroups.favorites.length}
-          youtubeCount={isPlaylistSearch ? playlistSearchGroups.youtubePlaylists.length : searchGroups.youtube.length}
-          paginatedSongs={isPlaylistSearch ? [] : (paginatedItems as Song[])}
-          paginatedPlaylists={isPlaylistSearch ? (paginatedItems as UserPlaylist[]) : []}
+          favorites={favorites}
           playlistsState={playlistsState}
-          totalItems={isPlaylistSearch ? playlistSearchGroups.combined.length : searchGroups.combined.length}
-          currentPage={safeCurrentPage}
-          totalPages={totalPages}
-          itemsPerPage={itemsPerPage}
-          isSearching={isPlaylistSearch ? isSearchingPlaylists : isSearching}
-          onPageChange={goToPage}
           onScopeChange={setSearchScope}
+          onSearchArtist={searchArtist}
         />
       ) : (
         /* ══════════ LISTA DE CANCIONES / PLAYLISTS / ESTADOS ══════════ */
@@ -263,7 +222,7 @@ export function MusicView() {
           isLoadingRecs={isLoadingRecs}
           songsCount={recSongs.length}
           displayedSongs={displayedSongs}
-          paginatedSongs={paginatedItems as Song[]}
+          paginatedSongs={paginatedItems}
           playlistsState={playlistsState}
           searchInput={searchInput}
           currentPage={safeCurrentPage}
@@ -271,6 +230,7 @@ export function MusicView() {
           itemsPerPage={itemsPerPage}
           onPageChange={goToPage}
           onExploreSuggestions={() => handleTabChange("radio")}
+          onSearchArtist={artistsEnabled ? searchArtist : undefined}
         />
       )}
     </div>

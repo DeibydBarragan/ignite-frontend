@@ -92,7 +92,7 @@ export const playResponseSchema = z.object({
   // El bot devuelve `null` explícito cuando no hay canción/playlist resuelta.
   song: songSchema.nullish(),
   playlist: z
-    .object({ name: z.string().nullable(), count: z.number(), truncated: z.boolean().optional() })
+    .object({ name: z.string().nullable(), count: z.number(), truncated: z.boolean().optional(), omitted: z.number().optional() })
     .nullish(),
   error: z.string().optional(),
 });
@@ -129,7 +129,7 @@ export const searchResponseSchema = z.object({
   results: z.array(songSchema).default([]),
 });
 
-export const playlistSearchResultSchema = z.object({
+const playlistFields = z.object({
   id: z.string().min(1),
   title: z.string().min(1),
   name: z.string().optional(),
@@ -140,7 +140,8 @@ export const playlistSearchResultSchema = z.object({
   uploader: z.string().optional(),
   author: z.string().optional(),
   source: z.enum(["youtube", "spotify"]).default("youtube"),
-}).transform((item) => ({
+});
+export const playlistSearchResultSchema = playlistFields.transform((item) => ({
   ...item,
   name: item.name || item.title,
   cover: item.cover || item.thumbnail,
@@ -163,4 +164,64 @@ export const undoSchema = z.object({
   success: z.boolean().default(true),
   restored: z.number().optional(),
   error: z.string().optional(),
+});
+
+// Contratos optativos. Una respuesta antigua sin nextCursor no es una página.
+export const artistIdSchema = z.string().regex(/^UC[A-Za-z0-9_-]{22}$/);
+export const albumIdSchema = z.string().regex(/^MPRE[A-Za-z0-9_-]{4,124}$/);
+export const cursorSchema = z.string().regex(/^[A-Za-z0-9_-]{22,64}$/);
+export const artistSchema = z.object({
+  artistId: artistIdSchema,
+  name: z.string().min(1),
+  image: z.url().optional(),
+  subtitle: z.string().optional(),
+});
+const discoverySongSchema = songSchema.extend({ artists: z.array(artistSchema).optional() });
+const releaseSchema = z.object({
+  albumId: albumIdSchema,
+  title: z.string().min(1),
+  artists: z.array(artistSchema),
+  kind: z.enum(["album", "single_ep"]),
+  cover: z.url().optional(),
+  year: z.number().int().min(1000).max(9999).optional(),
+});
+const albumTrackSchema = z.object({
+  disc: z.number().int().positive(),
+  position: z.number().int().positive(),
+  title: z.string().min(1),
+  artists: z.array(artistSchema),
+  song: discoverySongSchema.nullable(),
+});
+const discoveryPlaylistSchema = playlistFields.extend({
+  name: z.string(),
+  cover: z.string(),
+  author: z.string(),
+  uploader: z.string(),
+  trackCount: z.number().int().nonnegative(),
+  source: z.literal("youtube"),
+});
+const page = <T extends z.ZodType>(item: T) => z.object({
+  results: z.array(item).max(15),
+  nextCursor: cursorSchema.nullable(),
+});
+const preview = <T extends z.ZodType>(item: T) => z.object({
+  results: z.array(item),
+  canExpand: z.boolean(),
+});
+const query = { query: z.string() };
+export const videoPageSchema = page(discoverySongSchema).extend(query);
+export const playlistPageSchema = page(discoveryPlaylistSchema).extend(query);
+export const artistPageSchema = page(artistSchema).extend(query);
+export const artistSongsSchema = page(discoverySongSchema);
+export const artistAlbumsSchema = page(releaseSchema);
+export const albumPageSchema = page(albumTrackSchema).extend({ album: releaseSchema });
+export const presentingSchema = discoveryPlaylistSchema.nullable();
+export const artistProfileSchema = z.object({
+  artist: artistSchema,
+  description: z.string().optional(),
+  songs: preview(discoverySongSchema).optional(),
+  albums: preview(releaseSchema).optional(),
+  singles: preview(releaseSchema).optional(),
+  // Ausente si falta resolverlo, null si se ha confirmado que no hay lista.
+  presenting: presentingSchema.optional(),
 });

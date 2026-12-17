@@ -12,6 +12,8 @@ import { LiveEqualizer } from "@/components/ui/live-equalizer";
 import { logger } from "@/lib/logger";
 import { SongCoverOverlays, type FeedbackStatus } from "./song-cover-overlays";
 import { SongCardActions } from "./song-card-actions";
+import { ArtistCredits } from "./artists/artist-credits";
+import type { ArtistAction, CreditedSong } from "../lib/artist-catalog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Clock, Flame, Star } from "lucide-react";
 
@@ -48,7 +50,7 @@ function useProgressiveFeedback(visibleMs = 1500, fadeMs = 700) {
   return [status, trigger] as const;
 }
 
-export const SongCard = memo(function SongCard({ song }: { song: Song }) {
+export const SongCard = memo(function SongCard({ song, onArtist }: { song: CreditedSong; onArtist?: ArtistAction }) {
   const isCurrent = usePlayerStore((s) => s.currentSong?.id === song.id);
   const isPlaying = usePlayerStore((s) => isCurrent && s.isPlaying);
   const songPendingAction = useQueueStore((s) => s.pendingSongActions[song.id]);
@@ -140,7 +142,7 @@ export const SongCard = memo(function SongCard({ song }: { song: Song }) {
             className={`absolute top-2 right-2 p-1.5 rounded-lg transition-colors cursor-pointer z-20 border border-line ${
               isFav
                 ? "bg-raised text-accent opacity-100"
-                : "bg-black/70 text-white hover:text-accent opacity-0 group-hover:opacity-100"
+                : "bg-black/70 text-white hover:text-accent opacity-100 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
             }`}
           >
             <Star size={14} strokeWidth={1.5} className={isFav ? "fill-current" : ""} />
@@ -183,14 +185,16 @@ export const SongCard = memo(function SongCard({ song }: { song: Song }) {
             {song.title}
           </h3>
         </div>
-        <p className="text-xs text-fg-2 truncate mt-0.5" title={song.artist}>{song.artist}</p>
+        <p className="text-xs text-fg-2 truncate mt-0.5" title={song.artist}>
+          {onArtist ? <ArtistCredits artists={song.artists} fallback={song.artist} onArtist={onArtist} /> : song.artist}
+        </p>
       </div>
 
       {/* Footer & Actions */}
-      <div className="mt-2.5 pt-2 border-t border-line flex items-center justify-between gap-1.5 text-xs">
-        <span className="text-xs text-fg-3 flex items-center gap-1 font-mono tabular-nums shrink-0">
-          <Clock size={14} strokeWidth={1.5} />
-          {formatDuration(song.duration)}
+      <div className="@container mt-2.5 pt-2 border-t border-line flex items-center justify-between gap-1 text-xs">
+        <span className="text-xs text-fg-3 flex items-center gap-1 font-mono tabular-nums min-w-0 overflow-hidden">
+          {song.duration > 0 && <Clock size={14} strokeWidth={1.5} className="hidden @min-[165px]:block" />}
+          {song.duration > 0 && <span className="truncate">{formatDuration(song.duration)}</span>}
         </span>
 
         <SongCardActions

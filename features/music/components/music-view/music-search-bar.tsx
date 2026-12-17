@@ -1,5 +1,6 @@
 "use client";
 
+import { useArtistSupport } from "@/lib/discovery-rollout";
 import { useRef, useState, type ReactNode } from "react";
 import type { MusicPlatform, SearchScope } from "@/types/music";
 import type { PendingAction } from "@/types/player";
@@ -9,6 +10,7 @@ const SCOPE_OPTIONS: { id: SearchScope; label: string }[] = [
   { id: "all", label: "Todo" },
   { id: "favorites", label: "Favoritos" },
   { id: "youtube", label: "YouTube" },
+  { id: "artists", label: "Artistas" },
   { id: "playlists", label: "Playlists" },
 ];
 
@@ -40,15 +42,18 @@ export function MusicSearchBar({
   onSubmit,
   trailing,
 }: MusicSearchBarProps) {
+  const artistsEnabled = useArtistSupport();
   const [isFocused, setIsFocused] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const scopeRef = useRef<HTMLDivElement>(null);
   const hasText = searchInput.length > 0;
   // El alcance de la búsqueda solo se muestra al enfocar el campo o mientras hay texto. Con un enlace no aplica.
   const showScope = !isUrl && (isFocused || hasText);
+  const artistMode = !isUrl && scope === "artists";
 
   const handleImport = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    if (artistMode) return;
     onSubmit(searchInput);
   };
 
@@ -80,11 +85,11 @@ export function MusicSearchBar({
             <input
               type="text"
               placeholder={
-                scope === "playlists"
+                artistMode ? "Buscar artistas en YouTube Music" : scope === "playlists"
                   ? "Buscar playlists en YouTube o pegar enlace"
                   : "Buscar canción, artista o pegar enlace de YouTube / Spotify..."
               }
-              aria-label={scope === "playlists" ? "Buscar playlists" : "Reproducir o buscar canción"}
+              aria-label={artistMode ? "Buscar artistas" : scope === "playlists" ? "Buscar playlists" : "Reproducir o buscar canción"}
               value={searchInput}
               disabled={isImporting}
               onChange={(e) => onSearchInputChange(e.target.value)}
@@ -92,7 +97,7 @@ export function MusicSearchBar({
                 if (e.key === "Escape") onSearchInputChange("");
               }}
               className={`glass-input w-full py-2.5 pl-10 text-xs text-fg placeholder:text-fg-3 ${
-                hasText ? "pr-56 sm:pr-64" : "pr-3"
+                artistMode ? "pr-10" : hasText ? "pr-56 sm:pr-64" : "pr-3"
               } ${isImporting ? "cursor-not-allowed opacity-60" : ""}`}
             />
 
@@ -113,7 +118,7 @@ export function MusicSearchBar({
                     {detectedPlatform}
                   </span>
                 )}
-                {searchInput.trim().length > 0 && (
+                {!artistMode && searchInput.trim().length > 0 && (
                   <>
                     <button
                       type="button"
@@ -183,9 +188,9 @@ export function MusicSearchBar({
           <div
             role="radiogroup"
             aria-label="Dónde buscar"
-            className="flex items-center gap-0.5 rounded-full border border-line bg-raised p-0.5"
+            className="flex max-w-full flex-wrap items-center gap-0.5 rounded-2xl border border-line bg-raised p-0.5"
           >
-            {SCOPE_OPTIONS.map((opt) => {
+            {SCOPE_OPTIONS.filter(option => artistsEnabled || option.id !== "artists").map((opt) => {
               const selected = scope === opt.id;
               return (
                 <button
@@ -194,7 +199,7 @@ export function MusicSearchBar({
                   role="radio"
                   aria-checked={selected}
                   onClick={() => onScopeChange(opt.id)}
-                  className={`cursor-pointer rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
+                  className={`cursor-pointer rounded-full px-1.5 py-1.5 text-xs font-medium transition-colors sm:px-2.5 ${
                     selected ? "bg-accent text-accent-ink" : "text-fg-2 hover:text-fg"
                   }`}
                 >

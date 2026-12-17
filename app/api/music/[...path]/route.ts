@@ -117,8 +117,19 @@ async function proxy(req: NextRequest, path: string[]) {
   try {
     upstream = await fetch(target, init);
   } catch {
-    invalidateMusicBaseUrlCache();
+    if (!req.signal.aborted) invalidateMusicBaseUrlCache();
     return NextResponse.json({ error: "Music bot unreachable" }, { status: 502 });
+  }
+
+  // Un fallo del proveedor de música no implica que el túnel esté caído.
+  const isDiscovery = ["search", "artists", "albums"].includes(path[0]);
+  const isPlay = path.length === 3 && path[0] === "guilds" && path[2] === "play";
+  const isProblem = upstream.headers.get("content-type")?.includes("application/problem+json");
+  if ((isDiscovery || isPlay) && isProblem && [502, 504].includes(upstream.status)) {
+    return new NextResponse(upstream.body, {
+      status: upstream.status,
+      headers: { "Content-Type": "application/problem+json" },
+    });
   }
 
   const isTunnelError =

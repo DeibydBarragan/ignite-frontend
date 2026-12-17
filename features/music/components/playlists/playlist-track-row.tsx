@@ -2,13 +2,16 @@
 
 import { memo, useState } from "react";
 import type { Song } from "@/types/domain";
+import { ArtistCredits } from "../artists/artist-credits";
+import type { CreditedSong, ArtistAction } from "../../lib/artist-catalog";
 import { formatDuration, getSongExternalUrl } from "@/lib/formatters";
 import { CoverImage } from "@/components/ui/cover-image";
 import { LiveEqualizer } from "@/components/ui/live-equalizer";
 import { Star, Play, ListPlus, Plus, Loader2, ExternalLink } from "lucide-react";
 
 export interface PlaylistTrackRowProps {
-  track: Song;
+  track: CreditedSong;
+  onArtist?: ArtistAction;
   index: number;
   isFavorite: boolean;
   isCurrent: boolean;
@@ -23,6 +26,7 @@ export interface PlaylistTrackRowProps {
 
 export const PlaylistTrackRow = memo(function PlaylistTrackRow({
   track,
+  onArtist,
   index,
   isFavorite: isFav,
   isCurrent,
@@ -60,7 +64,7 @@ export const PlaylistTrackRow = memo(function PlaylistTrackRow({
     if (isBlocked) return;
     setLocalAction("playNext");
     try {
-      await onPlayNext(track);
+      await onPlayNext(track).catch(() => undefined); // La cola ya informa del error.
     } finally {
       setLocalAction(null);
     }
@@ -70,7 +74,7 @@ export const PlaylistTrackRow = memo(function PlaylistTrackRow({
     if (isBlocked) return;
     setLocalAction("queue");
     try {
-      await onAddToQueue(track);
+      await onAddToQueue(track).catch(() => undefined);
     } finally {
       setLocalAction(null);
     }
@@ -123,7 +127,8 @@ export const PlaylistTrackRow = memo(function PlaylistTrackRow({
             {track.title}
           </p>
           <p title={fullTrackLabel} className="cursor-default truncate text-xs text-fg-2">
-            {track.artist} · {formatDuration(track.duration)}
+            {onArtist ? <ArtistCredits artists={track.artists} fallback={track.artist} onArtist={onArtist} /> : track.artist}
+            {track.duration > 0 && " · " + formatDuration(track.duration)}
           </p>
         </div>
       </div>

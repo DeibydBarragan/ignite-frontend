@@ -25,6 +25,7 @@ export interface MusicResultsSectionProps {
   itemsPerPage: number;
   onPageChange: (page: number) => void;
   onExploreSuggestions: () => void;
+  onSearchArtist?: (name: string) => void;
   playlistsState?: ReturnType<typeof usePlaylists>;
 }
 
@@ -47,6 +48,7 @@ export function MusicResultsSection({
   itemsPerPage,
   onPageChange,
   onExploreSuggestions,
+  onSearchArtist,
   playlistsState,
 }: MusicResultsSectionProps) {
   if (activeTab === "playlists") {
@@ -135,7 +137,7 @@ export function MusicResultsSection({
     <div className="space-y-4">
       <div className={SONG_GRID}>
         {paginatedSongs.map((song) => (
-          <SongCard key={song.id} song={song} />
+          <SongCard key={song.id} song={song} onArtist={onSearchArtist ? artist => onSearchArtist(artist.name) : undefined} />
         ))}
       </div>
 

@@ -15,6 +15,7 @@ export interface ImportUrlResult {
   success: boolean;
   message: string;
   song?: Song;
+  omitted?: number;
 }
 
 const FALLBACK_ART = "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=400&q=80";
@@ -69,7 +70,7 @@ export function useUrlImport(): (url: string, opts?: { skip?: boolean; next?: bo
         });
 
         if (!res.success) {
-          if (!res.error?.includes("canal de voz")) {
+          if (res.unavailable) {
             auth.setIsBotOnline(false);
           }
           return {
@@ -118,6 +119,7 @@ export function useUrlImport(): (url: string, opts?: { skip?: boolean; next?: bo
               ? `¡"${songWithRequester.title}" será la siguiente!`
               : `¡"${songWithRequester.title}" añadida a la cola!`,
             song: songWithRequester,
+            omitted: res.playlist?.omitted,
           };
         }
 

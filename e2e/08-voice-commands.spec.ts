@@ -1,8 +1,18 @@
-import { test, expect } from "./fixtures/auth.fixture";
+import { test, expect, MOCK_SESSION } from "./fixtures/auth.fixture";
 
 test.describe("Fase 5 — 08 Comandos de voz: pestañas y lista-detalle", () => {
   test.beforeEach(async ({ authedPage }) => {
-    // "Comandos de Voz" is shown when the dashboard tab is "voice" (dev mode or an explicit URL).
+    // Solo la cuenta de desarrollo con el modo activo ve el editor.
+    const id = (process.env.NEXT_PUBLIC_DEV_USER_IDS || "472144161357824000").split(",")[0].trim();
+    const user = { ...MOCK_SESSION.user, user_metadata: { ...MOCK_SESSION.user.user_metadata, provider_id: id } };
+    const cookies = await authedPage.context().cookies();
+    const session = cookies.find(cookie => cookie.name.endsWith("-auth-token"));
+    if (!session) throw new Error("Falta la sesión simulada");
+    const value = "base64-" + Buffer.from(JSON.stringify({ ...MOCK_SESSION, user })).toString("base64url");
+    await authedPage.context().addCookies([{ ...session, value }]);
+    await authedPage.route("**/auth/v1/user", route => route.fulfill({ json: user }));
+    await authedPage.route("**/api/music/user/dev-mode", route =>
+      route.fulfill({ json: { success: true, devMode: true, userId: id } }));
     await authedPage.goto("/#voice");
     await expect(authedPage.getByRole("tab", { name: /Comandos de Voz/i })).toBeVisible();
   });

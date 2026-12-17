@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import type { UserPlaylist } from "@/types/domain";
 import { formatDuration, timeAgo, totalDuration } from "@/lib/formatters";
 import { CoverImage } from "@/components/ui/cover-image";
@@ -34,13 +35,15 @@ export function PlaylistCard({
   isPlayerBusy,
   isFav,
   favGlobalBusy,
-  onOpen,
+  onOpen: open,
   onPlay,
   onQueue,
   onToggleFav,
   onRename,
   onDelete,
 }: PlaylistCardProps) {
+  const details = useRef<HTMLButtonElement>(null);
+  const onOpen = () => { details.current?.focus({ preventScroll: true }); open(); };
   const isThisCardBusy = isPlayingThis || isQueueingThis || isImportingThisFav;
   const isPlayDisabled = isAnyPlayBusy || isPlayerBusy || isThisCardBusy;
   const isQueueDisabled = isAnyPlayBusy || isQueueingThis || isPlayingThis;
@@ -171,19 +174,18 @@ export function PlaylistCard({
         )}
       </div>
 
-      {/* Action buttons: Ver temas, Añadir a la cola (principal), Reproducir, Favoritos */}
-      <div className="mt-auto flex items-center gap-2 border-t border-line pt-3">
+      <div className="@container mt-auto flex items-center gap-2 border-t border-line pt-3">
         <button
+          ref={details}
           type="button"
           onClick={onOpen}
           className="glass-btn flex h-8 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap px-3 text-xs font-medium text-fg cursor-pointer"
           title="Ver temas de la playlist"
         >
-          <Eye size={14} strokeWidth={1.5} className="shrink-0" />
-          <span className="truncate">Ver temas</span>
+          <Eye size={14} strokeWidth={1.5} className="shrink-0 @min-[201px]:hidden @min-[225px]:block" />
+          <span className="sr-only @min-[201px]:not-sr-only">Ver temas</span>
         </button>
 
-        {/* Botón 1: Añadir a la cola (+) (principal) */}
         <button
           type="button"
           onClick={onQueue}

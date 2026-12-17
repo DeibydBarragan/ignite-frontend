@@ -28,6 +28,15 @@ const youtube = [
 ];
 
 describe("buildSearchResults", () => {
+  it("mantiene las tarjetas anteriores al llegar una favorita tardía y descarta duplicados", () => {
+    const r = buildSearchResults({
+      query: "otro", scope: "all", favorites, firstPageSize: 1,
+      youtube: [youtube[0], favorites[1], youtube[0], { ...youtube[0], id: "alternativo" }, youtube[2]],
+    });
+    expect(r.combined.map(item => item.id)).toEqual(["y1", "f2", "y2"]);
+    expect(r.favorites).toEqual([favorites[1]]);
+  });
+
   it("en 'todo' pone primero las favoritas y después YouTube", () => {
     const r = buildSearchResults({ query: "bad bunny", scope: "all", favorites, youtube });
     expect(r.combined.map((s) => s.id)).toEqual(["f1", "f3", "y1", "y2"]);
