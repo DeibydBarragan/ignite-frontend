@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CoverImage } from "@/components/ui/cover-image";
 import { igniteApi } from "@/lib/ignite-api";
 import type { Song } from "@/types/domain";
@@ -74,7 +74,14 @@ export function YoutubeSoundPicker({ onSelectionChange }: { onSelectionChange: (
     };
   }, [shouldSearch, trimmed]);
 
+  const pending = useRef<AbortController | null>(null);
+  useEffect(() => () => pending.current?.abort(), []);
+
   const selectVideo = (video: VideoChoice) => {
+    pending.current?.abort();
+    const controller = new AbortController();
+    pending.current = controller;
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(125000)]);
     setSelected(video);
     onSelectionChange(null);
     setPreparing(true);
@@ -82,25 +89,32 @@ export function YoutubeSoundPicker({ onSelectionChange }: { onSelectionChange: (
       try {
         const { data: { session } } = await supabase.auth.getSession() as { data: { session: { access_token: string } | null } };
         const headers: Record<string, string> = session ? { Authorization: `Bearer ${session.access_token}` } : {};
-        let choice = video;
+        if (signal.aborted) return;
         if (video.duration === null) {
           const response = await fetch(`/api/music/soundboard/clips/youtube/metadata?id=${encodeURIComponent(video.videoId)}`, {
-            cache: "no-store", headers,
+            cache: "no-store", headers, signal,
           });
           if (!response.ok) throw new Error("No se pudo consultar el video.");
           const metadata = await response.json() as { title: string; artist: string; duration: number };
-          choice = { ...video, ...metadata };
+          if (signal.aborted) return;
+          const choice = { ...video, ...metadata };
           setSelected((current) => current?.videoId === video.videoId ? choice : current);
         }
         const response = await fetch("/api/music/soundboard/clips/youtube/prepare", {
-          method: "POST", cache: "no-store", headers: { ...headers, "Content-Type": "application/json" },
+          method: "POST", cache: "no-store", signal, headers: { ...headers, "Content-Type": "application/json" },
           body: JSON.stringify({ videoId: video.videoId }),
         });
-        if (!response.ok) throw new Error("No se pudo preparar el audio.");
+        if (!response.ok) return;
+        const prepared = await response.json() as { duration?: number };
+        const duration = prepared.duration;
+        if (!signal.aborted && typeof duration === "number" && Number.isFinite(duration) && duration >= 1) {
+          setSelected(current => current?.videoId === video.videoId && current.duration !== duration
+            ? { ...current, duration } : current);
+        }
       } catch {
         // La vista previa también puede iniciar la preparación si falla esta carga anticipada.
       } finally {
-        setPreparing(false);
+        if (!controller.signal.aborted) setPreparing(false);
       }
     })();
   };
@@ -168,9 +182,13 @@ export function YoutubeSoundPicker({ onSelectionChange }: { onSelectionChange: (
               <p className="break-words text-sm font-medium text-fg">{selected.title}</p>
               <p className="text-xs text-fg-3">{selected.artist}{selected.duration !== null ? ` · ${formatTime(selected.duration)}` : ""}</p>
             </div>
-            <button type="button" onClick={() => setSelected(null)} className="shrink-0 cursor-pointer text-xs text-accent hover:underline">Cambiar video</button>
+            <button type="button" onClick={() => { pending.current?.abort(); setSelected(null); onSelectionChange(null); }} className="shrink-0 cursor-pointer text-xs text-accent hover:underline">Cambiar video</button>
           </div>
-          <YoutubeClipEditor key={selected.videoId} videoId={selected.videoId} duration={selected.duration} preparing={preparing} onRangeChange={handleRangeChange} />
+          {selected.duration !== null ? (
+            <YoutubeClipEditor key={selected.videoId} videoId={selected.videoId} duration={selected.duration} preparing={preparing} onRangeChange={handleRangeChange} />
+          ) : preparing ? <p role="status">Consultando el video…</p> : (
+            <p role="alert">No se pudo consultar el video. <button type="button" className="text-accent underline" onClick={() => selectVideo(selected)}>Reintentar</button></p>
+          )}
         </div>
       )}
     </div>

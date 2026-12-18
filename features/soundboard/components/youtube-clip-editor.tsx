@@ -8,6 +8,8 @@ import { ClipRangeSlider } from "./clip-range-slider";
 import { Skeleton } from "@/components/ui/skeleton";
 import { clock, TimeField } from "./clip-time-field";
 import { YoutubeFallbackPreview } from "./youtube-fallback-preview";
+import { useYoutubeWaveform } from "./use-youtube-waveform";
+
 export function YoutubeClipEditor({ videoId, duration, preparing, onRangeChange }: { videoId: string; duration: number | null; preparing: boolean; onRangeChange?: (start: number, end: number, valid: boolean) => void }) {
   const [start, setStart] = useState(0);
   const [end, setEnd] = useState(Math.min(10, Math.floor(duration ?? 10)));
@@ -15,9 +17,6 @@ export function YoutubeClipEditor({ videoId, duration, preparing, onRangeChange 
   const [zoom, setZoom] = useState(30);
   const [status, setStatus] = useState<"idle" | "loading" | "playing">("idle");
   const [playhead, setPlayhead] = useState(0);
-  const [waveformUrl, setWaveformUrl] = useState<string | null>(null);
-  const [waveformStatus, setWaveformStatus] = useState<"loading" | "ready" | "error">("loading");
-  const [waveformRetry, setWaveformRetry] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [embedAvailable, setEmbedAvailable] = useState(true);
   const [embedReady, setEmbedReady] = useState(false);
@@ -38,37 +37,7 @@ export function YoutubeClipEditor({ videoId, duration, preparing, onRangeChange 
   const controlsLocked = preparing || fallbackPreparing || (embedAvailable && !embedReady);
   const previewPlaying = embedAvailable ? embedPlaying : status === "playing";
   const onEmbedReady = useCallback(() => setEmbedReady(true), []);
-  useEffect(() => {
-    let cancelled = false;
-    let imageUrl: string | null = null;
-    const timer = window.setTimeout(() => {
-      void (async () => {
-        try {
-          setWaveformStatus("loading");
-          const { data: { session } } = await supabase.auth.getSession();
-          if (!session || cancelled) { if (!cancelled) setWaveformStatus("error"); return; }
-          const query = new URLSearchParams({ id: videoId, start: String(viewStart), end: String(viewEnd) });
-          const response = await fetch(`/api/music/soundboard/clips/youtube/waveform?${query}`, {
-            headers: { Authorization: `Bearer ${session.access_token}` }, cache: "no-store",
-          });
-          if (!response.ok || !response.headers.get("content-type")?.includes("image/png")) { if (!cancelled) setWaveformStatus("error"); return; }
-          const blob = await response.blob();
-          if (cancelled) return;
-          if (!blob.size) { setWaveformStatus("error"); return; }
-          imageUrl = URL.createObjectURL(blob);
-          setWaveformUrl(imageUrl);
-          setWaveformStatus("ready");
-        } catch {
-          if (!cancelled) setWaveformStatus("error");
-        }
-      })();
-    }, 180);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-      if (imageUrl) URL.revokeObjectURL(imageUrl);
-    };
-  }, [videoId, viewStart, viewEnd, waveformRetry]);
+  const { waveformUrl, waveformStatus, retry } = useYoutubeWaveform(videoId, viewStart, viewEnd, preparing);
   const onEmbedBlocked = useCallback(() => {
     setEmbedAvailable(false);
     setFallbackPreparing(true);
@@ -116,9 +85,9 @@ export function YoutubeClipEditor({ videoId, duration, preparing, onRangeChange 
 
   const centerOn = (value: number, length = end - start) => {
     const width = Math.min(length > zoom ? (length <= 30 ? 30 : 60) : zoom, max);
-    if (width !== viewWidth) { setZoom(width); setWaveformUrl(null); setWaveformStatus("loading"); }
+    if (width !== viewWidth) { setZoom(width); }
     const nextViewStart = Math.max(0, Math.min(max - width, value - Math.max(0, (width - length) / 2)));
-    if (nextViewStart !== viewStart) { setWaveformUrl(null); setWaveformStatus("loading"); setViewStart(nextViewStart); }
+    if (nextViewStart !== viewStart) { setViewStart(nextViewStart); }
   };
   const jumpTo = (value: number) => {
     const nextStart = Math.max(0, Math.min(max - 1, value));
@@ -220,11 +189,11 @@ export function YoutubeClipEditor({ videoId, duration, preparing, onRangeChange 
           <div className="flex items-center justify-between gap-2 text-xs text-fg-2">
             <span>Arrastra el clip o ajusta sus extremos</span>
             {max > 30 && <div className="flex shrink-0 gap-1" aria-label="Ampliación de la onda">
-              {([15, 30, 60] as const).map((seconds) => <button key={seconds} type="button" disabled={controlsLocked || clipDuration > seconds} aria-label={`Mostrar ${seconds} segundos`} aria-pressed={zoom === seconds} onClick={() => { if (zoom !== seconds) { setWaveformUrl(null); setWaveformStatus("loading"); setZoom(seconds); setViewStart(Math.max(0, Math.min(max - seconds, start - Math.max(0, (seconds - clipDuration) / 2)))); } }} className={`rounded px-1.5 py-1 tabular-nums disabled:opacity-40 ${zoom === seconds ? "bg-accent/15 text-accent" : "text-fg-2 hover:text-fg"}`}>{seconds} s</button>)}
+              {([15, 30, 60] as const).map((seconds) => <button key={seconds} type="button" disabled={controlsLocked || clipDuration > seconds} aria-label={`Mostrar ${seconds} segundos`} aria-pressed={zoom === seconds} onClick={() => { if (zoom !== seconds) { setZoom(seconds); setViewStart(Math.max(0, Math.min(max - seconds, start - Math.max(0, (seconds - clipDuration) / 2)))); } }} className={`rounded px-1.5 py-1 tabular-nums disabled:opacity-40 ${zoom === seconds ? "bg-accent/15 text-accent" : "text-fg-2 hover:text-fg"}`}>{seconds} s</button>)}
             </div>}
           </div>
           {waveformStatus === "loading" ? <div role="status" aria-label="Cargando forma de onda" className="mt-3 space-y-3"><Skeleton className="h-24 w-full" /><div className="flex justify-between"><Skeleton className="h-8 w-20" /><Skeleton className="h-8 w-20" /></div></div> : <>
-          {waveformStatus === "error" && <div role="alert" className="mt-3 rounded-lg border border-line bg-raised/60 px-3 py-2 text-xs text-fg-2">No se pudo cargar la onda. <button type="button" onClick={() => { setWaveformStatus("loading"); setWaveformRetry((value) => value + 1); }} className="font-medium text-accent underline underline-offset-2">Reintentar</button></div>}
+          {waveformStatus === "error" && <div role="alert" className="mt-3 rounded-lg border border-line bg-raised/60 px-3 py-2 text-xs text-fg-2">No se pudo cargar la onda. <button type="button" onClick={retry} className="font-medium text-accent underline underline-offset-2">Reintentar</button></div>}
           <ClipRangeSlider start={start} end={end} min={viewStart} max={viewEnd} disabled={controlsLocked} waveformUrl={waveformUrl} playhead={playhead} onSeek={seekPreview} onChange={(nextStart, nextEnd) => {
             if (nextStart !== start) update(nextStart, Math.min(nextEnd, nextStart + 30));
             else updateEnd(nextEnd);
