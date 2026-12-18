@@ -224,3 +224,24 @@ test("un resultado vacío muestra el final sin solicitar otra página", async ({
   await expect(page.getByText(/Sin artistas para/)).toBeVisible();
   expect(calls).toBe(1);
 });
+
+test("busca también en páginas posteriores y conserva la consulta al volver", async ({ authedPage: page }) => {
+  await setup(page);
+  await search(page);
+  await page.getByRole("button", { name: /Ver perfil de Luna/ }).click();
+  const field = page.getByRole("searchbox", { name: /catálogo de Luna/ });
+  await field.fill("azul 13");
+  await expect(page.getByRole("article")).toHaveCount(1);
+  await expect(page.getByRole("article")).toContainText("Azul 13");
+  await field.fill("orbita");
+  const album = page.getByRole("button", { name: /Abrir Órbita/ });
+  await album.click();
+  await page.getByRole("button", { name: "Volver", exact: true }).click();
+  await expect(field).toHaveValue("orbita");
+  await expect(album).toBeFocused();
+  await field.fill("inexistente");
+  await expect(page.getByText(/Sin resultados para/)).toBeVisible();
+  await field.press("Escape");
+  await expect(field).toHaveValue("");
+  await expect(page.getByRole("heading", { name: title })).toBeVisible();
+});

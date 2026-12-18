@@ -28,3 +28,20 @@ export const sectionTitle = {
   albums: "Álbumes",
   singles: "Sencillos y EP",
 };
+
+const searchable = (text: string) => normalize(text).normalize("NFD").replace(/\p{M}/gu, "");
+
+export function filterCatalog<T extends CreditedSong | Release>(preview: T[] = [], extra: T[], query: string): T[] {
+  const words = searchable(query).split(" ");
+  const ids = new Set<string>();
+  return [...preview, ...extra].filter(item => {
+    const id = "albumId" in item ? item.albumId : item.id;
+    if (ids.has(id)) return false;
+    const label = searchable([
+      item.title, "albumId" in item ? item.year : item.artist, ...(item.artists?.map(a => a.name) ?? []),
+    ].join(" "));
+    if (!words.every(word => label.includes(word))) return false;
+    ids.add(id);
+    return true;
+  });
+}

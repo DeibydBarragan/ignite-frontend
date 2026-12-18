@@ -10,6 +10,7 @@ import { useQueueActions } from "@/hooks/use-queue-actions";
 import { useUrlImport } from "@/hooks/use-url-import";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { usePlaylists } from "@/hooks/use-playlists";
+import { useRadioFeed } from "../../hooks/use-radio-feed";
 import { useRecommendations } from "@/features/music/hooks/use-recommendations";
 import { detectPlatform } from "@/lib/formatters";
 import { STORAGE_KEYS } from "@/lib/storage-keys";
@@ -60,7 +61,7 @@ export function MusicView() {
 
   const searchScope = !artistsEnabled && preferredScope === "artists" ? "all" : preferredScope;
   const radioSongKey = activeTab === "radio" ? currentSong?.id : undefined;
-  const { recSongs, basedOnSong, isLoadingRecs, refresh: refreshRecs } = useRecommendations({
+  const { recSongs: initialSongs, basedOnSong, isLoadingRecs, refresh: refreshRecs } = useRecommendations({
     activeTab,
     topSubTab,
     selectedGuildId,
@@ -74,6 +75,8 @@ export function MusicView() {
   const playlistsState = usePlaylists();
   const query = searchInput.trim();
   const isSearchActive = !isUrl && query.length >= 2;
+  const radio = useRadioFeed(initialSongs, basedOnSong, activeTab === "radio" && !isLoadingRecs && !isSearchActive);
+  const recSongs = activeTab === "radio" ? radio.songs : initialSongs;
   const searchArtist = (name: string) => {
     setSearchScope("artists");
     setSearchInput(name);
@@ -91,7 +94,7 @@ export function MusicView() {
 
   const displayedSongs = activeTab === "favorites" ? favorites : recSongs;
   // La paginación numerada solo corresponde al catálogo.
-  const itemsPerPage = activeTab === "radio" ? 24 : 12;
+  const itemsPerPage = 12;
   const catalogScrollRef = useRef<HTMLDivElement | null>(null);
 
   const pageResetKey = `${activeTab}|${topSubTab}|${isSearchActive ? `${searchScope}|${searchInput}` : ""}`;
@@ -222,7 +225,8 @@ export function MusicView() {
           isLoadingRecs={isLoadingRecs}
           songsCount={recSongs.length}
           displayedSongs={displayedSongs}
-          paginatedSongs={paginatedItems}
+          paginatedSongs={activeTab === "radio" ? displayedSongs : paginatedItems}
+          radioProgress={radio.progress}
           playlistsState={playlistsState}
           searchInput={searchInput}
           currentPage={safeCurrentPage}

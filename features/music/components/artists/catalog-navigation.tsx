@@ -53,7 +53,7 @@ export function CatalogNavigation({ children, playlists, onSearchArtist }: Props
   }, [stack]);
 
   return (
-    <div id="music-catalog-top" className="scroll-mt-24" onKeyDown={event => {
+    <div id="music-catalog-top" className="scroll-mt-32 md:scroll-mt-24" onKeyDown={event => {
       if (event.key === "Escape" && active && !playlists.selected && !document.querySelector('[role="dialog"]')) back();
     }}>
       {active && (
@@ -65,7 +65,7 @@ export function CatalogNavigation({ children, playlists, onSearchArtist }: Props
         return (
           <div key={index} hidden={hidden}>
             {view.type === "profile" ? (
-              <ArtistProfile artist={view.artist} open={open} onArtist={onArtist} playlists={playlists} />
+              <ArtistProfile hidden={hidden} artist={view.artist} open={open} onArtist={onArtist} playlists={playlists} />
             ) : view.type === "album" ? (
               <AlbumView release={view.release} onArtist={onArtist} hidden={hidden} />
             ) : (

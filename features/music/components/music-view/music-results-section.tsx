@@ -3,7 +3,9 @@
 import type { Song } from "@/types/domain";
 import type { MusicSubTab, TopSubTab } from "@/types/music";
 import type { usePlaylists } from "@/hooks/use-playlists";
-import { SongCard } from "../song-card";
+import type { SearchProgress } from "../../hooks/use-paged-search";
+import { SearchFooter } from "./search-footer";
+import { SongCard, SongCardSkeleton } from "../song-card";
 import { PlaylistsView } from "../playlists/playlists-view";
 import { Pagination } from "./pagination";
 import { SongGridSkeleton } from "@/components/ui/view-skeletons";
@@ -12,6 +14,7 @@ import { Star, Radio, Trophy, Music2 } from "lucide-react";
 
 export interface MusicResultsSectionProps {
   activeTab: MusicSubTab;
+  radioProgress: SearchProgress;
   topSubTab: TopSubTab;
   favoritesCount: number;
   isLoadingFavorites: boolean;
@@ -35,6 +38,7 @@ const EMPTY_TEXT = "text-xs text-fg-2 mt-1 max-w-md mx-auto";
 
 export function MusicResultsSection({
   activeTab,
+  radioProgress,
   topSubTab,
   favoritesCount,
   isLoadingFavorites,
@@ -139,9 +143,13 @@ export function MusicResultsSection({
         {paginatedSongs.map((song) => (
           <SongCard key={song.id} song={song} onArtist={onSearchArtist ? artist => onSearchArtist(artist.name) : undefined} />
         ))}
+        {activeTab === "radio" && radioProgress.pending &&
+          Array.from({ length: 6 }, (_, i) => <SongCardSkeleton key={i} />)}
       </div>
 
-      {displayedSongs.length > itemsPerPage && (
+      {activeTab === "radio" ? (
+        <SearchFooter progress={radioProgress} paused={false} count={displayedSongs.length} radio />
+      ) : displayedSongs.length > itemsPerPage && (
         <Pagination
           currentPage={currentPage}
           totalPages={totalPages}

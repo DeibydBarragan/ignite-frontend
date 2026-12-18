@@ -1,5 +1,6 @@
 "use client";
 
+import { TrackSkeletonRows } from "../music-view/track-skeleton-rows";
 import { useRef, useState } from "react";
 import { Play, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -84,7 +85,7 @@ export function AlbumView({ release, onArtist, hidden }: Props) {
           <AlbumActions album={album} disabled={busy || (!hasTracks && !progress.hasMore)} />
         </div>
       </header>
-      {progress.initial && <p role="status" className="text-sm text-fg-2">Cargando pistas…</p>}
+      {progress.initial && <div role="status" aria-label="Cargando pistas"><TrackSkeletonRows /></div>}
       {!progress.pending && !progress.error && !results.length && !progress.hasMore &&
         <p className="text-sm text-fg-2">No hay pistas disponibles.</p>}
       <ol className="divide-y divide-line">
