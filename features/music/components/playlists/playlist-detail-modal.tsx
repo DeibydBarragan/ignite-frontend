@@ -109,8 +109,8 @@ export function PlaylistDetailModal({
               <button
                 type="button"
                 onClick={() => selected && onToggleFav(selected)}
-                disabled={offline || favGlobalBusy}
-                title={isFav ? "Quitar playlist de favoritos" : "Guardar todos los temas en favoritos"}
+                disabled={favGlobalBusy}
+                title={isFav ? "Quitar playlist de favoritos" : "Guardar playlist en favoritos"}
                 className={`flex h-8 flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap px-3 text-xs font-medium transition-colors disabled:opacity-50 sm:flex-none ${
                   isFav
                     ? "rounded-lg border border-accent/30 bg-accent-soft text-accent"

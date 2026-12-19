@@ -13,12 +13,10 @@ import type { Song } from "@/types/domain";
 import { useAuthCore } from "@/context/auth-context";
 import { usePlayerStore } from "@/features/music/stores/player-store";
 import { useQueueActions } from "@/hooks/use-queue-actions";
-import { usePlaylistFavorites } from "@/hooks/use-playlist-favorites";
-import { favoritePage, favoriteKeys, rankedFavorites, insertFavorite, deleteFavorite } from "@/lib/favorites-service";
-import { useLocalStorage } from "@/hooks/use-local-storage";
+import { useSaved } from "@/context/saved-library-context";
+import { favoritePage, favoriteKeys, rankedFavorites, insertFavorite, deleteFavorite, deleteFavoritesByKeys } from "@/lib/favorites-service";
 import { useLibraryPages, type LibraryPage } from "@/hooks/use-library-pages";
-import { orderSchema, readAll, PAGE_SIZE, type LibraryOrder } from "@/lib/library-pages";
-import { STORAGE_KEYS } from "@/lib/storage-keys";
+import { readAll, PAGE_SIZE, type LibraryOrder } from "@/lib/library-pages";
 import { useToast } from "@/components/ui/toast";
 import { logger } from "@/lib/logger";
 
@@ -31,14 +29,7 @@ export interface FavoritesContextValue {
   playingAll: boolean;
   isFavorite: (songIdOrUrl: string) => boolean;
   toggleFavorite: (song: Song) => Promise<void>;
-  importPlaylistToFavorites: (input: {
-    name: string;
-    url: string;
-  }) => Promise<{ added: number; skipped: number; total: number; error: string | null }>;
-  removePlaylistFromFavorites: (input: {
-    url: string;
-    tracks?: Song[];
-  }) => Promise<{ removed: number; error: string | null }>;
+  removeSongs: (songs: Song[]) => Promise<boolean>;
   playFavorites: () => Promise<void>;
 }
 
@@ -63,7 +54,8 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
   const { playSong, addToQueue } = useQueueActions();
   const uid = isLoggedIn ? user?.id ?? "" : "";
   const { toast } = useToast();
-  const [order, setOrder] = useLocalStorage<LibraryOrder>(STORAGE_KEYS.libraryOrder, "recent", orderSchema);
+  const { prefs: { order }, setPrefs } = useSaved();
+  const setOrder = useCallback((next: LibraryOrder) => setPrefs({ order: next }), [setPrefs]);
   const [revision, setRevision] = useState(0);
   const read = useMemo(() => createReader(uid, order), [uid, order]);
   const { items: favorites, page, reload } = useLibraryPages(uid && uid + order, read);
@@ -119,7 +111,20 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
     }
   }, [uid, favorites, isPlayerBusy, isBotOnline, playingAll, playSong, addToQueue, read, page.more, toast]);
 
-  const { importPlaylistToFavorites, removePlaylistFromFavorites } = usePlaylistFavorites(isFavorite, refresh);
+  const removeSongs = useCallback(async (songs: Song[]) => {
+    if (!uid || !songs.length) return false;
+    try {
+      for (let i = 0; i < songs.length; i += 25) {
+        await deleteFavoritesByKeys(uid, songs.slice(i, i + 25).map(s => s.url), []);
+      }
+      return true;
+    } catch {
+      toast("No se pudieron quitar todas las canciones. Revisa tus favoritos.", "error");
+      return false;
+    } finally {
+      refresh();
+    }
+  }, [uid, refresh, toast]);
 
   const value = useMemo<FavoritesContextValue>(
     () => ({
@@ -127,8 +132,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
       isLoadingFavorites,
       isFavorite,
       toggleFavorite,
-      importPlaylistToFavorites,
-      removePlaylistFromFavorites,
+      removeSongs,
       playFavorites,
     }),
     [
@@ -136,8 +140,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
       isLoadingFavorites,
       isFavorite,
       toggleFavorite,
-      importPlaylistToFavorites,
-      removePlaylistFromFavorites,
+      removeSongs,
       playFavorites,
     ]
   );

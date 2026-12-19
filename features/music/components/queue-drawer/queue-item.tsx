@@ -1,5 +1,7 @@
 "use client";
 
+import { useSongMenu } from "../song-menu";
+
 import { memo } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -53,8 +55,9 @@ export const SortableQueueItem = memo(function SortableQueueItem({
     transition,
   };
 
+  const { context, menu } = useSongMenu({ song, blocked: isItemBusy });
   return (
-    <div
+    <div onContextMenu={context}
       ref={setNodeRef}
       style={style}
       className={`group flex h-14 items-center justify-between gap-3 rounded-lg px-2.5 transition-colors ${
@@ -74,7 +77,7 @@ export const SortableQueueItem = memo(function SortableQueueItem({
         >
           <GripVertical size={14} strokeWidth={1.5} />
         </span>
-        <span className="w-6 shrink-0 text-center font-mono text-xs text-fg-3">
+        <span className="hidden sm:block w-6 shrink-0 text-center font-mono text-xs text-fg-3">
           #{index + 1}
         </span>
         <a
@@ -130,7 +133,8 @@ export const SortableQueueItem = memo(function SortableQueueItem({
       </div>
 
       <div className="flex shrink-0 items-center gap-1">
-        <span className="mr-1 font-mono text-xs tabular-nums text-fg-3">
+        {menu}
+        <span className="mr-1 hidden sm:block font-mono text-xs tabular-nums text-fg-3">
           {formatDuration(song.duration)}
         </span>
         <button

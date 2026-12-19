@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useCallback, useRef, type ReactNode } from "react";
+import { useEffect, useCallback, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { useMounted } from "@/hooks/use-mounted";
@@ -44,6 +44,7 @@ export function GlassModal({
   className = "",
   isDismissable = true,
 }: GlassModalProps) {
+  const titleId = useId();
   const mounted = useMounted();
   const modalRef = useRef<HTMLDivElement>(null);
   const previousActiveElementRef = useRef<HTMLElement | null>(null);
@@ -76,6 +77,8 @@ export function GlassModal({
     }, 50);
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      const dialogs = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
+      if (!dialogs[dialogs.length - 1]?.contains(modalRef.current)) return;
       if (e.key === "Escape" && isDismissable) {
         e.stopPropagation();
         handleClose();
@@ -134,7 +137,7 @@ export function GlassModal({
       className="fixed inset-0 z-(--z-modal)"
       role="dialog"
       aria-modal="true"
-      aria-labelledby={title ? "glass-modal-title" : undefined}
+      aria-labelledby={title ? titleId : undefined}
     >
       <div
         className="fixed inset-0 glass-backdrop"
@@ -171,7 +174,7 @@ export function GlassModal({
               )}
               <div className="min-w-0">
                 <h3
-                  id="glass-modal-title"
+                  id={titleId}
                   className="text-lg font-medium text-fg"
                 >
                   {title}

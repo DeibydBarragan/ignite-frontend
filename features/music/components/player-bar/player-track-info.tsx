@@ -1,5 +1,7 @@
 "use client";
 
+import { useSongMenu } from "../song-menu";
+
 import { usePlayerStore } from "@/features/music/stores/player-store";
 import type { Song } from "@/types/domain";
 import { getSongExternalUrl } from "@/lib/formatters";
@@ -36,8 +38,9 @@ export function PlayerTrackInfo({
   const fullTrackLabel = `${song.title} — ${song.artist}`;
   const externalUrl = getSongExternalUrl(song);
 
+  const { context, menu } = useSongMenu({ song, blocked: isPlayerBusy });
   return (
-    <div className="flex items-center gap-3 w-full md:w-[35%] lg:w-[38%] min-w-0 shrink-0">
+    <div onContextMenu={context} className="flex items-center gap-3 w-full md:w-[35%] lg:w-[38%] min-w-0 shrink-0">
       <a
         href={externalUrl}
         target="_blank"
@@ -130,6 +133,7 @@ export function PlayerTrackInfo({
         </div>
       </div>
 
+      {menu}
       <button
         onClick={() => onToggleFavorite(song)}
         title={isFav ? "Quitar de favoritos" : "Guardar en favoritos"}

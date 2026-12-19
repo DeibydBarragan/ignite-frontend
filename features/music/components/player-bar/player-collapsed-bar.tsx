@@ -1,5 +1,7 @@
 "use client";
 
+import { useSongMenu } from "../song-menu";
+
 import { usePlayerStore } from "@/features/music/stores/player-store";
 import { useQueueStore } from "@/features/music/stores/queue-store";
 import { usePlaybackControls } from "@/hooks/use-playback-controls";
@@ -17,12 +19,13 @@ export function PlayerCollapsedBar() {
   const setIsPlayerCollapsed = usePlayerStore((s) => s.setIsPlayerCollapsed);
   const { togglePlayPause, skipNext, skipPrevious } = usePlaybackControls();
 
+  const { context, menu } = useSongMenu(currentSong ? { song: currentSong, blocked: isPlayerBusy } : null);
   if (!currentSong) return null;
-
   return (
-    <div className="fixed bottom-4 right-4 sm:bottom-5 sm:right-6 z-(--z-bar) flex items-center gap-2 group select-none">
+    <div onContextMenu={context} className="fixed bottom-4 right-4 sm:bottom-5 sm:right-6 z-(--z-bar) flex items-center gap-2 group select-none">
       {/* Mini dock de controles: aparece al pasar el cursor por encima (hover). Sin glass-panel: su radio de 1rem anularía rounded-full. */}
-      <div className="flex items-center gap-1.5 p-1.5 rounded-full player-glass-dock opacity-0 pointer-events-none translate-x-3 group-hover:opacity-100 group-hover:pointer-events-auto group-hover:translate-x-0 transition-[opacity,transform] duration-200 ease-out">
+      <div className="flex items-center gap-1.5 p-1.5 rounded-full player-glass-dock opacity-0 pointer-events-none translate-x-3 group-hover:opacity-100 group-hover:pointer-events-auto group-hover:translate-x-0 group-focus-within:opacity-100 group-focus-within:pointer-events-auto transition-[opacity,transform] duration-200 ease-out">
+        {menu}
         {/* Canción anterior */}
         <button
           type="button"

@@ -68,6 +68,13 @@ test.describe("Fase 2 — 04 Reproductor Dinámico y Cola", () => {
     // El drawer debe mostrarse
     await expect(authedPage.getByText(/Cola de Reproducción/i)).toBeVisible();
 
+    const queue = authedPage.getByRole("dialog", { name: /Cola de reproducción/i });
+    await queue.getByRole("button", { name: /Más opciones de/ }).last().click();
+    await expect(authedPage.getByRole("button", { name: "Copiar enlace" })).toBeVisible();
+    await authedPage.keyboard.press("Escape");
+    await expect(authedPage.getByRole("dialog")).toHaveCount(1);
+    await expect(queue).toBeVisible();
+
     // Cerrar drawer
     const closeBtn = authedPage.getByRole("button", { name: /Cerrar cola/i });
     if (await closeBtn.isVisible()) {

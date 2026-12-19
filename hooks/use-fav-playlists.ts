@@ -1,62 +1,36 @@
 "use client";
 
-import { useCallback, useState } from "react";
-import { useAuth } from "@/context/auth-context";
+import { useEffect, useRef } from "react";
+import { useSaved } from "@/context/saved-library-context";
+import { favPlaylistsKey } from "@/lib/storage-keys";
+import { playlistBookmark } from "@/lib/saved-library";
 import type { UserPlaylist } from "@/types/domain";
-import { STORAGE_KEYS } from "@/lib/storage-keys";
-import { logger } from "@/lib/logger";
 
-export interface FavPlaylistsValue {
-  favPlaylistIds: Set<string>;
-  saveFavPlaylistIds: (newSet: Set<string>) => void;
-  isPlaylistFav: (playlist: UserPlaylist) => boolean;
-}
-
-export function useFavPlaylists(
-  isFavorite: (idOrUrl: string) => boolean
-): FavPlaylistsValue {
-  const { user } = useAuth();
-  const userId = user?.id || "guest";
-
-  // Set de IDs de playlists que el usuario tiene guardadas en favoritos
-  const [favPlaylistIds, setFavPlaylistIds] = useState<Set<string>>(() => {
-    if (typeof window === "undefined") return new Set();
+// Solo migramos estrellas explícitas, nunca las inferimos de las canciones.
+export function useLegacyPlaylists(uid: string, playlists: UserPlaylist[]) {
+  const { loading, error, saved, write } = useSaved();
+  const attempted = useRef(new Set<string>());
+  useEffect(() => {
+    if (!uid || loading || error || !playlists.length) return;
+    const key = favPlaylistsKey(uid);
+    let ids: string[];
     try {
-      const stored = localStorage.getItem(STORAGE_KEYS.favPlaylistsPrefix + userId);
-      if (!stored) return new Set<string>();
-      const parsed: unknown = JSON.parse(stored);
-      return Array.isArray(parsed) ? new Set(parsed as string[]) : new Set<string>();
-    } catch {
-      return new Set<string>();
+      const raw: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
+      if (!Array.isArray(raw)) return;
+      ids = raw.filter((id): id is string => typeof id === "string");
+    } catch { return; }
+    for (const pl of playlists) {
+      if (!ids.includes(pl.id) || attempted.current.has(pl.id)) continue;
+      attempted.current.add(pl.id);
+      const item = playlistBookmark(pl);
+      const migrate = async () => {
+        if (!saved(item) && !(await write(item))) return;
+        try {
+          const current: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
+          if (Array.isArray(current)) localStorage.setItem(key, JSON.stringify(current.filter(id => id !== pl.id)));
+        } catch { /* El marcador remoto ya existe. */ }
+      };
+      void migrate();
     }
-  });
-
-  const saveFavPlaylistIds = useCallback(
-    (newSet: Set<string>) => {
-      setFavPlaylistIds(newSet);
-      try {
-        localStorage.setItem(
-          STORAGE_KEYS.favPlaylistsPrefix + userId,
-          JSON.stringify(Array.from(newSet))
-        );
-      } catch (e) {
-        logger.warn("Error saving favorite playlists to localStorage", e);
-      }
-    },
-    [userId]
-  );
-
-  // Helper para saber si una playlist está en favoritos
-  const isPlaylistFav = useCallback(
-    (pl: UserPlaylist) => {
-      if (favPlaylistIds.has(pl.id)) return true;
-      if (pl.tracks && pl.tracks.length > 0) {
-        return pl.tracks.every((t) => isFavorite(t.id) || isFavorite(t.url));
-      }
-      return false;
-    },
-    [favPlaylistIds, isFavorite]
-  );
-
-  return { favPlaylistIds, saveFavPlaylistIds, isPlaylistFav };
+  }, [uid, playlists, loading, error, saved, write]);
 }

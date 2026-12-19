@@ -12,7 +12,7 @@ type Entry = { view: CatalogView; scroll: number; origin: HTMLElement | null };
 export type Navigate = (view: CatalogView) => void;
 
 interface Props {
-  children: (hidden: boolean, onArtist: ArtistAction) => ReactNode;
+  children: (hidden: boolean, onArtist: ArtistAction, open: Navigate) => ReactNode;
   playlists: ReturnType<typeof usePlaylists>;
   onSearchArtist: (name: string) => void;
 }
@@ -59,7 +59,7 @@ export function CatalogNavigation({ children, playlists, onSearchArtist }: Props
       {active && (
         <Button onClick={back} className="mb-3"><ArrowLeft size={16} /> Volver</Button>
       )}
-      <div hidden={!!active} className="space-y-4">{children(!!active, onArtist)}</div>
+      <div hidden={!!active} className="space-y-4">{children(!!active, onArtist, open)}</div>
       {stack.map(({ view }, index) => {
         const hidden = index !== stack.length - 1;
         return (

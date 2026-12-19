@@ -30,7 +30,7 @@ function getServerThemeSnapshot(): Theme {
   return "dark";
 }
 
-function applyTheme(next: Theme) {
+export function applyTheme(next: Theme, notify = true) {
   document.documentElement.classList.toggle("dark", next === "dark");
   try {
     localStorage.setItem(STORAGE_KEYS.theme, next);
@@ -38,6 +38,7 @@ function applyTheme(next: Theme) {
     // storage bloqueado
   }
   emitTheme();
+  if (notify) window.dispatchEvent(new CustomEvent("ignite-theme", { detail: next }));
 }
 
 /** Botón de ícono que alterna el tema. Se usa donde no hay menú, como en la pantalla de acceso. */

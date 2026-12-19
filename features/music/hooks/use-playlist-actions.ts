@@ -2,19 +2,19 @@
 
 import { useState } from "react";
 import { usePlayerStore } from "@/features/music/stores/player-store";
-import { useFavorites } from "@/context/favorites-context";
+import { useSaved } from "@/context/saved-library-context";
 import { useUrlImport } from "@/hooks/use-url-import";
-import { useFavPlaylists } from "@/hooks/use-fav-playlists";
+import { playlistBookmark } from "@/lib/saved-library";
 import { useToast } from "@/components/ui/toast";
 import type { UserPlaylist } from "@/types/domain";
 
 export function usePlaylistActions(onDeletePlaylist?: (id: string, name?: string) => Promise<void>) {
   const isPlayerBusy = usePlayerStore((s) => s.isPlayerBusy);
-  const { importPlaylistToFavorites, removePlaylistFromFavorites, isFavorite } = useFavorites();
+  const { saved, toggle } = useSaved();
   const importUrlSong = useUrlImport();
   const { toast } = useToast();
 
-  const { favPlaylistIds, saveFavPlaylistIds, isPlaylistFav } = useFavPlaylists(isFavorite);
+  const isPlaylistFav = (pl: UserPlaylist) => saved(playlistBookmark(pl));
 
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [queueingId, setQueueingId] = useState<string | null>(null);
@@ -56,56 +56,17 @@ export function usePlaylistActions(onDeletePlaylist?: (id: string, name?: string
     }
   };
 
-  const handleImportFavorites = async (pl: UserPlaylist) => {
-    if (importingFavId) return;
-    setImportingFavId(pl.id);
-    try {
-      const res = await importPlaylistToFavorites({ name: pl.name, url: pl.url });
-      if (res.error) {
-        toast(res.error, "error");
-      } else {
-        const next = new Set(favPlaylistIds);
-        next.add(pl.id);
-        saveFavPlaylistIds(next);
-        toast(
-          res.added === 0
-            ? `Playlist "${pl.name}" marcada en favoritos.`
-            : `${res.added} tema(s) guardados en favoritos.`,
-          "success"
-        );
-      }
-    } finally {
-      setImportingFavId(null);
-    }
-  };
-
-  const handleRemoveFavorites = async (pl: UserPlaylist) => {
-    if (importingFavId) return;
-    setImportingFavId(pl.id);
-    try {
-      const res = await removePlaylistFromFavorites({ url: pl.url, tracks: pl.tracks });
-      if (res.error) {
-        toast(res.error, "error");
-      } else {
-        const next = new Set(favPlaylistIds);
-        next.delete(pl.id);
-        saveFavPlaylistIds(next);
-        toast(`Playlist "${pl.name}" quitada de favoritos.`, "success");
-      }
-    } finally {
-      setImportingFavId(null);
-    }
-  };
-
   const handleFavConfirm = async () => {
     const target = favConfirmPlaylist;
-    if (!target) return;
-    const removing = isPlaylistFav(target);
+    if (!target || importingFavId) return;
     setFavConfirmPlaylist(null);
-    if (removing) {
-      await handleRemoveFavorites(target);
-    } else {
-      await handleImportFavorites(target);
+    setImportingFavId(target.id);
+    try {
+      if (await toggle(playlistBookmark(target))) {
+        toast(isPlaylistFav(target) ? "Playlist quitada de favoritos." : "Playlist guardada en favoritos.", "success");
+      }
+    } finally {
+      setImportingFavId(null);
     }
   };
 
@@ -132,8 +93,6 @@ export function usePlaylistActions(onDeletePlaylist?: (id: string, name?: string
     handlePlayPlaylist,
     handlePlayNextPlaylist,
     handleQueuePlaylist,
-    handleImportFavorites,
-    handleRemoveFavorites,
     handleFavConfirm,
     handleDeleteConfirm,
   };

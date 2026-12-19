@@ -14,6 +14,7 @@ import { syncPlayerState } from "@/hooks/use-player-sync";
 import { getPlaybackQuery } from "@/lib/formatters";
 
 export interface QueueActionsValue {
+  queueMany: (songs: Song[]) => Promise<number>;
   playSong: (song: Song) => Promise<void>;
   addToQueue: (song: Song) => Promise<void>;
   playNext: (song: Song) => Promise<void>;
@@ -179,5 +180,22 @@ export function useQueueActions(): QueueActionsValue {
     [auth.isLoggedIn, checkVoiceRequirement, enqueueTask]
   );
 
-  return { playSong, addToQueue, playNext };
+  const queueMany = useCallback(async (songs: Song[]) => {
+    if (!auth.isLoggedIn || !(await checkVoiceRequirement()).canPlay) return 0;
+    let queued = 0;
+    for (const song of songs) {
+      const store = useQueueStore.getState();
+      if (store.pendingSongActions[song.id]) break;
+      store.setPendingSongAction(song.id, "queue");
+      try {
+        await new Promise<void>((resolve, reject) => enqueueTask({ song, mode: "queue", resolve, reject }));
+        queued++;
+      } catch {
+        break;
+      }
+    }
+    return queued;
+  }, [auth.isLoggedIn, checkVoiceRequirement, enqueueTask]);
+
+  return { playSong, addToQueue, playNext, queueMany };
 }

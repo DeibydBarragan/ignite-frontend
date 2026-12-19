@@ -49,7 +49,7 @@ export function PlaylistCard({
   const offline = !useGuildStore(s => s.isBotOnline);
   const isPlayDisabled = offline || isAnyPlayBusy || isPlayerBusy || isThisCardBusy;
   const isQueueDisabled = offline || isAnyPlayBusy || isQueueingThis || isPlayingThis;
-  const isFavDisabled = offline || isAnyPlayBusy || isThisCardBusy || favGlobalBusy;
+  const isFavDisabled = isImportingThisFav || favGlobalBusy;
   const isDeleteDisabled = isAnyPlayBusy || isThisCardBusy;
 
   const neverSynced = pl.tracks.length === 0;
@@ -213,8 +213,8 @@ export function PlaylistCard({
           type="button"
           onClick={onToggleFav}
           disabled={isFavDisabled}
-          title={isFav ? "Quitar playlist de favoritos" : "Guardar todos los temas en favoritos"}
-          aria-label={isFav ? `Quitar temas de ${pl.name} de favoritos` : `Guardar temas de ${pl.name} en favoritos`}
+          title={isFav ? "Quitar playlist de favoritos" : "Guardar playlist en favoritos"}
+          aria-label={isFav ? `Quitar playlist ${pl.name} de favoritos` : `Guardar playlist ${pl.name} en favoritos`}
           className={`flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
             isFav
               ? "rounded-lg border border-accent/30 bg-accent-soft text-accent"

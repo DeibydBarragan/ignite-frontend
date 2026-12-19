@@ -1,5 +1,7 @@
 "use client";
 
+import { BookmarkButton } from "../bookmark-button";
+
 import { TrackSkeletonRows } from "../music-view/track-skeleton-rows";
 import { useRef, useState } from "react";
 import { Play, Plus } from "lucide-react";
@@ -82,7 +84,10 @@ export function AlbumView({ release, onArtist, hidden }: Props) {
           </p>
           <h2 className="text-3xl font-bold tracking-tight text-fg [overflow-wrap:anywhere] sm:text-5xl">{album.title}</h2>
           <p className="text-sm font-medium text-fg-2"><ArtistCredits artists={album.artists} onArtist={onArtist} /></p>
-          <AlbumActions album={album} disabled={busy || (!hasTracks && !progress.hasMore)} />
+          <div className="flex flex-wrap items-center gap-2">
+            <AlbumActions album={album} disabled={busy || (!hasTracks && !progress.hasMore)} />
+            <BookmarkButton item={{ kind: "album", value: album }} />
+          </div>
         </div>
       </header>
       {progress.initial && <div role="status" aria-label="Cargando pistas"><TrackSkeletonRows /></div>}
@@ -96,7 +101,7 @@ export function AlbumView({ release, onArtist, hidden }: Props) {
             )}
             {song ? (
               <PlaylistTrackRow
-                track={song} index={position - 1} onArtist={onArtist}
+                track={song} album={album} index={position - 1} onArtist={onArtist}
                 isFavorite={isFavorite(song.id) || isFavorite(song.url)}
                 isCurrent={currentId === song.id} isPlaying={playing}
                 isAnyPlayBusy={busy} pendingAction={actions[song.id] ?? null}

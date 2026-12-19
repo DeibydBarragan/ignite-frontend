@@ -127,23 +127,6 @@ export async function insertFavorite(uid: string, song: Song): Promise<void> {
   throw error;
 }
 
-export async function insertFavoriteRows(uid: string, songs: Song[]): Promise<void> {
-  const tryWithLyric = hasIsLyricColumn === true;
-  const { error } = await supabase
-    .from("user_favorites")
-    .insert(songs.map((s) => toRow(uid, s, tryWithLyric)));
-  if (!error) return;
-  if (error.code === "42703") {
-    hasIsLyricColumn = false;
-    const { error: retryError } = await supabase
-      .from("user_favorites")
-      .insert(songs.map((s) => toRow(uid, s, false)));
-    if (retryError) throw retryError;
-    return;
-  }
-  throw error;
-}
-
 export async function deleteFavorite(uid: string, song: Song): Promise<void> {
   const { error } = await supabase
     .from("user_favorites")

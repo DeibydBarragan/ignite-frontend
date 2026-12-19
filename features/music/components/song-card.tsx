@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect, useRef, memo } from "react";
+import { memo } from "react";
 import type { Song } from "@/types/domain";
 import { usePlayerStore } from "@/features/music/stores/player-store";
 import { useQueueStore } from "@/features/music/stores/queue-store";
@@ -10,7 +10,9 @@ import { formatDuration } from "@/lib/formatters";
 import { CoverImage } from "@/components/ui/cover-image";
 import { LiveEqualizer } from "@/components/ui/live-equalizer";
 import { logger } from "@/lib/logger";
-import { SongCoverOverlays, type FeedbackStatus } from "./song-cover-overlays";
+import { SongCoverOverlays } from "./song-cover-overlays";
+import { useSongMenu } from "./song-menu";
+import { useProgressiveFeedback } from "./use-progressive-feedback";
 import { SongCardActions } from "./song-card-actions";
 import { ArtistCredits } from "./artists/artist-credits";
 import type { ArtistAction, CreditedSong } from "../lib/artist-catalog";
@@ -22,34 +24,6 @@ const SOURCE_COLORS: Record<Song["source"], { label: string; bg: string; text: s
   youtube: { label: "YouTube", bg: "bg-raised", text: "text-fg-2 border-line" },
   spotify: { label: "Spotify", bg: "bg-raised", text: "text-fg-2 border-line" },
 };
-
-function useProgressiveFeedback(visibleMs = 1500, fadeMs = 700) {
-  const [status, setStatus] = useState<FeedbackStatus>("idle");
-  const timersRef = useRef<{ t1?: NodeJS.Timeout; t2?: NodeJS.Timeout }>({});
-
-  const trigger = useCallback(() => {
-    if (timersRef.current.t1) clearTimeout(timersRef.current.t1);
-    if (timersRef.current.t2) clearTimeout(timersRef.current.t2);
-
-    setStatus("visible");
-    timersRef.current.t1 = setTimeout(() => {
-      setStatus("fading");
-      timersRef.current.t2 = setTimeout(() => {
-        setStatus("idle");
-      }, fadeMs);
-    }, visibleMs);
-  }, [visibleMs, fadeMs]);
-
-  useEffect(() => {
-    const timers = timersRef.current;
-    return () => {
-      if (timers.t1) clearTimeout(timers.t1);
-      if (timers.t2) clearTimeout(timers.t2);
-    };
-  }, []);
-
-  return [status, trigger] as const;
-}
 
 export const SongCard = memo(function SongCard({ song, onArtist, row, compact }: { row?: number; compact?: boolean; song: CreditedSong; onArtist?: ArtistAction }) {
   const isCurrent = usePlayerStore((s) => s.currentSong?.id === song.id);
@@ -68,6 +42,7 @@ export const SongCard = memo(function SongCard({ song, onArtist, row, compact }:
   const online = useGuildStore(s => s.isBotOnline);
   const isActionDisabled = !online || !!songPendingAction;
 
+  const { context, menu } = useSongMenu({ song, onArtist, blocked: isActionDisabled });
   const handlePlayNext = async () => {
     if (isActionDisabled) return;
     try {
@@ -104,7 +79,7 @@ export const SongCard = memo(function SongCard({ song, onArtist, row, compact }:
         />
   );
   if (row) return (
-    <article aria-label={`${song.title} por ${song.artist}`} className={`group flex items-center gap-2 px-2 sm:gap-4 sm:px-4 hover:bg-raised focus-within:bg-raised ${compact ? "py-1" : "py-2.5"}`}>
+    <article onContextMenu={context} aria-label={`${song.title} por ${song.artist}`} className={`group flex items-center gap-2 px-2 sm:gap-4 sm:px-4 hover:bg-raised focus-within:bg-raised ${compact ? "py-1" : "py-2.5"}`}>
       <span className="hidden w-7 shrink-0 text-center font-mono text-xs tabular-nums text-fg-3 sm:block">
         {isPlaying ? <LiveEqualizer size="xs" variant="spotify" /> : row}
       </span>
@@ -119,7 +94,7 @@ export const SongCard = memo(function SongCard({ song, onArtist, row, compact }:
       <button type="button" title={isFav ? "Quitar de favoritos" : "Guardar en favoritos"} onClick={() => toggleFavorite(song)} className="p-1 text-accent">
         <Star size={16} className={isFav ? "fill-current" : ""} />
       </button>
-      {actions}
+      {actions}{menu}
     </article>
   );
 
@@ -130,7 +105,7 @@ export const SongCard = memo(function SongCard({ song, onArtist, row, compact }:
   };
 
   return (
-    <article
+    <article onContextMenu={context}
       aria-label={`${song.title} por ${song.artist}`}
       className={`group relative glass-card p-2.5 flex flex-col justify-between ${
         isCurrent ? "outline-2 -outline-offset-2 outline-accent" : ""
@@ -221,6 +196,7 @@ export const SongCard = memo(function SongCard({ song, onArtist, row, compact }:
           >
             {song.title}
           </h3>
+          <span className="ml-auto">{menu}</span>
         </div>
         <p className="text-xs text-fg-2 truncate mt-0.5" title={song.artist}>
           {onArtist ? <ArtistCredits artists={song.artists} fallback={song.artist} onArtist={onArtist} /> : song.artist}

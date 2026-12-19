@@ -38,7 +38,7 @@ export function PlaylistFavModal({
         playlist
           ? isFav
             ? `¿Deseas quitar «${playlist.name}» de tus favoritos?`
-            : `¿Deseas guardar los temas de «${playlist.name}»?`
+            : `¿Deseas guardar la playlist «${playlist.name}»?`
           : undefined
       }
       footer={
@@ -96,16 +96,14 @@ export function PlaylistFavModal({
                 <span>
                   {playlist.tracks.length > 0
                     ? `${playlist.tracks.length} temas`
-                    : "Todos los temas de la playlist"}
+                    : "Playlist completa"}
                 </span>
               </div>
             </div>
           </div>
 
           <p className="text-xs leading-relaxed text-fg-2">
-            {isFav
-              ? "Se eliminarán las canciones de esta playlist de tu lista personal de favoritos de Discord."
-              : "Esta acción añadirá las canciones de esta playlist a tu lista de favoritos de Discord para que puedas escucharlas en cualquier momento sin tener que buscar la playlist completa."}
+            Tus canciones favoritas se mantienen sin cambios.
           </p>
         </div>
       )}

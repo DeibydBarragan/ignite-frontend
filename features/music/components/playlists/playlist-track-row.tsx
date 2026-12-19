@@ -1,9 +1,10 @@
 "use client";
 
+import { useSongMenu } from "../song-menu";
 import { memo, useState } from "react";
 import type { Song } from "@/types/domain";
 import { ArtistCredits } from "../artists/artist-credits";
-import type { CreditedSong, ArtistAction } from "../../lib/artist-catalog";
+import type { CreditedSong, ArtistAction, Release } from "../../lib/artist-catalog";
 import { formatDuration, getSongExternalUrl } from "@/lib/formatters";
 import { CoverImage } from "@/components/ui/cover-image";
 import { LiveEqualizer } from "@/components/ui/live-equalizer";
@@ -11,6 +12,7 @@ import { Star, Play, ListPlus, Plus, Loader2, ExternalLink } from "lucide-react"
 
 export interface PlaylistTrackRowProps {
   track: CreditedSong;
+  album?: Release;
   onArtist?: ArtistAction;
   index: number;
   isFavorite: boolean;
@@ -25,7 +27,7 @@ export interface PlaylistTrackRowProps {
 }
 
 export const PlaylistTrackRow = memo(function PlaylistTrackRow({
-  track,
+  track, album,
   onArtist,
   index,
   isFavorite: isFav,
@@ -50,6 +52,7 @@ export const PlaylistTrackRow = memo(function PlaylistTrackRow({
   // Si se presiona Añadir a la cola o Siguiente, solo se bloquea la actual.
   const isBlocked = isAnyPlayBusy || isThisTrackBusy;
 
+  const { context, menu } = useSongMenu({ song: track, onArtist, album, blocked: isBlocked });
   const handlePlay = async () => {
     if (isBlocked) return;
     setLocalAction("play");
@@ -84,7 +87,7 @@ export const PlaylistTrackRow = memo(function PlaylistTrackRow({
   const externalUrl = getSongExternalUrl(track);
 
   return (
-    <div
+    <div onContextMenu={context}
       className={`flex h-14 items-center justify-between gap-3 rounded-lg px-2.5 transition-colors ${
         isCurrent ? "bg-raised" : "hover:bg-raised"
       }`}
@@ -135,6 +138,7 @@ export const PlaylistTrackRow = memo(function PlaylistTrackRow({
 
       {/* Orden de botones como en las tarjetas: Añadir a la cola (principal), Siguiente, Play, Favoritos */}
       <div className="flex shrink-0 items-center gap-1">
+        {menu}
         {/* 1. Añadir a la cola (principal) */}
         <button
           type="button"

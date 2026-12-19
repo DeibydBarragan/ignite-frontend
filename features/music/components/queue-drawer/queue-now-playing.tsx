@@ -1,5 +1,7 @@
 "use client";
 
+import { useSongMenu } from "../song-menu";
+
 import type { Song } from "@/types/domain";
 import { usePlayerStore } from "@/features/music/stores/player-store";
 import { formatDuration, getSongExternalUrl } from "@/lib/formatters";
@@ -27,8 +29,9 @@ export function QueueNowPlaying({
   const fullTrackLabel = `${song.title} — ${song.artist}`;
   const externalUrl = getSongExternalUrl(song);
 
+  const { context, menu } = useSongMenu({ song, blocked: false });
   return (
-    <div className="rounded-xl border border-line bg-raised p-3">
+    <div onContextMenu={context} className="rounded-xl border border-line bg-raised p-3">
       <div className="mb-2 flex items-center justify-between text-xs font-medium text-fg-2">
         <span className="flex items-center gap-2">
           <span className="led" data-state={isPlaying ? undefined : "idle"} aria-hidden="true" />
@@ -90,6 +93,7 @@ export function QueueNowPlaying({
             )}
           </div>
         </div>
+        {menu}
         <button
           type="button"
           onClick={() => onToggleFavorite(song)}

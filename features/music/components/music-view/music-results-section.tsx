@@ -6,19 +6,17 @@ import type { usePlaylists } from "@/hooks/use-playlists";
 import type { SearchProgress } from "../../hooks/use-paged-search";
 import { SearchFooter } from "./search-footer";
 import { SongCard, SongCardSkeleton } from "../song-card";
-import { FavoritesLibrary } from "./favorites-library";
+import { Library } from "./library";
 import { PlaylistsView } from "../playlists/playlists-view";
 import { Pagination } from "./pagination";
 import { SongGridSkeleton } from "@/components/ui/view-skeletons";
 import { SONG_GRID } from "@/components/ui/grids";
-import { Star, Radio, Trophy, Music2 } from "lucide-react";
+import { Radio, Trophy, Music2 } from "lucide-react";
 
 export interface MusicResultsSectionProps {
   activeTab: MusicSubTab;
   radioProgress: SearchProgress;
   topSubTab: TopSubTab;
-  favoritesCount: number;
-  isLoadingFavorites: boolean;
   isLoadingRecs: boolean;
   songsCount: number;
   displayedSongs: Song[];
@@ -41,8 +39,6 @@ export function MusicResultsSection({
   activeTab,
   radioProgress,
   topSubTab,
-  favoritesCount,
-  isLoadingFavorites,
   isLoadingRecs,
   songsCount,
   displayedSongs,
@@ -61,27 +57,7 @@ export function MusicResultsSection({
   }
 
   if (activeTab === "favorites") {
-    if (isLoadingFavorites || favoritesCount > 0) return <FavoritesLibrary onArtist={onSearchArtist} />;
-
-    if (favoritesCount === 0) {
-      return (
-        <div className={EMPTY_PANEL}>
-          <Star size={16} strokeWidth={1.5} className="mx-auto text-fg-3 mb-3" />
-          <h4 className={EMPTY_TITLE}>Aún no tienes canciones favoritas</h4>
-          <p className={EMPTY_TEXT}>
-            Presiona el botón <span className="font-medium text-fg">Favorito</span> en Discord mientras escuchas música, o guarda canciones desde la radio o el top.
-          </p>
-          <button
-            type="button"
-            onClick={onExploreSuggestions}
-            className="mt-4 px-3.5 py-1.5 rounded-lg bg-accent hover:bg-accent-hover text-accent-ink text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-          >
-            <Radio size={14} strokeWidth={1.5} />
-            <span>Sintonizar radio en vivo</span>
-          </button>
-        </div>
-      );
-    }
+    return <Library playlists={playlistsState} onSearchArtist={onSearchArtist} onExplore={onExploreSuggestions} />;
   }
 
   if (activeTab === "radio") {

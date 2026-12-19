@@ -6,6 +6,7 @@ export const STORAGE_KEYS = {
   soundRecentPlayed: "ignite_v2_sound_recent_played",
   playerCollapsed: "ignite_v2_player_collapsed",
   activeTab: "ignite_v2_active_tab",
+  savedLibrary: "ignite_v2_saved_library_",
   libraryView: "ignite_v2_library_view",
   libraryCompact: "ignite_v2_library_compact",
   libraryOrder: "ignite_v2_library_order",

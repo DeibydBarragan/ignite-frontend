@@ -40,7 +40,7 @@ export function MusicView() {
   const isPlayerBusy = usePlayerStore((s) => s.isPlayerBusy);
   const pendingAction = usePlayerStore((s) => s.pendingAction);
   const currentSong = usePlayerStore((s) => s.currentSong);
-  const { favorites, page, isLoadingFavorites } = useFavorites();
+  const { favorites, page } = useFavorites();
   const { playSong, addToQueue } = useQueueActions();
   const importUrlSong = useUrlImport();
   const { toast } = useToast();
@@ -225,8 +225,6 @@ export function MusicView() {
         <MusicResultsSection
           activeTab={activeTab}
           topSubTab={topSubTab}
-          favoritesCount={page.total}
-          isLoadingFavorites={isLoadingFavorites || page.error}
           isLoadingRecs={isLoadingRecs}
           songsCount={recSongs.length}
           displayedSongs={displayedSongs}

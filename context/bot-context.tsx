@@ -5,6 +5,7 @@ import { AuthProvider } from "@/context/auth-context";
 import { LiveEventsProvider } from "@/context/live-events-context";
 import { SoundboardProvider } from "@/context/soundboard-context";
 import { TTSProvider } from "@/context/tts-context";
+import { SavedLibraryProvider } from "@/context/saved-library-context";
 import { FavoritesProvider } from "@/context/favorites-context";
 import { usePlayerSync } from "@/hooks/use-player-sync";
 
@@ -19,10 +20,12 @@ export function BotProvider({ children }: { children: ReactNode }) {
       <LiveEventsProvider>
         <SoundboardProvider>
           <TTSProvider>
-            <FavoritesProvider>
-              <PlayerSyncManager />
-              {children}
-            </FavoritesProvider>
+            <SavedLibraryProvider>
+              <FavoritesProvider>
+                <PlayerSyncManager />
+                {children}
+              </FavoritesProvider>
+            </SavedLibraryProvider>
           </TTSProvider>
         </SoundboardProvider>
       </LiveEventsProvider>

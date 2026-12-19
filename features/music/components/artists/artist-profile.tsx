@@ -1,5 +1,7 @@
 "use client";
 
+import { BookmarkButton } from "../bookmark-button";
+
 import { useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { CoverImage } from "@/components/ui/cover-image";
@@ -40,6 +42,7 @@ function Hero({ artist, description }: { artist: Artist; description?: string })
         <div className="min-w-0 text-white">
           <h2 className="text-4xl font-bold tracking-tight [overflow-wrap:anywhere] sm:text-6xl">{artist.name}</h2>
           {artist.subtitle && <p className="mt-2 text-sm font-medium text-white/90">{artist.subtitle}</p>}
+          <BookmarkButton item={{ kind: "artist", value: artist }} />
         </div>
       </div>
       {description && (

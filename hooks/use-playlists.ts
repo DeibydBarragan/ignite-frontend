@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
+import { useLegacyPlaylists } from "./use-fav-playlists";
 import { useLibraryPages } from "./use-library-pages";
 import { useAuth } from "@/context/auth-context";
 import { igniteApi } from "@/lib/ignite-api";
@@ -24,6 +25,7 @@ export function usePlaylists() {
   const read = useCallback((offset: number, signal: AbortSignal) =>
     fetchUserPlaylists(uid, offset, signal), [uid]);
   const { items: playlists, update: setPlaylists, page } = useLibraryPages(uid, read);
+  useLegacyPlaylists(uid, playlists);
   const isLoading = page.pending && !playlists.length;
   const [importUrl, setImportUrl] = useState("");
   const [importName, setImportName] = useState("");
@@ -108,6 +110,7 @@ export function usePlaylists() {
   // Abrir detalle = sincronizar con el estado ACTUAL de la plataforma
   const openPlaylist = async (pl: UserPlaylist) => {
     setSelected(pl);
+    if (pl.url.startsWith("ignite:")) return;
     if (!isBotOnline || !selectedGuildId) {
       setLive({ playlistId: pl.id, status: "error", tracks: [], truncated: false });
       return;

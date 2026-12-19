@@ -177,7 +177,7 @@ export const artistSchema = z.object({
   subtitle: z.string().optional(),
 });
 const discoverySongSchema = songSchema.extend({ artists: z.array(artistSchema).optional() });
-const releaseSchema = z.object({
+export const releaseSchema = z.object({
   albumId: albumIdSchema,
   title: z.string().min(1),
   artists: z.array(artistSchema),
