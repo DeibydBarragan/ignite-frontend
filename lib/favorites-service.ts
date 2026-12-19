@@ -22,8 +22,8 @@ function rowToSong(item: FavoriteRow): Song {
     title: item.title,
     artist: item.artist,
     albumArt: item.album_art || FALLBACK_ALBUM_ART,
-    duration: item.duration || 180,
-    source: (item.source as Song["source"]) || "youtube",
+    duration: item.duration ?? 0,
+    source: item.source === "spotify" ? "spotify" : "youtube",
     url: item.url,
     category: "hits",
     isLyric: item.is_lyric ?? false,
@@ -85,15 +85,20 @@ export async function rankedFavorites(uid: string, order: LibraryOrder, signal: 
 }
 
 export async function savedHistoryPage(uid: string, guildId: string, offset: number, signal: AbortSignal) {
-  let query = supabase.from("song_plays")
-    .select("song_id,title,artist,album_art,url,duration,source,played_at", { count: "exact" })
-    .eq("user_id", uid);
-  if (guildId) query = query.eq("guild_id", guildId);
-  const { data, error, count } = await query.order("played_at", { ascending: false })
-    .order("song_id").order("url").range(offset, offset + PAGE_SIZE - 1).abortSignal(signal);
+  const fields = "id,song_id,title,artist,album_art,url,duration,source,played_at";
+  const read = (cols: string) => {
+    let query = supabase.from("song_plays").select(cols, { count: "exact" }).eq("user_id", uid);
+    if (guildId) query = query.eq("guild_id", guildId);
+    return query.order("played_at", { ascending: false }).order("id", { ascending: false })
+      .range(offset, offset + PAGE_SIZE - 1).abortSignal(signal);
+  };
+  let result = await read(fields + ",artist_key");
+  if (["42703", "PGRST204"].includes(result.error?.code ?? "")) result = await read(fields);
+  const { data, error, count } = result;
   if (error) throw error;
-  const rows = (data as (FavoriteRow & { played_at: string })[]).map((item, i) =>
-    ({ id: item.played_at + ":" + (offset + i), song: rowToSong(item) }));
+  type HistoryRow = FavoriteRow & { id?: string; played_at: string; artist_key?: string };
+  const rows = (data as unknown as HistoryRow[]).map((item, i) =>
+    ({ id: item.id ?? item.played_at + ":" + (offset + i), artistKey: item.artist_key, song: rowToSong(item) }));
   return { rows, total: count };
 }
 

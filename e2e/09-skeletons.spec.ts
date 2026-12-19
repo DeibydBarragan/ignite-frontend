@@ -24,6 +24,7 @@ test.describe("Fase 6 — Skeletons con la forma del contenido", () => {
     });
 
     await authedPage.goto("/#music");
+    await authedPage.getByRole("button", { name: /^Radio en vivo/ }).click();
 
     // Mientras carga: la rejilla skeleton de canciones está presente.
     const skeletonGrid = authedPage.locator('[aria-label="Cargando canciones"]');

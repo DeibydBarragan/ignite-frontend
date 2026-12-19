@@ -1,0 +1,105 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { ArrowDown, ArrowUp, GripVertical, ListMusic, Radio, SlidersHorizontal, Star } from "lucide-react";
+import { useSaved } from "@/context/saved-library-context";
+import { useFavorites } from "@/context/favorites-context";
+import { Button } from "@/components/ui/button";
+import { GlassModal } from "@/components/ui/glass-modal";
+import { CoverImage } from "@/components/ui/cover-image";
+import { defaultLayout, greeting, moveSection, sectionTitles, type HomeLayout } from "@/lib/music-home";
+import type { UserPlaylist } from "@/types/domain";
+import type { MusicSubTab } from "@/types/music";
+
+function Customize({ layout, close }: { layout: HomeLayout; close: () => void }) {
+  const [draft, set] = useState(layout);
+  const drag = useRef<number | null>(null);
+  const { setPrefs } = useSaved();
+  const valid = draft.some(row => row.visible);
+  return (
+    <GlassModal isOpen title="Personalizar inicio" maxWidth="md" onClose={close}
+      subtitle="Elige las secciones y usa las flechas o arrastra para ordenarlas."
+      footer={<div className="flex w-full flex-wrap items-center gap-2">
+        <Button variant="ghost" className="mr-auto" onPress={() => set(defaultLayout)}>Restablecer</Button>
+        <Button onPress={close}>Cancelar</Button>
+        <Button variant="solid" isDisabled={!valid} onPress={() => { setPrefs({ home: draft }); close(); }}>Guardar</Button>
+      </div>}>
+      <ol className="divide-y divide-line">
+        {draft.map(({ id, visible }, i) => (
+          <li key={id} draggable onDragStart={() => { drag.current = i; }} onDragEnd={() => { drag.current = null; }}
+            onDragOver={e => e.preventDefault()} onDrop={e => {
+              e.preventDefault();
+              if (drag.current !== null) set(moveSection(draft, drag.current, i));
+              drag.current = null;
+            }} className="flex items-center gap-1 py-2">
+            <GripVertical size={16} className="mr-1 hidden cursor-grab text-fg-3 sm:block" />
+            <label className="flex flex-1 cursor-pointer items-center gap-2 text-sm text-fg">
+              <input className="size-4 shrink-0 accent-accent" type="checkbox" checked={visible}
+                onChange={() => set(draft.map(row => row.id === id ? { id, visible: !visible } : row))} />
+              {sectionTitles[id]}
+            </label>
+            <Button isIconOnly variant="ghost" aria-label={"Subir " + sectionTitles[id]} isDisabled={!i}
+              onPress={() => set(moveSection(draft, i, i - 1))}><ArrowUp size={15} /></Button>
+            <Button isIconOnly variant="ghost" aria-label={"Bajar " + sectionTitles[id]} isDisabled={i === draft.length - 1}
+              onPress={() => set(moveSection(draft, i, i + 1))}><ArrowDown size={15} /></Button>
+          </li>
+        ))}
+      </ol>
+      {!valid && <p role="alert" className="py-2 text-sm text-danger">Deja al menos una sección visible.</p>}
+    </GlassModal>
+  );
+}
+
+interface Props {
+  name: string;
+  last?: UserPlaylist;
+  navigate: (tab: MusicSubTab) => void;
+  open: (list: UserPlaylist) => void;
+  live?: string;
+  online: boolean;
+}
+
+const shortcut = "group flex min-w-0 items-center gap-3 rounded-xl bg-raised p-2 text-left transition-colors hover:bg-accent-soft focus-visible:outline-accent";
+const icon = "grid size-12 shrink-0 place-items-center rounded-lg";
+const label = "block truncate text-sm font-semibold text-fg";
+const detail = "mt-0.5 block truncate text-xs text-fg-2";
+
+export function HomeControls({ name, last, navigate, open, live, online }: Props) {
+  const { prefs, loading } = useSaved();
+  const { page } = useFavorites();
+  const [show, setShow] = useState(false);
+  const [hello] = useState(() => greeting(new Date().getHours()));
+  return (
+    <header className="space-y-4">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="min-w-0 text-2xl font-bold tracking-tight text-fg [overflow-wrap:anywhere] sm:text-3xl">{hello}, {name}</h2>
+        <Button aria-label="Personalizar inicio" title="Personalizar inicio" isDisabled={loading} onPress={() => setShow(true)}>
+          <SlidersHorizontal size={14}/><span className="hidden sm:inline">Personalizar inicio</span>
+        </Button>
+      </div>
+      <nav aria-label="Accesos rápidos" className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
+        <button type="button" className={shortcut} aria-label="Abrir mi colección" onClick={() => navigate("favorites")}>
+          <span className={icon + " bg-accent-soft text-accent"}><Star size={22} className="fill-current" /></span>
+          <span className="min-w-0"><span className={label}>Mis favoritos</span>
+            <span className={detail}>{page.error ? "Ver colección" : page.pending && !page.total ? "Cargando…" :
+              page.total === 1 ? "1 canción" : page.total + " canciones"}</span>
+          </span>
+        </button>
+        <button type="button" className={shortcut + " order-last col-span-2 sm:order-none sm:col-span-1"}
+          aria-label={last ? "Abrir playlist " + last.name : "Importar mi primera playlist"}
+          onClick={() => last ? open(last) : navigate("playlists")}>
+          {last?.cover ? <CoverImage src={last.cover} alt={last.name} sizes="48px" className={icon} /> :
+            <span className={icon + " bg-card text-fg-2"}><ListMusic size={22}/></span>}
+          <span className="min-w-0"><span className={label}>{last?.name || "Importar playlist"}</span>
+            <span className={detail}>{last ? "Última playlist" : "YouTube o Spotify"}</span></span>
+        </button>
+        <button type="button" className={shortcut} aria-label="Sintonizar la radio" onClick={() => navigate("radio")}>
+          <span className={icon + " bg-card text-accent"}><Radio size={24}/></span>
+          <span className="min-w-0"><span className={label}>Radio en vivo</span>
+            <span className={detail}>{online ? live || "En espera" : "Sin conexión"}</span></span>
+        </button>
+      </nav>
+      {show && <Customize layout={prefs.home ?? defaultLayout} close={() => setShow(false)} />}
+    </header>
+  );
+}

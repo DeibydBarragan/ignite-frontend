@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
+import { useSaved } from "@/context/saved-library-context";
+import { playlistKey } from "@/lib/saved-library";
 import { useLegacyPlaylists } from "./use-fav-playlists";
 import { useLibraryPages } from "./use-library-pages";
 import { useAuth } from "@/context/auth-context";
@@ -20,6 +22,7 @@ import type { PlaylistLiveState } from "@/types/music";
 export function usePlaylists() {
   const { user, selectedGuildId, isBotOnline } = useAuth();
   const { toast } = useToast();
+  const { prefs, setPrefs, loading, saved } = useSaved();
 
   const uid = user?.id ?? "";
   const read = useCallback((offset: number, signal: AbortSignal) =>
@@ -110,6 +113,9 @@ export function usePlaylists() {
   // Abrir detalle = sincronizar con el estado ACTUAL de la plataforma
   const openPlaylist = async (pl: UserPlaylist) => {
     setSelected(pl);
+    const id = playlistKey(pl.url);
+    if (!loading && id.length <= 2048 && prefs.lastPlaylist !== id &&
+        (pl.user_id || saved({kind: "playlist", value: pl}))) setPrefs({lastPlaylist: id});
     if (pl.url.startsWith("ignite:")) return;
     if (!isBotOnline || !selectedGuildId) {
       setLive({ playlistId: pl.id, status: "error", tracks: [], truncated: false });

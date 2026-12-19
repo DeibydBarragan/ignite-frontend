@@ -27,6 +27,7 @@ test("la radio continúa sin repetir la canción actual, permite reintentar y se
     } });
   });
   await page.goto("/#music");
+  await page.getByRole("button", { name: /^Radio en vivo/ }).click();
   const cards = page.getByRole("article");
   await expect(cards).toHaveCount(15);
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));

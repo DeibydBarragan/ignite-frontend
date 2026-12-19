@@ -1,7 +1,7 @@
 "use client";
 
 import type { MusicSubTab } from "@/types/music";
-import { Radio, Flame, Star, ListMusic } from "lucide-react";
+import { House, Radio, Flame, Star, ListMusic } from "lucide-react";
 
 export interface MusicCatalogTabsProps {
   activeTab: MusicSubTab;
@@ -31,7 +31,10 @@ export function MusicCatalogTabs({
       ref={scrollRef}
       className="flex min-w-0 max-w-full scroll-mt-28 items-center gap-2 overflow-x-auto lg:shrink-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
-      {/* Pestaña principal: Radio en vivo */}
+      <button type="button" onClick={() => onTabChange("home")} aria-pressed={activeTab === "home"}
+        className={`${PILL} ${activeTab === "home" ? "glass-pill-active" : INACTIVE}`}>
+        <House size={14} strokeWidth={1.5} /> Inicio
+      </button>
       <button
         type="button"
         onClick={() => onTabChange("radio")}

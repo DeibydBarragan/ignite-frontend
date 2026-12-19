@@ -1,10 +1,13 @@
 import { z } from "zod";
+import { layoutSchema } from "./music-home";
 import { artistSchema, releaseSchema, songSchema } from "@/lib/schemas/music";
 import { orderSchema } from "@/lib/library-pages";
 import type { Song, UserPlaylist } from "@/types/domain";
 
 export const preferences = z.object({
   view: z.enum(["grid", "list"]), compact: z.boolean(), order: orderSchema,
+  home: layoutSchema.optional().catch(undefined),
+  lastPlaylist: z.string().max(2048).optional().catch(undefined),
   theme: z.enum(["light", "dark"]).optional(),
 });
 export type Preferences = z.infer<typeof preferences>;

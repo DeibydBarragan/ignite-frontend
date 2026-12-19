@@ -4,10 +4,7 @@ test.describe("Fase 2 — 03 Catálogo de Música y Búsqueda", () => {
   test("permite buscar canciones y muestra los resultados en el catálogo", async ({ authedPage }) => {
     await authedPage.goto("/#music");
 
-    // Verificar que Radio en vivo es la pestaña principal por defecto
-    const radioTab = authedPage.getByRole("button", { name: /^Radio en vivo/i });
-    await expect(radioTab).toBeVisible();
-    await expect(radioTab).toHaveClass(/glass-pill-active/);
+    await expect(authedPage.getByRole("button", { name: "Inicio", exact: true })).toHaveClass(/glass-pill-active/);
 
     // Verificar campo de búsqueda
     const searchInput = authedPage.getByPlaceholder(

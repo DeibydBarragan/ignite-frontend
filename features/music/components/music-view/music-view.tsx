@@ -15,6 +15,7 @@ import { useRecommendations } from "@/features/music/hooks/use-recommendations";
 import { detectPlatform } from "@/lib/formatters";
 import { STORAGE_KEYS } from "@/lib/storage-keys";
 import { useToast } from "@/components/ui/toast";
+import { MusicHome } from "./music-home";
 import { SavedActivity } from "./saved-activity";
 import { ConnectionNotice } from "./connection-notice";
 import { MusicSearchBar } from "./music-search-bar";
@@ -47,8 +48,8 @@ export function MusicView() {
 
   const [activeTab, setActiveTab] = useLocalStorage<MusicSubTab>(
     STORAGE_KEYS.musicSubtab,
-    "radio",
-    z.enum(["radio", "favorites", "top", "playlists"])
+    "home",
+    z.enum(["home", "radio", "favorites", "top", "playlists"])
   );
   const [topSubTab, setTopSubTab] = useLocalStorage<TopSubTab>(
     STORAGE_KEYS.musicTopSubtab,
@@ -86,7 +87,7 @@ export function MusicView() {
   const recSongs = activeTab === "radio" ? radio.songs : initialSongs;
   const returnY = useRef<number | null>(null);
   const searchArtist = (name: string) => {
-    if (activeTab === "favorites" && !isSearchActive) returnY.current = window.scrollY;
+    if ((activeTab === "favorites" || activeTab === "home") && !isSearchActive) returnY.current = window.scrollY;
     setSearchScope("artists");
     setSearchInput(name);
     catalogScrollRef.current?.scrollIntoView({ block: "start" });
@@ -102,7 +103,6 @@ export function MusicView() {
   };
 
   const displayedSongs = activeTab === "favorites" ? favorites : recSongs;
-  // La paginación numerada solo corresponde al catálogo.
   const itemsPerPage = 12;
   const catalogScrollRef = useRef<HTMLDivElement | null>(null);
 
@@ -151,7 +151,7 @@ export function MusicView() {
     setActiveTab(tab);
     const position = returnY.current;
     returnY.current = null;
-    if (tab === "favorites" && position !== null) requestAnimationFrame(() => window.scrollTo(0, position));
+    if ((tab === "favorites" || tab === "home") && position !== null) requestAnimationFrame(() => window.scrollTo(0, position));
     if (tab === "playlists") {
       setSearchScope("playlists");
     } else if (searchScope === "playlists" || searchScope === "artists") {
@@ -221,6 +221,9 @@ export function MusicView() {
           onScopeChange={setSearchScope}
           onSearchArtist={searchArtist}
         />
+      ) : activeTab === "home" ? (
+        <MusicHome playlists={playlistsState} navigate={tab => { if (tab === "top") setTopSubTab("week"); handleTabChange(tab); }}
+          onArtist={artistsEnabled ? searchArtist : undefined} />
       ) : (
         <MusicResultsSection
           activeTab={activeTab}
