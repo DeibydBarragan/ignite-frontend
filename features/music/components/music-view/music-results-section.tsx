@@ -6,6 +6,7 @@ import type { usePlaylists } from "@/hooks/use-playlists";
 import type { SearchProgress } from "../../hooks/use-paged-search";
 import { SearchFooter } from "./search-footer";
 import { SongCard, SongCardSkeleton } from "../song-card";
+import { FavoritesLibrary } from "./favorites-library";
 import { PlaylistsView } from "../playlists/playlists-view";
 import { Pagination } from "./pagination";
 import { SongGridSkeleton } from "@/components/ui/view-skeletons";
@@ -29,7 +30,7 @@ export interface MusicResultsSectionProps {
   onPageChange: (page: number) => void;
   onExploreSuggestions: () => void;
   onSearchArtist?: (name: string) => void;
-  playlistsState?: ReturnType<typeof usePlaylists>;
+  playlistsState: ReturnType<typeof usePlaylists>;
 }
 
 const EMPTY_PANEL = "p-12 text-center glass-panel";
@@ -60,9 +61,7 @@ export function MusicResultsSection({
   }
 
   if (activeTab === "favorites") {
-    if (isLoadingFavorites) {
-      return <SongGridSkeleton />;
-    }
+    if (isLoadingFavorites || favoritesCount > 0) return <FavoritesLibrary onArtist={onSearchArtist} />;
 
     if (favoritesCount === 0) {
       return (

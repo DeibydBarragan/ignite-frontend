@@ -15,9 +15,13 @@ import { useRecommendations } from "@/features/music/hooks/use-recommendations";
 import { detectPlatform } from "@/lib/formatters";
 import { STORAGE_KEYS } from "@/lib/storage-keys";
 import { useToast } from "@/components/ui/toast";
+import { SavedActivity } from "./saved-activity";
+import { ConnectionNotice } from "./connection-notice";
 import { MusicSearchBar } from "./music-search-bar";
 import { MusicCatalogTabs } from "./music-catalog-tabs";
-import { FavoritesHeader, RadioHeader, TopSongsHeader } from "./recommendations-header";
+import { useFavoriteMatches } from "@/hooks/use-favorite-matches";
+import { useCompleteLibrary } from "@/hooks/use-library-pages";
+import { RadioHeader, TopSongsHeader } from "./recommendations-header";
 import { MusicResultsSection } from "./music-results-section";
 import { MusicSearchResults } from "./music-search-results";
 import type { MusicSubTab, SearchScope, TopSubTab } from "@/types/music";
@@ -31,11 +35,12 @@ function detectInputPlatform(text: string): "spotify" | "youtube" | null {
 }
 
 export function MusicView() {
-  const { selectedGuildId } = useAuth();
+  const { selectedGuildId, guildDiscovery } = useAuth();
+  const connected = guildDiscovery.status === "connected";
   const isPlayerBusy = usePlayerStore((s) => s.isPlayerBusy);
   const pendingAction = usePlayerStore((s) => s.pendingAction);
   const currentSong = usePlayerStore((s) => s.currentSong);
-  const { favorites, isLoadingFavorites, playFavorites } = useFavorites();
+  const { favorites, page, isLoadingFavorites } = useFavorites();
   const { playSong, addToQueue } = useQueueActions();
   const importUrlSong = useUrlImport();
   const { toast } = useToast();
@@ -64,7 +69,7 @@ export function MusicView() {
   const { recSongs: initialSongs, basedOnSong, isLoadingRecs, refresh: refreshRecs } = useRecommendations({
     activeTab,
     topSubTab,
-    selectedGuildId,
+    selectedGuildId: connected ? selectedGuildId : undefined,
     radioSongKey,
   });
 
@@ -75,9 +80,13 @@ export function MusicView() {
   const playlistsState = usePlaylists();
   const query = searchInput.trim();
   const isSearchActive = !isUrl && query.length >= 2;
+  const matches = useFavoriteMatches(favorites, page.more && isSearchActive && ["all", "favorites"].includes(searchScope) ? query : "");
+  useCompleteLibrary(isSearchActive && searchScope === "playlists", playlistsState.page);
   const radio = useRadioFeed(initialSongs, basedOnSong, activeTab === "radio" && !isLoadingRecs && !isSearchActive);
   const recSongs = activeTab === "radio" ? radio.songs : initialSongs;
+  const returnY = useRef<number | null>(null);
   const searchArtist = (name: string) => {
+    if (activeTab === "favorites" && !isSearchActive) returnY.current = window.scrollY;
     setSearchScope("artists");
     setSearchInput(name);
     catalogScrollRef.current?.scrollIntoView({ block: "start" });
@@ -140,6 +149,9 @@ export function MusicView() {
     // Elegir una pestaña sale de la búsqueda y sincroniza el ámbito
     setSearchInput("");
     setActiveTab(tab);
+    const position = returnY.current;
+    returnY.current = null;
+    if (tab === "favorites" && position !== null) requestAnimationFrame(() => window.scrollTo(0, position));
     if (tab === "playlists") {
       setSearchScope("playlists");
     } else if (searchScope === "playlists" || searchScope === "artists") {
@@ -149,7 +161,7 @@ export function MusicView() {
 
   return (
     <div className="space-y-4">
-      {/* ══════════ BÚSQUEDA Y PESTAÑAS DEL CATÁLOGO: una sola fila en escritorio ══════════ */}
+      {!connected && <ConnectionNotice state={guildDiscovery.status} />}
       <MusicSearchBar
         searchInput={searchInput}
         onSearchInputChange={setSearchInput}
@@ -165,7 +177,7 @@ export function MusicView() {
           <MusicCatalogTabs
             activeTab={activeTab}
             onTabChange={handleTabChange}
-            favoritesCount={favorites.length}
+            favoritesCount={page.total}
             radioSongsCount={activeTab === "radio" ? recSongs.length : 0}
             topSongsCount={activeTab === "top" ? recSongs.length : 0}
             hasActiveRadio={currentSong !== null}
@@ -174,8 +186,7 @@ export function MusicView() {
         }
       />
 
-      {/* ══════════ CABECERA: RADIO EN VIVO ══════════ */}
-      {!isSearchActive && activeTab === "radio" && (
+      {connected && !isSearchActive && activeTab === "radio" && (
         <RadioHeader
           basedOnSong={basedOnSong}
           isLoadingRadio={isLoadingRecs}
@@ -186,13 +197,7 @@ export function MusicView() {
         />
       )}
 
-      {/* ══════════ CABECERA: MIS FAVORITOS ══════════ */}
-      {!isSearchActive && activeTab === "favorites" && favorites.length > 0 && (
-        <FavoritesHeader favoritesCount={favorites.length} isPlayerBusy={isPlayerBusy} onPlayAll={playFavorites} />
-      )}
-
-      {/* ══════════ CABECERA: TOP CANCIONES ══════════ */}
-      {!isSearchActive && activeTab === "top" && (
+      {connected && !isSearchActive && activeTab === "top" && (
         <TopSongsHeader
           topSubTab={topSubTab}
           onTopSubTabChange={setTopSubTab}
@@ -204,24 +209,24 @@ export function MusicView() {
         />
       )}
 
-      {/* ══════════ RESULTADOS DE BÚSQUEDA (favoritas primero, luego YouTube) ══════════ */}
-      {isSearchActive ? (
+      {!connected && !isSearchActive && (activeTab === "radio" || activeTab === "top") ? (
+        activeTab === "top" && !["connecting", "retrying"].includes(guildDiscovery.status) ? <SavedActivity /> : null
+      ) : isSearchActive ? (
         <MusicSearchResults
           key={JSON.stringify([selectedGuildId, searchScope, query])}
           query={query}
           scope={searchScope}
-          favorites={favorites}
+          favorites={matches}
           playlistsState={playlistsState}
           onScopeChange={setSearchScope}
           onSearchArtist={searchArtist}
         />
       ) : (
-        /* ══════════ LISTA DE CANCIONES / PLAYLISTS / ESTADOS ══════════ */
         <MusicResultsSection
           activeTab={activeTab}
           topSubTab={topSubTab}
-          favoritesCount={favorites.length}
-          isLoadingFavorites={isLoadingFavorites}
+          favoritesCount={page.total}
+          isLoadingFavorites={isLoadingFavorites || page.error}
           isLoadingRecs={isLoadingRecs}
           songsCount={recSongs.length}
           displayedSongs={displayedSongs}

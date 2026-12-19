@@ -1,3 +1,4 @@
+import { orderBy, PAGE_SIZE, rankByPlays, readAll, type LibraryOrder } from "./library-pages";
 import type { Song } from "@/types/domain";
 import { supabase } from "@/lib/supabase/client";
 
@@ -35,28 +36,65 @@ const LEGACY_FAVORITE_COLUMNS = "song_id,title,artist,album_art,url,duration,sou
 // Por defecto false para evitar error 400 en Supabase cuando la columna is_lyric aún no existe en la BD.
 let hasIsLyricColumn: boolean | null = false;
 
-function favoritesQuery(uid: string, columns: string) {
-  return supabase
-    .from("user_favorites")
-    .select(columns)
-    .eq("user_id", uid)
-    .order("created_at", { ascending: false })
-    .range(0, 49);
+function favoritesQuery(uid: string, columns: string, order: LibraryOrder, offset: number, signal: AbortSignal, search = "") {
+  const { column, ascending } = orderBy(order);
+  let query = supabase.from("user_favorites").select(columns, { count: "exact" }).eq("user_id", uid);
+  if (search) {
+    const pattern = JSON.stringify(`%${search.replace(/[\\_%*]/g, "\\$&")}%`);
+    query = query.or(`title.ilike.${pattern},artist.ilike.${pattern},source.ilike.${pattern}`);
+  }
+  return query.order(column, { ascending }).order("song_id").order("url")
+    .range(offset, offset + PAGE_SIZE - 1).abortSignal(signal);
 }
 
-export async function fetchFavoriteSongs(uid: string): Promise<Song[]> {
+export async function favoritePage(uid: string, order: LibraryOrder, offset: number, signal: AbortSignal, search = "") {
   const columns = hasIsLyricColumn === true ? FAVORITE_COLUMNS : LEGACY_FAVORITE_COLUMNS;
-  let { data, error } = await favoritesQuery(uid, columns);
-  if (error && error.code === "42703") {
-    // La BD aún no tiene la columna is_lyric: memorizar y reintentar con columnas legacy.
+  let result = await favoritesQuery(uid, columns, order, offset, signal, search);
+  if (result.error?.code === "42703" && columns === FAVORITE_COLUMNS) {
     hasIsLyricColumn = false;
-    ({ data, error } = await favoritesQuery(uid, LEGACY_FAVORITE_COLUMNS));
-  } else if (!error && columns === FAVORITE_COLUMNS) {
-    hasIsLyricColumn = true;
+    result = await favoritesQuery(uid, LEGACY_FAVORITE_COLUMNS, order, offset, signal, search);
   }
+  if (result.error) throw result.error;
+  return { rows: (result.data as unknown as FavoriteRow[]).map(rowToSong), total: result.count };
+}
+
+// Índice ligero para reconocer favoritos que aún no tienen tarjeta visible.
+export function favoriteKeys(uid: string, signal: AbortSignal) {
+  return readAll<{ id: string; url: string }>(async (offset) => {
+    const { data, error, count } = await supabase.from("user_favorites")
+      .select("song_id,url", { count: "exact" }).eq("user_id", uid)
+      .order("song_id").order("url").range(offset, offset + 499).abortSignal(signal);
+    if (error) throw error;
+    return { rows: data.map((row: Pick<FavoriteRow, "song_id" | "url">) => ({ id: row.song_id || row.url, url: row.url })), total: count };
+  }, 500);
+}
+
+// Solo se consulta el historial personal si el usuario elige ordenar por reproducciones.
+export async function rankedFavorites(uid: string, order: LibraryOrder, signal: AbortSignal) {
+  const [songs, plays] = await Promise.all([
+    readAll(offset => favoritePage(uid, "recent", offset, signal)),
+    readAll<Pick<FavoriteRow, "song_id" | "url">>(async offset => {
+      const { data, error, count } = await supabase.from("song_plays")
+        .select("song_id,url", { count: "exact" }).eq("user_id", uid)
+        .order("played_at").order("song_id").order("url").range(offset, offset + 499).abortSignal(signal);
+      if (error) throw error;
+      return { rows: data, total: count };
+    }, 500),
+  ]);
+  return rankByPlays(songs, plays, order === "most");
+}
+
+export async function savedHistoryPage(uid: string, guildId: string, offset: number, signal: AbortSignal) {
+  let query = supabase.from("song_plays")
+    .select("song_id,title,artist,album_art,url,duration,source,played_at", { count: "exact" })
+    .eq("user_id", uid);
+  if (guildId) query = query.eq("guild_id", guildId);
+  const { data, error, count } = await query.order("played_at", { ascending: false })
+    .order("song_id").order("url").range(offset, offset + PAGE_SIZE - 1).abortSignal(signal);
   if (error) throw error;
-  const rows = (data ?? []) as unknown as FavoriteRow[];
-  return rows.map(rowToSong);
+  const rows = (data as (FavoriteRow & { played_at: string })[]).map((item, i) =>
+    ({ id: item.played_at + ":" + (offset + i), song: rowToSong(item) }));
+  return { rows, total: count };
 }
 
 function toRow(uid: string, song: Song, withLyric: boolean) {

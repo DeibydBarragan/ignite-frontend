@@ -1,3 +1,4 @@
+import { PAGE_SIZE } from "@/lib/library-pages";
 import { supabase } from "@/lib/supabase/client";
 import type { Song, UserPlaylist } from "@/types/domain";
 import { detectPlaylistSource, derivePlaylistName } from "@/lib/formatters";
@@ -125,29 +126,21 @@ function mapRowToPlaylist(item: PlaylistRow): UserPlaylist {
   };
 }
 
-export async function fetchUserPlaylists(userId?: string): Promise<UserPlaylist[]> {
-  const local = getLocalPlaylists();
-  try {
-    let query = supabase
-      .from("user_playlists")
-      .select("id,user_id,name,source,url,cover,tracks,synced_at,created_at")
-      .order("created_at", { ascending: false })
-      .range(0, 49);
-    if (userId) query = query.eq("user_id", userId);
-    const { data, error } = await query;
-    if (error || !data) {
-      if (error) logger.warn("[fetchUserPlaylists] Supabase error:", error.message);
-      return local;
-    }
-    if (data.length === 0) return local;
-    const mapped = (data as unknown as PlaylistRow[]).map(mapRowToPlaylist);
-    setLocalPlaylists(mapped);
-    return mapped;
-  } catch (err) {
-    logger.warn("[fetchUserPlaylists] error:", err);
-    return local;
+export async function fetchUserPlaylists(userId: string, offset: number, signal: AbortSignal) {
+  const { data, error, count } = await supabase.from("user_playlists")
+    .select("id,user_id,name,source,url,cover,tracks,synced_at,created_at", { count: "exact" })
+    .eq("user_id", userId).order("created_at", { ascending: false }).order("id")
+    .range(offset, offset + PAGE_SIZE - 1).abortSignal(signal);
+  if (error) throw error;
+  const rows = (data as PlaylistRow[]).map(mapRowToPlaylist);
+  if (!signal.aborted) {
+    const other = getLocalPlaylists().filter(p => p.user_id === userId).slice(0, offset);
+    setLocalPlaylists([...other, ...rows]);
   }
+  return { rows, total: count };
 }
+
+
 
 export async function createUserPlaylist(input: {
   url: string;
@@ -155,6 +148,11 @@ export async function createUserPlaylist(input: {
   userId?: string;
 }): Promise<UserPlaylist> {
   const url = input.url.trim();
+  if (input.userId) {
+    const { data, error } = await supabase.from("user_playlists").select("id")
+      .eq("user_id", input.userId).eq("url", url).limit(1);
+    if (error || data?.length) throw new Error("No se pudo añadir la playlist o ya está guardada.");
+  }
   const newPlaylist: UserPlaylist = {
     id: genId("pl"),
     user_id: input.userId,

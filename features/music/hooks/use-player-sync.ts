@@ -123,7 +123,8 @@ export async function syncPlayerState(guildId?: string): Promise<void> {
  * Hook central de sincronización reactiva con SSE, polling inteligente y reloj desacoplado.
  */
 export function usePlayerSync(): { sync: () => Promise<void>; isLive: boolean } {
-  const { isLoggedIn, selectedGuildId } = useAuthCore();
+  const { isLoggedIn, selectedGuildId, guildDiscovery } = useAuthCore();
+  const connected = isLoggedIn && guildDiscovery.status === "connected";
   const { toast } = useToast();
   const { addLiveEvent } = useLiveEvents();
   const lastNotifiedDisconnectRef = useRef<string | null>(null);
@@ -196,7 +197,7 @@ export function usePlayerSync(): { sync: () => Promise<void>; isLive: boolean } 
 
   // SSE Stream
   const { isLive } = usePlayerEvents({
-    enabled: isLoggedIn,
+    enabled: connected,
     guildId: selectedGuildId,
     onSync: () => void sync(),
   });
@@ -205,7 +206,7 @@ export function usePlayerSync(): { sync: () => Promise<void>; isLive: boolean } 
   usePoll(
     () => sync(),
     {
-      enabled: isLoggedIn && Boolean(selectedGuildId),
+      enabled: connected && Boolean(selectedGuildId),
       intervalMs: isLive ? 15000 : 2000,
       immediate: true,
     }

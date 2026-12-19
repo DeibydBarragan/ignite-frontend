@@ -8,7 +8,7 @@ import { Popover } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/auth-context";
 import { useVoiceActions } from "@/hooks/use-voice-actions";
-import { Check, ChevronDown, Headphones, Loader2, LogOut, Server, Users } from "lucide-react";
+import { Check, ChevronDown, Headphones, Loader2, LogOut, RefreshCw, Server, Users } from "lucide-react";
 import { getTabServiceStatus } from "@/lib/tab-service-status";
 import { getServerTabSnapshot, getTabSnapshot, subscribeTab } from "@/lib/tab-store";
 
@@ -36,16 +36,36 @@ export function ServerMenu({
 }: ServerMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const anchorRef = useRef<HTMLDivElement>(null);
-  const { isBotOnline, isVoiceConnected, currentVoiceChannel, isBotInVoice, botVoiceChannel, isJoiningVoice } = useAuth();
+  const { guildDiscovery, isBotOnline, isVoiceConnected, currentVoiceChannel, isBotInVoice, botVoiceChannel, isJoiningVoice } = useAuth();
   const activeTab = useSyncExternalStore(subscribeTab, getTabSnapshot, getServerTabSnapshot);
   const { handleJoin, handleLeave } = useVoiceActions();
   const status = getTabServiceStatus(activeTab, isBotOnline);
   const userInVoice = isVoiceConnected && currentVoiceChannel;
   const botInVoice = isBotInVoice && botVoiceChannel;
 
+  const connection = {
+    connecting: "Conectando…", retrying: "Reconectando…", connected: "Conectado",
+    tunnel: "Túnel inaccesible", offline: "Bot desconectado",
+    empty: "Sin servidores", unknown: "Sin conexión",
+  }[guildDiscovery.status];
+  if (guildDiscovery.status !== "connected" && guildDiscovery.status !== "connecting") {
+    return (
+      <button
+        type="button"
+        aria-label="Reintentar conexión con el servidor"
+        title={`${connection}. Pulsa para reintentar ahora.`}
+        onClick={guildDiscovery.retry}
+        className="glass-btn flex h-9 items-center gap-2 px-3 text-xs md:h-10"
+      >
+        <RefreshCw size={15} aria-hidden="true" />
+        <span className="hidden sm:inline">{connection}</span>
+      </button>
+    );
+  }
+
   if (!selectedGuild) {
     return (
-      <div className="glass-btn flex h-9 items-center gap-2.5 px-3 md:h-10">
+      <div role="status" aria-label="Conectando con el servidor" className="glass-btn flex h-9 items-center gap-2.5 px-3 md:h-10">
         <Skeleton className="w-7 h-7 rounded-lg shrink-0" />
         <div className="hidden space-y-1 sm:block">
           <Skeleton className="h-3 w-24 rounded-md" />

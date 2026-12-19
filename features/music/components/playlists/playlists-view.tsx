@@ -4,7 +4,9 @@ import { useMemo, useState } from "react";
 import { usePlayerStore } from "@/features/music/stores/player-store";
 import { useFavorites } from "@/context/favorites-context";
 import { useUrlImport } from "@/hooks/use-url-import";
-import { usePlaylists } from "@/hooks/use-playlists";
+import { LibraryMore } from "../music-view/library-more";
+import { useCompleteLibrary } from "@/hooks/use-library-pages";
+import type { usePlaylists } from "@/hooks/use-playlists";
 import { useFavPlaylists } from "@/hooks/use-fav-playlists";
 import type { UserPlaylist } from "@/types/domain";
 import { PlaylistsToolbar } from "./playlists-toolbar";
@@ -18,18 +20,18 @@ import { PLAYLIST_GRID } from "@/components/ui/grids";
 import { ListMusic } from "lucide-react";
 
 export interface PlaylistsViewProps {
-  playlistsState?: ReturnType<typeof usePlaylists>;
+  playlistsState: ReturnType<typeof usePlaylists>;
 }
 
-export function PlaylistsView({ playlistsState }: PlaylistsViewProps = {}) {
+export function PlaylistsView({ playlistsState }: PlaylistsViewProps) {
   const isPlayerBusy = usePlayerStore((s) => s.isPlayerBusy);
   const { importPlaylistToFavorites, removePlaylistFromFavorites, isFavorite } = useFavorites();
   const importUrlSong = useUrlImport();
   const { toast } = useToast();
 
-  const localState = usePlaylists();
+
   const {
-    playlists,
+    playlists, page,
     isLoading,
     importUrl,
     setImportUrl,
@@ -43,7 +45,7 @@ export function PlaylistsView({ playlistsState }: PlaylistsViewProps = {}) {
     live,
     openPlaylist,
     closeModal,
-  } = playlistsState ?? localState;
+  } = playlistsState;
 
   const { favPlaylistIds, saveFavPlaylistIds, isPlaylistFav } = useFavPlaylists(isFavorite);
 
@@ -56,6 +58,7 @@ export function PlaylistsView({ playlistsState }: PlaylistsViewProps = {}) {
   const [queueingId, setQueueingId] = useState<string | null>(null);
   const [playNextId, setPlayNextId] = useState<string | null>(null);
 
+  useCompleteLibrary(!!search.trim(), page);
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim();
     if (!q) return playlists;
@@ -66,7 +69,6 @@ export function PlaylistsView({ playlistsState }: PlaylistsViewProps = {}) {
         p.tracks.some((t) => t.title.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q))
     );
   }, [playlists, search]);
-
   const handlePlayPlaylist = async (pl: UserPlaylist) => {
     if (isPlayerBusy || playingId !== null) return;
     setPlayingId(pl.id);
@@ -77,7 +79,6 @@ export function PlaylistsView({ playlistsState }: PlaylistsViewProps = {}) {
       setPlayingId(null);
     }
   };
-
   const handlePlayNextPlaylist = async (pl: UserPlaylist) => {
     if (playingId !== null || playNextId === pl.id) return;
     setPlayNextId(pl.id);
@@ -88,7 +89,6 @@ export function PlaylistsView({ playlistsState }: PlaylistsViewProps = {}) {
       setPlayNextId(null);
     }
   };
-
   const handleQueuePlaylist = async (pl: UserPlaylist) => {
     if (playingId !== null || queueingId === pl.id) return;
     setQueueingId(pl.id);
@@ -99,7 +99,6 @@ export function PlaylistsView({ playlistsState }: PlaylistsViewProps = {}) {
       setQueueingId(null);
     }
   };
-
   const handleImportFavorites = async (pl: UserPlaylist) => {
     if (importingFavId) return;
     setImportingFavId(pl.id);
@@ -172,7 +171,7 @@ export function PlaylistsView({ playlistsState }: PlaylistsViewProps = {}) {
             <PlaylistCardSkeleton key={i} />
           ))}
         </div>
-      ) : filtered.length === 0 ? (
+      ) : page.error && !playlists.length ? null : filtered.length === 0 ? (
         <div className="glass-panel flex flex-col items-center gap-2 p-8 text-center">
           <ListMusic size={16} strokeWidth={1.5} className="text-fg-3" />
           <p className="text-sm font-medium text-fg">
@@ -208,6 +207,7 @@ export function PlaylistsView({ playlistsState }: PlaylistsViewProps = {}) {
         </div>
       )}
 
+      {!isLoading && <LibraryMore page={page} count={playlists.length} label="playlists" paused={!!selected || !!search.trim()} />}
       <PlaylistDetailModal
         playlist={selected}
         live={live}

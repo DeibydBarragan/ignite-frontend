@@ -14,7 +14,8 @@ import { SongCoverOverlays, type FeedbackStatus } from "./song-cover-overlays";
 import { SongCardActions } from "./song-card-actions";
 import { ArtistCredits } from "./artists/artist-credits";
 import type { ArtistAction, CreditedSong } from "../lib/artist-catalog";
-import { Skeleton } from "@/components/ui/skeleton";
+import { useGuildStore } from "@/features/guild/guild-store";
+export { SongCardSkeleton } from "./song-card-skeleton";
 import { Clock, Flame, Star } from "lucide-react";
 
 const SOURCE_COLORS: Record<Song["source"], { label: string; bg: string; text: string }> = {
@@ -50,7 +51,7 @@ function useProgressiveFeedback(visibleMs = 1500, fadeMs = 700) {
   return [status, trigger] as const;
 }
 
-export const SongCard = memo(function SongCard({ song, onArtist }: { song: CreditedSong; onArtist?: ArtistAction }) {
+export const SongCard = memo(function SongCard({ song, onArtist, row, compact }: { row?: number; compact?: boolean; song: CreditedSong; onArtist?: ArtistAction }) {
   const isCurrent = usePlayerStore((s) => s.currentSong?.id === song.id);
   const isPlaying = usePlayerStore((s) => isCurrent && s.isPlaying);
   const songPendingAction = useQueueStore((s) => s.pendingSongActions[song.id]);
@@ -64,7 +65,8 @@ export const SongCard = memo(function SongCard({ song, onArtist }: { song: Credi
   const isLoadingThisSongPlay = songPendingAction === "play";
   const isLoadingThisSongNext = songPendingAction === "playNext";
   const isLoadingThisSongQueue = songPendingAction === "queue";
-  const isActionDisabled = !!songPendingAction;
+  const online = useGuildStore(s => s.isBotOnline);
+  const isActionDisabled = !online || !!songPendingAction;
 
   const handlePlayNext = async () => {
     if (isActionDisabled) return;
@@ -85,6 +87,41 @@ export const SongCard = memo(function SongCard({ song, onArtist }: { song: Credi
       logger.error("Error adding song to queue:", err);
     }
   };
+
+  const actions = (
+        <SongCardActions
+          song={song}
+          isPlaying={isPlaying}
+          isActionDisabled={isActionDisabled}
+          isLoadingPlay={isLoadingThisSongPlay}
+          isLoadingNext={isLoadingThisSongNext}
+          isLoadingQueue={isLoadingThisSongQueue}
+          nextFeedback={nextFeedback}
+          queueFeedback={queueFeedback}
+          onPlay={() => !isActionDisabled && playSong(song)}
+          onPlayNext={handlePlayNext}
+          onAddToQueue={handleAddToQueue}
+        />
+  );
+  if (row) return (
+    <article aria-label={`${song.title} por ${song.artist}`} className={`group flex items-center gap-2 px-2 sm:gap-4 sm:px-4 hover:bg-raised focus-within:bg-raised ${compact ? "py-1" : "py-2.5"}`}>
+      <span className="hidden w-7 shrink-0 text-center font-mono text-xs tabular-nums text-fg-3 sm:block">
+        {isPlaying ? <LiveEqualizer size="xs" variant="spotify" /> : row}
+      </span>
+      <CoverImage src={song.albumArt} alt="" sizes="44px" className={`shrink-0 rounded-md ${compact ? "size-8" : "size-11"}`} />
+      <div className="min-w-0 flex-1">
+        <h3 className={`truncate text-sm font-medium ${isCurrent ? "text-accent" : "text-fg"}`} title={song.title}>{song.title}</h3>
+        <p className="truncate text-xs text-fg-2">{onArtist ? <ArtistCredits artists={song.artists} fallback={song.artist} onArtist={onArtist} /> : song.artist}</p>
+      </div>
+      <span className="hidden text-xs text-fg-3 md:block">{song.source === "spotify" ? "Spotify" : "YouTube"}</span>
+      {typeof song.playCount === "number" && <span className="hidden text-xs text-fg-2 sm:block">{song.playCount} rep.</span>}
+      <span className="hidden w-14 text-right font-mono text-xs tabular-nums text-fg-2 sm:block">{formatDuration(song.duration)}</span>
+      <button type="button" title={isFav ? "Quitar de favoritos" : "Guardar en favoritos"} onClick={() => toggleFavorite(song)} className="p-1 text-accent">
+        <Star size={16} className={isFav ? "fill-current" : ""} />
+      </button>
+      {actions}
+    </article>
+  );
 
   const sourceConfig = SOURCE_COLORS[song.source] || {
     label: song.source,
@@ -197,42 +234,8 @@ export const SongCard = memo(function SongCard({ song, onArtist }: { song: Credi
           {song.duration > 0 && <span className="truncate">{formatDuration(song.duration)}</span>}
         </span>
 
-        <SongCardActions
-          song={song}
-          isPlaying={isPlaying}
-          isActionDisabled={isActionDisabled}
-          isLoadingPlay={isLoadingThisSongPlay}
-          isLoadingNext={isLoadingThisSongNext}
-          isLoadingQueue={isLoadingThisSongQueue}
-          nextFeedback={nextFeedback}
-          queueFeedback={queueFeedback}
-          onPlay={() => !isActionDisabled && playSong(song)}
-          onPlayNext={handlePlayNext}
-          onAddToQueue={handleAddToQueue}
-        />
+        {actions}
       </div>
     </article>
   );
 });
-
-/** Placeholder con la MISMA forma que SongCard: portada cuadrada, título, artista y pie. */
-export function SongCardSkeleton() {
-  return (
-    <article className="glass-card p-2.5 flex flex-col justify-between" aria-hidden="true">
-      <div>
-        <Skeleton className="aspect-square w-full rounded-md mb-2" />
-        {/* Título (~16px + mt) y artista (~16px): igualan el alto del texto real. */}
-        <div className="flex items-center gap-1.5 mt-0.5 h-[18px]">
-          <Skeleton className="h-3.5 w-3/4 rounded-md" />
-        </div>
-        <div className="h-[18px] flex items-center mt-0.5">
-          <Skeleton className="h-3 w-1/2 rounded-md" />
-        </div>
-      </div>
-      <div className="mt-2.5 pt-2 border-t border-line flex items-center justify-between gap-1.5">
-        <Skeleton className="h-2.5 w-10 rounded-md" />
-        <Skeleton className="h-6 w-16 rounded-lg" />
-      </div>
-    </article>
-  );
-}

@@ -1,7 +1,6 @@
 import { MusicPlayerApi, musicUrl } from "@/lib/music-player-api";
 import { z } from "zod";
 import type {
-  ApiGuild,
   ApiVoiceChannel,
   ApiVoiceStatus,
   Song,
@@ -48,17 +47,19 @@ class IgniteApiClient extends MusicPlayerApi {
     return res.data;
   }
 
-  async getGuilds(): Promise<ApiGuild[]> {
-    const res = await httpRequest(musicUrl("guilds"), guildListResponseSchema, { method: "GET" });
-    if (!res.ok) return [];
-    return res.data.guilds;
+  checkConnection(signal: AbortSignal) {
+    return httpRequest(musicUrl("health"), healthSchema, { method: "GET", signal, timeoutMs: 6000 });
   }
 
-  async getVoiceChannels(guildId: string): Promise<ApiVoiceChannel[]> {
+  discoverGuilds(signal: AbortSignal) {
+    return httpRequest(musicUrl("guilds"), guildListResponseSchema, { method: "GET", signal, timeoutMs: 8000 });
+  }
+
+  async getVoiceChannels(guildId: string, signal?: AbortSignal): Promise<ApiVoiceChannel[]> {
     const res = await httpRequest(
       musicUrl(`guilds/${encodeURIComponent(guildId)}/channels`),
       voiceChannelListResponseSchema,
-      { method: "GET" }
+      { method: "GET", signal }
     );
     if (!res.ok) return [];
     return res.data.channels;

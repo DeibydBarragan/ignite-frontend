@@ -14,12 +14,21 @@ import { useAuthCore } from "@/context/auth-context";
 import { usePlayerStore } from "@/features/music/stores/player-store";
 import { useQueueActions } from "@/hooks/use-queue-actions";
 import { usePlaylistFavorites } from "@/hooks/use-playlist-favorites";
-import { fetchFavoriteSongs, insertFavorite, deleteFavorite } from "@/lib/favorites-service";
+import { favoritePage, favoriteKeys, rankedFavorites, insertFavorite, deleteFavorite } from "@/lib/favorites-service";
+import { useLocalStorage } from "@/hooks/use-local-storage";
+import { useLibraryPages, type LibraryPage } from "@/hooks/use-library-pages";
+import { orderSchema, readAll, PAGE_SIZE, type LibraryOrder } from "@/lib/library-pages";
+import { STORAGE_KEYS } from "@/lib/storage-keys";
+import { useToast } from "@/components/ui/toast";
 import { logger } from "@/lib/logger";
 
 export interface FavoritesContextValue {
   favorites: Song[];
+  page: LibraryPage;
+  order: LibraryOrder;
+  setOrder: (next: LibraryOrder) => void;
   isLoadingFavorites: boolean;
+  playingAll: boolean;
   isFavorite: (songIdOrUrl: string) => boolean;
   toggleFavorite: (song: Song) => Promise<void>;
   importPlaylistToFavorites: (input: {
@@ -35,90 +44,86 @@ export interface FavoritesContextValue {
 
 const FavoritesContext = createContext<FavoritesContextValue | null>(null);
 
+function createReader(uid: string, order: LibraryOrder) {
+  let ranking: Song[] | null = null;
+  return async (offset: number, signal: AbortSignal) => {
+    if (order !== "most" && order !== "least") return favoritePage(uid, order, offset, signal);
+    if (!ranking || !offset) {
+      const result = await rankedFavorites(uid, order, signal);
+      signal.throwIfAborted();
+      ranking = result;
+    }
+    return { rows: ranking.slice(offset, offset + PAGE_SIZE), total: ranking.length };
+  };
+}
+
 export function FavoritesProvider({ children }: { children: ReactNode }) {
-  const { isLoggedIn, user } = useAuthCore();
+  const { isLoggedIn, user, isBotOnline } = useAuthCore();
   const isPlayerBusy = usePlayerStore((s) => s.isPlayerBusy);
   const { playSong, addToQueue } = useQueueActions();
-  const [favorites, setFavorites] = useState<Song[]>([]);
-  // Arranca en carga si ya hay sesión, para no mostrar el estado "vacío" un instante
-  // antes de la primera petición a Supabase.
-  const [isLoadingFavorites, setIsLoadingFavorites] = useState(() => isLoggedIn && !!user?.id);
-
+  const uid = isLoggedIn ? user?.id ?? "" : "";
+  const { toast } = useToast();
+  const [order, setOrder] = useLocalStorage<LibraryOrder>(STORAGE_KEYS.libraryOrder, "recent", orderSchema);
+  const [revision, setRevision] = useState(0);
+  const read = useMemo(() => createReader(uid, order), [uid, order]);
+  const { items: favorites, page, reload } = useLibraryPages(uid && uid + order, read);
+  const isLoadingFavorites = page.pending && !favorites.length;
+  const [index, setIndex] = useState<{ uid: string; keys: Set<string> }>();
+  const refresh = useCallback(() => {
+    setRevision(n => n + 1);
+    void reload();
+  }, [reload]);
   useEffect(() => {
-    let cancelled = false;
-    const load = async () => {
-      if (!isLoggedIn || !user?.id) {
-        if (!cancelled) {
-          setFavorites([]);
-          setIsLoadingFavorites(false);
-        }
-        return;
-      }
-      setIsLoadingFavorites(true);
-      try {
-        const songs = await fetchFavoriteSongs(user.id);
-        if (!cancelled) setFavorites(songs);
-      } catch (err) {
-        logger.error("Error loading favorites from Supabase:", err);
-      } finally {
-        if (!cancelled) setIsLoadingFavorites(false);
-      }
-    };
-    load();
-    return () => {
-      cancelled = true;
-    };
-  }, [isLoggedIn, user?.id]);
-
-  const isFavorite = useCallback(
-    (songIdOrUrl: string) => favorites.some((f) => f.id === songIdOrUrl || f.url === songIdOrUrl),
-    [favorites]
-  );
+    if (!uid) return;
+    const controller = new AbortController();
+    favoriteKeys(uid, controller.signal).then(rows => {
+      if (!controller.signal.aborted) setIndex({ uid, keys: new Set(rows.flatMap(row => [row.id, row.url])) });
+    }).catch(() => {
+      if (!controller.signal.aborted) toast("No se pudo consultar el índice de favoritos.", "error");
+    });
+    return () => controller.abort();
+  }, [uid, revision, toast]);
+  const visible = useMemo(() => new Set(favorites.flatMap(f => [f.id, f.url])), [favorites]);
+  const isFavorite = useCallback((key: string) =>
+    visible.has(key) || (index?.uid === uid && index.keys.has(key)), [visible, index, uid]);
 
   const toggleFavorite = useCallback(
     async (song: Song) => {
       if (!isLoggedIn || !user) return;
       const uid = user.id;
-      const isAlready = favorites.some((f) => f.id === song.id || f.url === song.url);
-
-      if (isAlready) {
-        setFavorites((prev) => prev.filter((f) => f.id !== song.id && f.url !== song.url));
-        try {
-          await deleteFavorite(uid, song);
-        } catch (err) {
-          logger.error("Error removing favorite from Supabase:", err);
-          setFavorites((prev) => [song, ...prev]);
-        }
-      } else {
-        setFavorites((prev) => [song, ...prev]);
-        try {
-          await insertFavorite(uid, song);
-        } catch (err) {
-          logger.error("Error adding favorite to Supabase:", err);
-          setFavorites((prev) => prev.filter((f) => f.id !== song.id && f.url !== song.url));
-        }
+      try {
+        if (isFavorite(song.id) || isFavorite(song.url)) await deleteFavorite(uid, song);
+        else await insertFavorite(uid, song);
+        refresh();
+      } catch (err) {
+        logger.error("Error al actualizar favoritos:", err);
+        toast("No se pudo actualizar el favorito.", "error");
       }
-    },
-    [isLoggedIn, user, favorites]
+    }, [isLoggedIn, user, isFavorite, refresh, toast]
   );
 
+  const [playingAll, setPlayingAll] = useState(false);
   const playFavorites = useCallback(async () => {
-    if (!isLoggedIn || !favorites.length || isPlayerBusy) return;
-    const [first, ...rest] = favorites;
-    await playSong(first);
-    for (const song of rest) {
-      await addToQueue(song);
+    if (!uid || !favorites.length || isPlayerBusy || !isBotOnline || playingAll) return;
+    setPlayingAll(true);
+    try {
+      const signal = new AbortController().signal;
+      const [first, ...rest] = page.more ? await readAll(offset => read(offset, signal)) : favorites;
+      if (!first) return;
+      await playSong(first);
+      for (const song of rest) await addToQueue(song);
+    } catch {
+      toast("No se pudieron reproducir todos los favoritos.", "error");
+    } finally {
+      setPlayingAll(false);
     }
-  }, [isLoggedIn, favorites, isPlayerBusy, playSong, addToQueue]);
+  }, [uid, favorites, isPlayerBusy, isBotOnline, playingAll, playSong, addToQueue, read, page.more, toast]);
 
-  const { importPlaylistToFavorites, removePlaylistFromFavorites } = usePlaylistFavorites(
-    favorites,
-    setFavorites
-  );
+  const { importPlaylistToFavorites, removePlaylistFromFavorites } = usePlaylistFavorites(isFavorite, refresh);
 
   const value = useMemo<FavoritesContextValue>(
     () => ({
-      favorites,
+      favorites, page, order, setOrder, playingAll,
       isLoadingFavorites,
       isFavorite,
       toggleFavorite,
@@ -127,7 +132,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
       playFavorites,
     }),
     [
-      favorites,
+      favorites, page, order, setOrder, playingAll,
       isLoadingFavorites,
       isFavorite,
       toggleFavorite,

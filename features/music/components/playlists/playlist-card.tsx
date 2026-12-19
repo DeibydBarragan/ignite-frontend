@@ -1,4 +1,5 @@
 "use client";
+import { useGuildStore } from "@/features/guild/guild-store";
 
 import { useRef } from "react";
 import type { UserPlaylist } from "@/types/domain";
@@ -45,9 +46,10 @@ export function PlaylistCard({
   const details = useRef<HTMLButtonElement>(null);
   const onOpen = () => { details.current?.focus({ preventScroll: true }); open(); };
   const isThisCardBusy = isPlayingThis || isQueueingThis || isImportingThisFav;
-  const isPlayDisabled = isAnyPlayBusy || isPlayerBusy || isThisCardBusy;
-  const isQueueDisabled = isAnyPlayBusy || isQueueingThis || isPlayingThis;
-  const isFavDisabled = isAnyPlayBusy || isThisCardBusy || favGlobalBusy;
+  const offline = !useGuildStore(s => s.isBotOnline);
+  const isPlayDisabled = offline || isAnyPlayBusy || isPlayerBusy || isThisCardBusy;
+  const isQueueDisabled = offline || isAnyPlayBusy || isQueueingThis || isPlayingThis;
+  const isFavDisabled = offline || isAnyPlayBusy || isThisCardBusy || favGlobalBusy;
   const isDeleteDisabled = isAnyPlayBusy || isThisCardBusy;
 
   const neverSynced = pl.tracks.length === 0;
@@ -56,7 +58,6 @@ export function PlaylistCard({
   return (
     <div className="group relative glass-card flex flex-col justify-between p-3.5">
       <div>
-        {/* Artwork Banner Container */}
         <div
           onClick={onOpen}
           className="relative mb-3 aspect-[16/10] w-full cursor-pointer select-none overflow-hidden rounded-lg bg-raised"
@@ -69,10 +70,8 @@ export function PlaylistCard({
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 380px"
           />
 
-          {/* Gradient Overlay */}
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
 
-          {/* Source Badge */}
           <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5">
             <span className="flex items-center gap-1 rounded-md bg-raised px-2 py-0.5 text-xs font-medium text-fg-2">
               <ListMusic size={14} strokeWidth={1.5} />

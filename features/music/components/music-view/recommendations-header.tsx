@@ -3,7 +3,7 @@
 import type { Song } from "@/types/domain";
 import type { TopSubTab } from "@/types/music";
 import { CoverImage } from "@/components/ui/cover-image";
-import { Flame, Trophy, CalendarDays, RefreshCw, Play, Radio, Star } from "lucide-react";
+import { Flame, Trophy, CalendarDays, RefreshCw, Play, Radio } from "lucide-react";
 
 const SUB_TAB_BASE =
   "px-3 py-1.5 rounded-full text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer shrink-0";
@@ -164,32 +164,6 @@ export function RadioHeader({
           </button>
         )}
       </div>
-    </div>
-  );
-}
-
-export interface FavoritesHeaderProps {
-  favoritesCount: number;
-  isPlayerBusy: boolean;
-  onPlayAll: () => void;
-}
-
-export function FavoritesHeader({ favoritesCount, isPlayerBusy, onPlayAll }: FavoritesHeaderProps) {
-  return (
-    <div className="p-3 rounded-2xl glass-panel flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div className="flex items-center gap-2.5">
-        <div className="w-9 h-9 rounded-lg bg-accent-soft border border-accent/20 flex items-center justify-center shrink-0">
-          <Star size={16} strokeWidth={1.5} className="text-accent" />
-        </div>
-        <div>
-          <h4 className="text-xs font-medium text-fg">Mis favoritos</h4>
-          <p className="text-xs text-fg-2">{favoritesCount} {favoritesCount === 1 ? "canción guardada" : "canciones guardadas"}</p>
-        </div>
-      </div>
-      <button type="button" onClick={onPlayAll} disabled={isPlayerBusy} className={`${PLAY_ALL_BTN} shrink-0 self-end sm:self-auto`}>
-        <Play size={14} strokeWidth={1.5} className="fill-current" />
-        <span>Reproducir todos mis favoritos</span>
-      </button>
     </div>
   );
 }

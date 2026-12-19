@@ -1,4 +1,5 @@
 "use client";
+import { useGuildStore } from "@/features/guild/guild-store";
 
 import type { UserPlaylist } from "@/types/domain";
 import type { PlaylistLiveState } from "@/types/music";
@@ -61,7 +62,8 @@ export function PlaylistDetailModal({
 
   // Si se presiona Play, se bloquean todas las canciones mientras carga.
   // Si se presiona Añadir a la cola o Siguiente, solo se bloquea la actual.
-  const isAnyPlayBusy =
+  const offline = !useGuildStore(s => s.isBotOnline);
+  const isAnyPlayBusy = offline ||
     isPlayerBusy ||
     playingId !== null ||
     Object.values(pendingSongActions).some((a) => a === "play");
@@ -107,7 +109,7 @@ export function PlaylistDetailModal({
               <button
                 type="button"
                 onClick={() => selected && onToggleFav(selected)}
-                disabled={favGlobalBusy}
+                disabled={offline || favGlobalBusy}
                 title={isFav ? "Quitar playlist de favoritos" : "Guardar todos los temas en favoritos"}
                 className={`flex h-8 flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap px-3 text-xs font-medium transition-colors disabled:opacity-50 sm:flex-none ${
                   isFav

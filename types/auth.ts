@@ -1,6 +1,8 @@
 import type { MutableRefObject } from "react";
 import type { DiscordGuild, DiscordUser, VoiceChannel } from "@/types/domain";
 
+export type ConnectionState = "connecting" | "retrying" | "connected" | "empty" | "offline" | "tunnel" | "unknown";
+
 export interface AuthContextValue {
   user: DiscordUser | null;
   isLoggedIn: boolean;
@@ -8,6 +10,7 @@ export interface AuthContextValue {
   loginDiscord: () => Promise<void>;
   logoutDiscord: () => Promise<void>;
   guilds: DiscordGuild[];
+  guildDiscovery: { status: ConnectionState; retry: () => void };
   selectedGuildId: string;
   selectedGuild: DiscordGuild | null;
   setSelectedGuildId: (id: string) => void;

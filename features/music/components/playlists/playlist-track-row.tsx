@@ -201,7 +201,7 @@ export const PlaylistTrackRow = memo(function PlaylistTrackRow({
         <button
           type="button"
           onClick={() => onToggleFavorite(track)}
-          disabled={isBlocked}
+          disabled={isThisTrackBusy}
           title={isFav ? "Quitar de favoritos" : "Guardar en favoritos"}
           aria-label={isFav ? "Quitar de favoritos" : "Guardar en favoritos"}
           className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${

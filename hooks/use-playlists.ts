@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
+import { useLibraryPages } from "./use-library-pages";
 import { useAuth } from "@/context/auth-context";
 import { igniteApi } from "@/lib/ignite-api";
 import type { UserPlaylist } from "@/types/domain";
@@ -16,11 +17,14 @@ import { useToast } from "@/components/ui/toast";
 import type { PlaylistLiveState } from "@/types/music";
 
 export function usePlaylists() {
-  const { user, selectedGuildId } = useAuth();
+  const { user, selectedGuildId, isBotOnline } = useAuth();
   const { toast } = useToast();
 
-  const [playlists, setPlaylists] = useState<UserPlaylist[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const uid = user?.id ?? "";
+  const read = useCallback((offset: number, signal: AbortSignal) =>
+    fetchUserPlaylists(uid, offset, signal), [uid]);
+  const { items: playlists, update: setPlaylists, page } = useLibraryPages(uid, read);
+  const isLoading = page.pending && !playlists.length;
   const [importUrl, setImportUrl] = useState("");
   const [importName, setImportName] = useState("");
   const [isImporting, setIsImporting] = useState(false);
@@ -28,23 +32,6 @@ export function usePlaylists() {
   const [selected, setSelected] = useState<UserPlaylist | null>(null);
   const [live, setLive] = useState<PlaylistLiveState | null>(null);
   const liveForRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    let mounted = true;
-    const load = async () => {
-      setIsLoading(true);
-      try {
-        const data = await fetchUserPlaylists(user?.id);
-        if (mounted) setPlaylists(data);
-      } finally {
-        if (mounted) setIsLoading(false);
-      }
-    };
-    load();
-    return () => {
-      mounted = false;
-    };
-  }, [user?.id]);
 
   const showFeedback = (type: "success" | "error", message: string) => {
     toast(message, type);
@@ -121,6 +108,10 @@ export function usePlaylists() {
   // Abrir detalle = sincronizar con el estado ACTUAL de la plataforma
   const openPlaylist = async (pl: UserPlaylist) => {
     setSelected(pl);
+    if (!isBotOnline || !selectedGuildId) {
+      setLive({ playlistId: pl.id, status: "error", tracks: [], truncated: false });
+      return;
+    }
     if (liveForRef.current === pl.id) return;
     liveForRef.current = pl.id;
     setLive({ playlistId: pl.id, status: "loading", tracks: [], truncated: false });
@@ -152,7 +143,7 @@ export function usePlaylists() {
   };
 
   return {
-    playlists,
+    playlists, page,
     isLoading,
     importUrl,
     setImportUrl,

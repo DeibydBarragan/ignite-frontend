@@ -67,7 +67,7 @@ async function proxy(req: NextRequest, path: string[]) {
     if (err instanceof BotOfflineError) {
       if (path.length === 1 && path[0] === "health") {
         return NextResponse.json(
-          { status: "offline", error: err.message },
+          { status: "offline", code: "BOT_OFFLINE", error: err.message },
           { status: 503 }
         );
       }
@@ -118,7 +118,7 @@ async function proxy(req: NextRequest, path: string[]) {
     upstream = await fetch(target, init);
   } catch {
     if (!req.signal.aborted) invalidateMusicBaseUrlCache();
-    return NextResponse.json({ error: "Music bot unreachable" }, { status: 502 });
+    return NextResponse.json({ error: "Music bot unreachable", code: base.includes(".trycloudflare.com") ? "TUNNEL_DOWN" : "UNREACHABLE" }, { status: 502 });
   }
 
   // Un fallo del proveedor de música no implica que el túnel esté caído.
@@ -142,7 +142,7 @@ async function proxy(req: NextRequest, path: string[]) {
     invalidateMusicBaseUrlCache();
     if (path.length === 1 && path[0] === "health") {
       return NextResponse.json(
-        { status: "offline", error: "Music bot is offline" },
+        { status: "offline", code: upstream.status >= 520 || base.includes(".trycloudflare.com") ? "TUNNEL_DOWN" : "UNREACHABLE", error: "Music bot is offline" },
         { status: 503 }
       );
     }

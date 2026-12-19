@@ -10,15 +10,12 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { Session } from "@supabase/supabase-js";
-import type { DiscordGuild, DiscordUser } from "@/types/domain";
+import type { DiscordGuild } from "@/types/domain";
 import type { AuthContextValue, AuthCoreValue, AuthVoiceStatusLike } from "@/types/auth";
 import { igniteApi } from "@/lib/ignite-api";
-import { supabase } from "@/lib/supabase/client";
 import { publicEnv } from "@/lib/env";
 import { logger } from "@/lib/logger";
-import { extractDiscordUser } from "@/lib/discord-profile";
-import { setApiUserId } from "@/lib/http";
+import { useDiscordSession } from "./use-discord-session";
 import { useDiscordGuilds } from "@/hooks/use-discord-guilds";
 import { useGuildStore } from "@/features/guild/guild-store";
 import { usePoll } from "@/hooks/use-poll";
@@ -26,9 +23,7 @@ import { usePoll } from "@/hooks/use-poll";
 const AuthCoreContext = createContext<AuthCoreValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<DiscordUser | null>(null);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [isLoadingAuth, setIsLoadingAuth] = useState(true);
+  const { user, setUser, isLoggedIn, isLoadingAuth, loginDiscord, logoutDiscord } = useDiscordSession();
   const [guilds, setGuilds] = useState<DiscordGuild[]>([]);
   const [selectedGuildId, setSelectedGuildIdState] = useState<string>(
     publicEnv.NEXT_PUBLIC_DEFAULT_GUILD_ID ?? ""
@@ -62,99 +57,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     botVoiceChannelRef.current = status.bot;
   }, []);
 
+  const guildDiscovery = useDiscordGuilds(user?.id, setGuilds, setSelectedGuildIdState);
   usePoll(
-    async () => {
+    async (signal) => {
       if (!isLoggedIn || !user || !selectedGuildId) return;
       const status = await igniteApi.getVoiceStatus(selectedGuildId, user.id);
-      if (status) applyVoiceStatus(status);
+      if (!signal.aborted && status) applyVoiceStatus(status);
     },
     {
-      enabled: isLoggedIn && Boolean(user) && Boolean(selectedGuildId),
+      enabled: guildDiscovery.status === "connected" && isLoggedIn && Boolean(user) && Boolean(selectedGuildId),
       intervalMs: 3000,
       immediate: true,
     }
   );
 
-  useDiscordGuilds(isLoggedIn, setGuilds, setSelectedGuildIdState);
 
   useEffect(() => {
     useGuildStore.getState().setSelectedGuildId(selectedGuildId);
   }, [selectedGuildId]);
 
-  useEffect(() => {
-    const applySession = (session: Session | null) => {
-      if (session?.user) {
-        const discordUser = extractDiscordUser(session.user);
-        setUser(discordUser);
-        setApiUserId(discordUser.id);
-        setIsLoggedIn(true);
-      } else {
-        setUser(null);
-        setApiUserId(null);
-        setIsLoggedIn(false);
-      }
-      setIsLoadingAuth(false);
-    };
-
-    supabase.auth.getSession().then(({ data }: { data: { session: Session | null } }) => {
-      applySession(data.session);
-    });
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event: string, session: Session | null) => {
-      applySession(session);
-    });
-
-    return () => {
-      subscription.unsubscribe();
-    };
-  }, []);
-
-  usePoll(
-    async () => {
-      try {
-        const health = await igniteApi.getHealth();
-        setIsBotOnline(Boolean(health));
-      } catch {
-        setIsBotOnline(false);
-      }
-    },
-    {
-      enabled: true,
-      intervalMs: 15000,
-      immediate: true,
-    }
-  );
-
-  const loginDiscord = useCallback(async () => {
-    try {
-      await supabase.auth.signInWithOAuth({
-        provider: "discord",
-        options: {
-          redirectTo:
-            typeof window !== "undefined"
-              ? `${window.location.origin}/auth/callback`
-              : undefined,
-        },
-      });
-    } catch (err) {
-      logger.error("Discord login error:", err);
-    }
-  }, []);
-
-  const logoutDiscord = useCallback(async () => {
-    try {
-      await supabase.auth.signOut();
-      setUser(null);
-      setApiUserId(null);
-      setIsLoggedIn(false);
-    } catch (err) {
-      logger.error("Logout error:", err);
-    }
-  }, []);
-
-  const selectedGuild = guilds.find((g) => g.id === selectedGuildId) || guilds[0] || null;
+  const selectedGuild = isLoggedIn ? guilds.find((g) => g.id === selectedGuildId) || guilds[0] || null : null;
   const currentVoiceChannel = isVoiceConnected
     ? selectedGuild?.voiceChannels.find((vc) => vc.id === currentVoiceChannelId) ||
       selectedGuild?.voiceChannels[0] ||
@@ -182,7 +104,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           : null
       );
     },
-    [isLoggedIn, selectedGuild]
+    [isLoggedIn, selectedGuild, setUser]
   );
 
   const joinVoice = useCallback(
@@ -243,6 +165,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loginDiscord,
       logoutDiscord,
       guilds,
+      guildDiscovery,
       selectedGuildId,
       selectedGuild,
       setSelectedGuildId,
@@ -270,6 +193,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loginDiscord,
       logoutDiscord,
       guilds,
+      guildDiscovery,
       selectedGuildId,
       selectedGuild,
       isVoiceConnected,

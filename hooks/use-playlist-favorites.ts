@@ -18,8 +18,8 @@ export interface PlaylistFavoritesValue {
 }
 
 export function usePlaylistFavorites(
-  favorites: Song[],
-  setFavorites: React.Dispatch<React.SetStateAction<Song[]>>
+  isFavorite: (key: string) => boolean,
+  refresh: () => void
 ): PlaylistFavoritesValue {
   const { isLoggedIn, user, selectedGuildId } = useAuthCore();
 
@@ -41,7 +41,7 @@ export function usePlaylistFavorites(
       }
 
       const fresh: Song[] = tracks
-        .filter((t) => Boolean(t?.url) && !favorites.some((f) => f.id === t.id || f.url === t.url))
+        .filter((t) => Boolean(t?.url) && !isFavorite(t.id) && !isFavorite(t.url))
         .map((t) => ({
           id: t.id || t.url,
           title: t.title || "Sin título",
@@ -60,16 +60,14 @@ export function usePlaylistFavorites(
         return { added: 0, skipped: tracks.length, total: tracks.length, error: null };
       }
 
-      setFavorites((prev) => [...fresh, ...prev]);
 
       try {
         await insertFavoriteRows(uid, fresh);
+        refresh();
       } catch (err) {
         const { logger } = await import("@/lib/logger");
         logger.error("Error importing playlist to favorites:", err);
-        const freshIds = new Set(fresh.map((s) => s.id));
-        setFavorites((prev) => prev.filter((s) => !freshIds.has(s.id)));
-        return {
+          return {
           added: 0,
           skipped: tracks.length - fresh.length,
           total: tracks.length,
@@ -84,7 +82,7 @@ export function usePlaylistFavorites(
         error: null,
       };
     },
-    [isLoggedIn, user, favorites, selectedGuildId, setFavorites]
+    [isLoggedIn, user, isFavorite, selectedGuildId, refresh]
   );
 
   const removePlaylistFromFavorites = useCallback(
@@ -108,25 +106,24 @@ export function usePlaylistFavorites(
       const targetUrls = new Set(targetTracks.map((t) => t.url).filter(Boolean));
       const targetIds = new Set(targetTracks.map((t) => t.id).filter(Boolean));
 
-      const toRemove = favorites.filter((f) => targetUrls.has(f.url) || targetIds.has(f.id));
+      const toRemove = targetTracks.filter(t => isFavorite(t.id) || isFavorite(t.url));
       if (toRemove.length === 0) {
         return { removed: 0, error: null };
       }
 
-      setFavorites((prev) => prev.filter((f) => !targetUrls.has(f.url) && !targetIds.has(f.id)));
 
       try {
         await deleteFavoritesByKeys(uid, Array.from(targetUrls), Array.from(targetIds));
+        refresh();
       } catch (err) {
         const { logger } = await import("@/lib/logger");
         logger.error("Error removing playlist favorites from Supabase:", err);
-        setFavorites((prev) => [...toRemove, ...prev]);
-        return { removed: 0, error: "Error al eliminar de favoritos. Inténtalo de nuevo." };
+          return { removed: 0, error: "Error al eliminar de favoritos. Inténtalo de nuevo." };
       }
 
       return { removed: toRemove.length, error: null };
     },
-    [isLoggedIn, user, favorites, selectedGuildId, setFavorites]
+    [isLoggedIn, user, isFavorite, selectedGuildId, refresh]
   );
 
   return { importPlaylistToFavorites, removePlaylistFromFavorites };
