@@ -1,31 +1,24 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { z } from "zod";
+import { getMix, resolveVideo } from "../../lib/station";
 import { Button } from "@/components/ui/button";
 import { GlassModal } from "@/components/ui/glass-modal";
 import { useToast } from "@/components/ui/toast";
 import { usePersonal } from "../../hooks/use-personal";
-import { httpRequest } from "@/lib/http";
-import { songSchema } from "@/lib/schemas/music";
-import { igniteApi, musicUrl } from "@/lib/ignite-api";
 import { rankMix, type MixOptions } from "@/lib/playlist-mix";
 import { personalList, videoId } from "@/lib/playlist-studio";
 import type { Song } from "@/types/domain";
 import { details } from "./personal-card";
 
 async function generate(seed: Song, options: MixOptions, signal: AbortSignal) {
-  let id = videoId(seed.url);
-  if (!id) {
-    const matches = await igniteApi.searchVideos((seed.artist + " " + seed.title).slice(0,100), 3);
-    id = matches.map(s => videoId(s.url)).find(Boolean) ?? "";
-  }
+  let id = await resolveVideo(seed, signal);
   const pool: Song[] = [];
   const visited = new Set<string>();
   let mix = [seed];
   while (id && visited.size < 4 && !signal.aborted) {
     visited.add(id);
-    const response = await httpRequest(musicUrl("playlists/mix/" + id), z.object({ tracks: z.array(songSchema) }), { signal });
+    const response = await getMix(id, signal);
     if (!response.ok) break;
     pool.push(...response.data.tracks);
     mix = rankMix(seed, pool, options);

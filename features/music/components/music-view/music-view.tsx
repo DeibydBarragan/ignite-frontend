@@ -1,5 +1,4 @@
 "use client";
-
 import { useState, useMemo, useRef } from "react";
 import { useArtistSupport } from "@/lib/discovery-rollout";
 import { z } from "zod";
@@ -10,9 +9,9 @@ import { useQueueActions } from "@/hooks/use-queue-actions";
 import { useUrlImport } from "@/hooks/use-url-import";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { usePlaylists } from "@/hooks/use-playlists";
-import { useRadioFeed } from "../../hooks/use-radio-feed";
-import { useRecommendations } from "@/features/music/hooks/use-recommendations";
-import { detectPlatform } from "@/lib/formatters";
+import { StationContext, useStation } from "../../hooks/use-station";
+import { RadioControls } from "./radio-controls";
+import { detectPlatform, getPlaybackQuery } from "@/lib/formatters";
 import { STORAGE_KEYS } from "@/lib/storage-keys";
 import { useToast } from "@/components/ui/toast";
 import { MusicHome } from "./music-home";
@@ -42,7 +41,7 @@ export function MusicView() {
   const pendingAction = usePlayerStore((s) => s.pendingAction);
   const currentSong = usePlayerStore((s) => s.currentSong);
   const { favorites, page } = useFavorites();
-  const { playSong, addToQueue } = useQueueActions();
+  const { queueMany } = useQueueActions();
   const importUrlSong = useUrlImport();
   const { toast } = useToast();
 
@@ -56,7 +55,6 @@ export function MusicView() {
     "week",
     z.enum(["week", "month", "all"])
   );
-
   const [searchInput, setSearchInput] = useState("");
   const artistsEnabled = useArtistSupport();
   const [preferredScope, setSearchScope] = useLocalStorage<SearchScope>(
@@ -64,27 +62,18 @@ export function MusicView() {
     "all",
     z.enum(["all", "favorites", "youtube", "playlists", "artists"])
   );
-
   const searchScope = !artistsEnabled && preferredScope === "artists" ? "all" : preferredScope;
   const radioSongKey = activeTab === "radio" ? currentSong?.id : undefined;
-  const { recSongs: initialSongs, basedOnSong, isLoadingRecs, refresh: refreshRecs } = useRecommendations({
-    activeTab,
-    topSubTab,
-    selectedGuildId: connected ? selectedGuildId : undefined,
-    radioSongKey,
-  });
-
   const isImporting = isPlayerBusy && (pendingAction === "queue" || pendingAction === "playNext");
   const detectedPlatform = useMemo(() => detectInputPlatform(searchInput.trim()), [searchInput]);
   const isUrl = detectedPlatform !== null;
-
   const playlistsState = usePlaylists();
   const query = searchInput.trim();
   const isSearchActive = !isUrl && query.length >= 2;
   const matches = useFavoriteMatches(favorites, page.more && isSearchActive && ["all", "favorites"].includes(searchScope) ? query : "");
   useCompleteLibrary(isSearchActive && searchScope === "playlists", playlistsState.page);
-  const radio = useRadioFeed(initialSongs, basedOnSong, activeTab === "radio" && !isLoadingRecs && !isSearchActive);
-  const recSongs = activeTab === "radio" ? radio.songs : initialSongs;
+  const radio = useStation({activeTab, topSubTab, selectedGuildId: connected ? selectedGuildId : undefined, radioSongKey}, isSearchActive);
+  const { station, loading: isLoadingRecs, songs: recSongs, seed: basedOnSong, refresh: refreshRecs } = radio;
   const returnY = useRef<number | null>(null);
   const searchArtist = (name: string) => {
     if ((activeTab === "favorites" || activeTab === "home") && !isSearchActive) returnY.current = window.scrollY;
@@ -93,32 +82,31 @@ export function MusicView() {
     catalogScrollRef.current?.scrollIntoView({ block: "start" });
   };
 
+  const [starting, setStarting] = useState(false);
   const playAllRecs = async () => {
-    if (isPlayerBusy || recSongs.length === 0) return;
+    if (starting || isPlayerBusy || !recSongs.length) return;
     const [first, ...rest] = recSongs;
-    await playSong(first);
-    for (const song of rest) {
-      await addToQueue(song);
-    }
+    setStarting(true);
+    try {
+      const result = await importUrlSong(getPlaybackQuery(first), { skip: true });
+      if (!result.success) return toast(result.message, "error");
+      if (rest.length && await queueMany(rest) < rest.length) toast("Solo se pudo añadir parte de la selección.", "error");
+    } finally { setStarting(false); }
   };
 
   const displayedSongs = activeTab === "favorites" ? favorites : recSongs;
   const itemsPerPage = 12;
   const catalogScrollRef = useRef<HTMLDivElement | null>(null);
-
   const pageResetKey = `${activeTab}|${topSubTab}|${isSearchActive ? `${searchScope}|${searchInput}` : ""}`;
   const [pageState, setPageState] = useState({ key: "", page: 1 });
   const currentPage = pageState.key === pageResetKey ? pageState.page : 1;
   const setCurrentPage = (page: number) => setPageState({ key: pageResetKey, page });
-
   const totalPages = Math.max(1, Math.ceil(displayedSongs.length / itemsPerPage));
   const safeCurrentPage = Math.min(currentPage, totalPages);
-
   const paginatedItems = useMemo(() => {
     const start = (safeCurrentPage - 1) * itemsPerPage;
     return displayedSongs.slice(start, start + itemsPerPage);
   }, [displayedSongs, safeCurrentPage, itemsPerPage]);
-
   const goToPage = (page: number) => {
     const target = Math.max(1, Math.min(page, totalPages));
     setCurrentPage(target);
@@ -131,7 +119,6 @@ export function MusicView() {
     if (isPlayerBusy) return;
     const query = rawQuery.trim();
     if (!query) return;
-
     try {
       const res = await importUrlSong(query, { next: opts?.next, skip: opts?.skip });
       if (res.success) {
@@ -148,6 +135,7 @@ export function MusicView() {
   const handleTabChange = (tab: MusicSubTab) => {
     // Elegir una pestaña sale de la búsqueda y sincroniza el ámbito
     setSearchInput("");
+    if (tab !== "radio") radio.select(null);
     setActiveTab(tab);
     const position = returnY.current;
     returnY.current = null;
@@ -158,8 +146,13 @@ export function MusicView() {
       setSearchScope("all");
     }
   };
-
   return (
+    <StationContext.Provider value={next => {
+      playlistsState.closeModal();
+      radio.select(next);
+      handleTabChange("radio");
+      catalogScrollRef.current?.scrollIntoView({ block: "start" });
+    }}>
     <div className="space-y-4">
       {!connected && <ConnectionNotice state={guildDiscovery.status} />}
       <MusicSearchBar
@@ -180,35 +173,35 @@ export function MusicView() {
             favoritesCount={page.total}
             radioSongsCount={activeTab === "radio" ? recSongs.length : 0}
             topSongsCount={activeTab === "top" ? recSongs.length : 0}
-            hasActiveRadio={currentSong !== null}
+            customRadio={!!station} hasActiveRadio={!station && currentSong !== null}
             scrollRef={catalogScrollRef}
           />
         }
       />
-
       {connected && !isSearchActive && activeTab === "radio" && (
-        <RadioHeader
+        <>
+        <RadioControls station={station} library={playlistsState} songs={isLoadingRecs ? [] : recSongs} />
+        <RadioHeader station={station}
           basedOnSong={basedOnSong}
           isLoadingRadio={isLoadingRecs}
           radioSongsCount={recSongs.length}
-          isPlayerBusy={isPlayerBusy}
+          isPlayerBusy={isPlayerBusy || starting}
           onRefresh={refreshRecs}
           onPlayAll={playAllRecs}
         />
+        </>
       )}
-
       {connected && !isSearchActive && activeTab === "top" && (
         <TopSongsHeader
           topSubTab={topSubTab}
           onTopSubTabChange={setTopSubTab}
           isLoadingTop={isLoadingRecs}
           topSongsCount={recSongs.length}
-          isPlayerBusy={isPlayerBusy}
+          isPlayerBusy={isPlayerBusy || starting}
           onRefresh={refreshRecs}
           onPlayAll={playAllRecs}
         />
       )}
-
       {!connected && !isSearchActive && (activeTab === "radio" || activeTab === "top") ? (
         activeTab === "top" && !["connecting", "retrying"].includes(guildDiscovery.status) ? <SavedActivity /> : null
       ) : isSearchActive ? (
@@ -221,6 +214,8 @@ export function MusicView() {
           onScopeChange={setSearchScope}
           onSearchArtist={searchArtist}
         />
+      ) : station && !isLoadingRecs && !recSongs.length ? (
+        <p role="status" className="glass-panel p-8 text-center text-sm text-fg-2">No hay recomendaciones disponibles. Vuelve a sintonizar o cambia la base de la radio.</p>
       ) : activeTab === "home" ? (
         <MusicHome playlists={playlistsState} navigate={tab => { if (tab === "top") setTopSubTab("week"); handleTabChange(tab); }}
           onArtist={artistsEnabled ? searchArtist : undefined} />
@@ -244,5 +239,6 @@ export function MusicView() {
         />
       )}
     </div>
+    </StationContext.Provider>
   );
 }

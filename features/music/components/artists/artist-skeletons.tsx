@@ -5,7 +5,7 @@ import { SongCardSkeleton } from "../song-card";
 export const ARTIST_GRID = "grid gap-2 sm:grid-cols-2 lg:grid-cols-3";
 export const RELEASE_GRID = "grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5";
 export const TOP_GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5";
-export const FEATURE_GRID = "grid items-start gap-6 lg:grid-cols-[minmax(210px,1fr)_minmax(0,4fr)]";
+export const FEATURE_GRID = "grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(230px,25%)]";
 export const HERO_SIZE = "min-h-48 sm:min-h-64";
 
 export function ArtistRowsSkeleton({ compact = false, more = false }: { compact?: boolean; more?: boolean }) {
@@ -65,12 +65,13 @@ export function ArtistProfileSkeleton() {
         <Skeleton className="h-4 w-1/2 max-w-sm" />
         <Skeleton className="h-11 w-full" />
       </div>
+      <div className="min-w-0 space-y-3" aria-hidden="true">
+        <Skeleton className="my-1 h-5 w-52" />
+        <CatalogSkeleton songs preview />
+      </div>
       <div className={FEATURE_GRID} aria-hidden="true">
+        <div className="space-y-3"><Skeleton className="h-6 w-48" /><Skeleton className="h-20 w-full" /></div>
         <PresentingSkeleton />
-        <div className="min-w-0 space-y-3">
-          <Skeleton className="my-1 h-5 w-52" />
-          <CatalogSkeleton songs preview />
-        </div>
       </div>
       <div className="space-y-3" aria-hidden="true">
         <Skeleton className="h-5 w-28" />

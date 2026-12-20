@@ -1,5 +1,6 @@
 "use client";
 
+import type { Station } from "../../lib/station";
 import type { Song } from "@/types/domain";
 import type { TopSubTab } from "@/types/music";
 import { CoverImage } from "@/components/ui/cover-image";
@@ -91,6 +92,7 @@ export function TopSongsHeader({
 }
 
 export interface RadioHeaderProps {
+  station: Station | null;
   basedOnSong: Song | null;
   isLoadingRadio: boolean;
   radioSongsCount: number;
@@ -100,6 +102,7 @@ export interface RadioHeaderProps {
 }
 
 export function RadioHeader({
+  station,
   basedOnSong,
   isLoadingRadio,
   radioSongsCount,
@@ -117,12 +120,12 @@ export function RadioHeader({
             </div>
             <div className="min-w-0">
               <span className="text-xs font-medium text-accent flex items-center gap-1.5">
-                <span className="led" aria-hidden="true" />
-                Radio en vivo generada a partir de
+                {!station && <span className="led" aria-hidden="true" />}
+                {station ? station.mode === "playlist" ? "Radio basada en la playlist" : "Radio basada en la canción" : "Radio en vivo generada a partir de"}
               </span>
               <p className="text-xs font-medium text-fg truncate">
-                {basedOnSong.title}{" "}
-                <span className="font-normal text-fg-2">— {basedOnSong.artist}</span>
+                {station?.name ?? basedOnSong.title}{" "}
+                <span className="font-normal text-fg-2">{station?.mode === "playlist" ? "· " + station.tracks.length + " temas" : "— " + basedOnSong.artist}</span>
               </p>
             </div>
           </>

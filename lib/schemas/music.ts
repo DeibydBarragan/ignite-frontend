@@ -221,6 +221,9 @@ export const artistProfileSchema = z.object({
   artist: artistSchema,
   description: z.string().optional(),
   songs: preview(discoverySongSchema).optional(),
+  related: z.array(artistSchema).optional(),
+  latest: releaseSchema.optional(),
+  appearances: z.array(releaseSchema).optional(),
   albums: preview(releaseSchema).optional(),
   singles: preview(releaseSchema).optional(),
   // Ausente si falta resolverlo, null si se ha confirmado que no hay lista.

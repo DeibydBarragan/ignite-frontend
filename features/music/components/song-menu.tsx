@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, type MouseEvent } from "react";
+import { StationContext } from "../hooks/use-station";
+import { useContext, useState, type MouseEvent } from "react";
 import dynamic from "next/dynamic";
-import { Sparkles, Ellipsis, Link2, ListMusic, ListPlus, Play, Plus, Star, UserRound, Disc3 } from "lucide-react";
+import { Radio, Sparkles, Ellipsis, Link2, ListMusic, ListPlus, Play, Plus, Star, UserRound, Disc3 } from "lucide-react";
 import { useFavorites } from "@/context/favorites-context";
 import { useQueueActions } from "@/hooks/use-queue-actions";
 import { useToast } from "@/components/ui/toast";
@@ -41,6 +42,7 @@ export function useSongMenu(props: Props | null) {
 }
 
 function SongMenu({ song, onArtist, blocked, album, close }: Props & {close: () => void}) {
+  const start = useContext(StationContext);
   const { isFavorite, toggleFavorite } = useFavorites();
   const { toast } = useToast();
   const { playSong, playNext, addToQueue } = useQueueActions();
@@ -62,6 +64,8 @@ function SongMenu({ song, onArtist, blocked, album, close }: Props & {close: () 
     { label: "Añadir a la cola", icon: Plus, run: () => addToQueue(song), playback: true },
     { label: fav ? "Quitar de favoritos" : "Guardar en favoritos", icon: Star, run: () => toggleFavorite(song) },
     { label: "Añadir a playlist", icon: ListMusic, run: () => setAdding(true), keep: true },
+    ...(start ? [{ label: "Radio de canción", icon: Radio,
+      run: () => start({ mode: "song", name: song.title, tracks: [song] }) }] : []),
     { label: "Crear playlist desde esta canción", icon: Sparkles, run: () => generate(true), keep: true },
     ...(onArtist ? [{ label: "Ver artista", icon: UserRound,
       run: () => onArtist(song.artists?.[0] ?? { name: song.artist }) }] : []),

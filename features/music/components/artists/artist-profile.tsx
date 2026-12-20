@@ -1,5 +1,8 @@
 "use client";
 
+import { useQueueActions } from "@/hooks/use-queue-actions";
+import { useGuildStore } from "@/features/guild/guild-store";
+import { Connections, Discography, NewReleases, recentReleases } from "./artist-discovery";
 import { BookmarkButton } from "../bookmark-button";
 
 import { useState } from "react";
@@ -28,7 +31,9 @@ interface Props {
   onArtist: ArtistAction;
 }
 
-function Hero({ artist, description }: { artist: Artist; description?: string }) {
+function Hero({ artist, description, track }: { artist: Artist; description?: string; track?: CreditedSong }) {
+  const { playSong } = useQueueActions();
+  const online = useGuildStore(s => s.isBotOnline);
   const [expanded, setExpanded] = useState(false);
   return (
     <header className="space-y-3">
@@ -42,7 +47,10 @@ function Hero({ artist, description }: { artist: Artist; description?: string })
         <div className="min-w-0 text-white">
           <h2 className="text-4xl font-bold tracking-tight [overflow-wrap:anywhere] sm:text-6xl">{artist.name}</h2>
           {artist.subtitle && <p className="mt-2 text-sm font-medium text-white/90">{artist.subtitle}</p>}
-          <BookmarkButton item={{ kind: "artist", value: artist }} />
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            {track && <Button variant="solid" isDisabled={!online} onPress={() => playSong(track).catch(() => { /* La cola informa del error. */ })}>Reproducir</Button>}
+            <BookmarkButton item={{ kind: "artist", value: artist }} />
+          </div>
         </div>
       </div>
       {description && (
@@ -59,6 +67,7 @@ function Hero({ artist, description }: { artist: Artist; description?: string })
 export function ArtistProfile({ artist, open, onArtist, playlists, hidden }: Props & { hidden: boolean; playlists: ReturnType<typeof usePlaylists> }) {
   const { profile, error, retry } = useArtistProfile(artist.artistId);
   const [query, setQuery] = useState("");
+  const [guestsOnly, filterGuests] = useState(false);
   if (!profile && !error) return <ArtistProfileSkeleton />;
   const loadingPlaylist = !!profile && !error && profile.presenting === undefined;
   const heading = (kind: Collection) => (
@@ -73,9 +82,12 @@ export function ArtistProfile({ artist, open, onArtist, playlists, hidden }: Pro
     </div>
   );
   const { songs, presenting } = profile ?? {};
+  const recent = profile ? recentReleases(profile) : [];
+  const collaborations = songs?.results.filter(s => s.artists?.some(a => a.artistId === artist.artistId) &&
+    s.artists.some(a => a.artistId !== artist.artistId)) ?? [];
   return (
     <div className="space-y-7">
-      <Hero artist={profile?.artist ?? artist} description={profile?.description} />
+      <Hero artist={profile?.artist ?? artist} description={profile?.description} track={songs?.results[0]} />
       {profile && <ArtistSearch value={query} onChange={setQuery} name={profile.artist.name} />}
       {error && !query.trim() && <div role="status" className="flex items-center gap-3 text-sm text-fg-2">
         {error === "profile" ? "No se pudo abrir el perfil." : "No se pudo consultar Presenting."}
@@ -85,23 +97,30 @@ export function ArtistProfile({ artist, open, onArtist, playlists, hidden }: Pro
         <ArtistMatches query={query.trim()} profile={profile} hidden={hidden} open={open} onArtist={onArtist} />
       ) : (
         <div className="space-y-7">
-          <div className={presenting || loadingPlaylist ? FEATURE_GRID : ""}>
-            {loadingPlaylist && <PresentingSkeleton />}
-            {presenting && <div className="max-w-xs"><Presenting item={presenting} playlists={playlists} /></div>}
-            {songs && <section className="min-w-0 space-y-3" aria-label="Canciones más escuchadas">
+          {songs && <section className="min-w-0 space-y-3" aria-label="Canciones más escuchadas">
               {heading("songs")}
+              {!!collaborations.length && <button type="button" aria-pressed={guestsOnly}
+                className={guestsOnly ? "rounded-full bg-accent px-3 py-1 text-xs text-accent-ink" : "glass-btn px-3 py-1 text-xs"}
+                onClick={() => filterGuests(!guestsOnly)}>Colaboraciones · {collaborations.length}</button>}
               <div className={TOP_GRID}>
-                {songs.results.map(song => <SongCard key={song.id} song={song} onArtist={onArtist} />)}
+                {(guestsOnly ? collaborations : songs.results).map(song => <SongCard key={song.id} song={song} onArtist={onArtist} />)}
               </div>
             </section>}
-          </div>
+          {profile && <div className={(presenting || loadingPlaylist) && recent.length ? FEATURE_GRID : ""}>
+            <NewReleases recent={recent} profile={profile} open={open} />
+            {loadingPlaylist && <PresentingSkeleton />}
+            {presenting && <div className="max-w-xs"><Presenting item={presenting} playlists={playlists} /></div>}
+          </div>}
+          {profile && <Discography profile={profile} open={open}>
           {(["albums", "singles"] as const).map(kind => profile?.[kind] && (
             <section key={kind} className="space-y-3" aria-label={sectionTitle[kind]}>
               {heading(kind)}
               <Releases items={profile[kind].results} open={open} />
             </section>
           ))}
-          {profile && !songs && !profile.albums && !profile.singles && presenting === null && (
+          </Discography>}
+          {profile && <Connections profile={profile} open={open} onArtist={onArtist} />}
+          {profile && !profile.latest && !profile.appearances?.length && !songs && !profile.albums && !profile.singles && presenting === null && (
             <p className="text-sm text-fg-2">Este perfil aún no tiene música disponible.</p>
           )}
         </div>

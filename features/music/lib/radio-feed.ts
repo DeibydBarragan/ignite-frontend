@@ -1,3 +1,4 @@
+import { songKey } from "@/lib/playlist-studio";
 import { discoveryApi } from "@/lib/music-discovery";
 import type { Song } from "@/types/domain";
 import { featuredArtist } from "./artist-catalog";
@@ -11,28 +12,29 @@ interface Source {
 export interface RadioFeed {
   songs: Song[];
   sources: Source[];
+  excluded?: Song[];
 }
 
-export function appendUnique(current: Song[], batch: Song[], seed: Song | null) {
-  const known = seed ? [...current, seed] : current;
+export function appendUnique(current: Song[], batch: Song[], seed: Song | null, excluded: Song[] = []) {
+  const known = [...current, ...excluded, ...(seed ? [seed] : [])];
   const ids = new Set(known.map(song => song.id));
-  const urls = new Set(known.map(song => song.url));
+  const urls = new Set(known.map(songKey));
   return [...current, ...batch.filter(song => {
-    if (ids.has(song.id) || (song.url && urls.has(song.url))) return false;
+    if (ids.has(song.id) || urls.has(songKey(song))) return false;
     ids.add(song.id);
-    urls.add(song.url);
+    urls.add(songKey(song));
     return true;
   })];
 }
 
-export function startRadio(initial: Song[], seed: Song | null): RadioFeed {
+export function startRadio(initial: Song[], seed: Song | null, excluded?: Song[]): RadioFeed {
   const names = new Map<string, Source>();
   for (const song of seed ? [seed, ...initial] : initial) {
     const name = song.artist.replace(/(?:\s*-\s*Topic|VEVO)$/i, "").trim();
     if (name.length < 2 || name.length > 100 || /^(youtube|desconocido|unknown|https?:)/i.test(name)) continue;
     names.set(name.toLowerCase(), { name });
   }
-  return { songs: appendUnique([], initial, seed), sources: [...names.values()] };
+  return { songs: appendUnique([], initial, seed, excluded), excluded, sources: [...names.values()] };
 }
 
 async function fromArtist(source: Source, signal: AbortSignal) {
@@ -68,8 +70,8 @@ export async function extendRadio(feed: RadioFeed, seed: Song | null, signal: Ab
     const length = Math.max(...pages.map(page => page.songs?.length ?? 0));
     const mixed = Array.from({ length }, (_, i) =>
       pages.flatMap(page => page.songs?.[i] ? [page.songs[i]] : []));
-    songs = appendUnique(songs, mixed.flat(), seed);
+    songs = appendUnique(songs, mixed.flat(), seed, feed.excluded);
     if (songs.length > feed.songs.length) break;
   }
-  return { feed: { songs, sources } };
+  return { feed: { songs, sources, excluded: feed.excluded } };
 }

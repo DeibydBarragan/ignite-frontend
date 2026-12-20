@@ -9,7 +9,7 @@ export function Releases({ items, open }: { items: Release[]; open: Navigate }) 
       {items.map(release => (
         <button type="button" key={release.albumId} onClick={() => open({ type: "album", release })}
           aria-label={`Abrir ${release.title}${release.year ? ", " + release.year : ""}`}
-          className="group min-w-0 cursor-pointer rounded-lg text-left focus-visible:outline-accent">
+          className="group min-w-0 scroll-mt-28 scroll-mb-52 cursor-pointer rounded-lg text-left focus-visible:outline-accent">
           <CoverImage className="mb-2 aspect-square w-full rounded-lg" src={release.cover} alt={release.title}
             imgClassName="motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-105" />
           <span className="block truncate text-sm font-semibold text-fg group-hover:text-accent">{release.title}</span>

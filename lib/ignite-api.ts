@@ -119,13 +119,13 @@ class IgniteApiClient extends MusicPlayerApi {
     return res.data;
   }
 
-  async getSuggestions(query: string): Promise<string[]> {
+  async getSuggestions(query: string, signal?: AbortSignal): Promise<string[]> {
     const q = query.trim();
     if (q.length < 2 || q.length > 100 || /^https?:\/\//i.test(q)) return [];
     const res = await httpRequest(
       musicUrl(`search/suggest?q=${encodeURIComponent(q)}`),
       suggestionsResponseSchema,
-      { method: "GET", timeoutMs: 5000 }
+      { method: "GET", timeoutMs: 5000, signal }
     );
     if (!res.ok) return [];
     return res.data.suggestions;
@@ -143,13 +143,13 @@ class IgniteApiClient extends MusicPlayerApi {
     return res.data.results;
   }
 
-  async searchVideos(query: string, limit = 6): Promise<Song[]> {
+  async searchVideos(query: string, limit = 6, signal?: AbortSignal): Promise<Song[]> {
     const q = query.trim();
     if (q.length < 2 || q.length > 100 || /^https?:\/\//i.test(q)) return [];
     const res = await httpRequest(
       musicUrl(`search?q=${encodeURIComponent(q)}&limit=${limit}`),
       searchResponseSchema,
-      { method: "GET", timeoutMs: 8000 }
+      { method: "GET", timeoutMs: 8000, signal }
     );
     if (!res.ok) return [];
     return res.data.results;

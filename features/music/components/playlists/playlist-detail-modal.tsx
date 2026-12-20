@@ -1,10 +1,10 @@
 "use client";
 import { useState } from "react";
 import { AddToPlaylist } from "./add-to-playlist";
+import { PlaylistRadio } from "../music-view/radio-controls";
 import { Button } from "@/components/ui/button";
 import { matchesLibrary } from "@/lib/saved-library";
 import { useGuildStore } from "@/features/guild/guild-store";
-
 import type { UserPlaylist } from "@/types/domain";
 import type { PlaylistLiveState } from "@/types/music";
 import { usePlayerStore } from "@/features/music/stores/player-store";
@@ -25,7 +25,6 @@ import {
   Plus,
   AlertCircle,
 } from "lucide-react";
-
 export interface PlaylistDetailModalProps {
   playlist: UserPlaylist | null;
   live: PlaylistLiveState | null;
@@ -41,7 +40,6 @@ export interface PlaylistDetailModalProps {
   onPlayNextPlaylist?: (playlist: UserPlaylist) => void;
   onPlayPlaylist: (playlist: UserPlaylist) => void;
 }
-
 export function PlaylistDetailModal({
   playlist: selected,
   live,
@@ -63,7 +61,6 @@ export function PlaylistDetailModal({
   const pendingSongActions = useQueueStore((s) => s.pendingSongActions);
   const { isFavorite, toggleFavorite } = useFavorites();
   const { playSong, playNext, addToQueue } = useQueueActions();
-
   // Si se presiona Play, se bloquean todas las canciones mientras carga.
   // Si se presiona Añadir a la cola o Siguiente, solo se bloquea la actual.
   const offline = !useGuildStore(s => s.isBotOnline);
@@ -71,7 +68,6 @@ export function PlaylistDetailModal({
     isPlayerBusy ||
     playingId !== null ||
     Object.values(pendingSongActions).some((a) => a === "play");
-
   const [adding, add] = useState(false);
   const [filter, search] = useState({ id: "", value: "" });
   const query = selected?.id === filter.id ? filter.value : "";
@@ -83,7 +79,6 @@ export function PlaylistDetailModal({
     !query || matchesLibrary(query, track.title, track.artist));
   const isSyncing = !!selected && (!live || live.playlistId !== selected.id || live.status === "loading");
   const syncFailed = !!selected && !!live && live.playlistId === selected.id && live.status === "error";
-
   return (
     <GlassModal
       isOpen={!!selected}
@@ -113,7 +108,6 @@ export function PlaylistDetailModal({
                 <ExternalLink size={14} strokeWidth={1.5} />
                 <span className="hidden md:inline">Abrir en {selected.source}</span>
               </a>
-
               {/* Botón Favoritos con estado coloreado */}
               <button
                 type="button"
@@ -134,7 +128,6 @@ export function PlaylistDetailModal({
                 <span>{isFav ? "En favoritos" : "Favoritos"}</span>
               </button>
             </div>
-
             {/* Botones de acción: Añadir cola (principal), Siguiente, Reproducir todo */}
             <div className="flex w-full flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:items-center">
               {/* Botón 1: Añadir a la cola (ancho completo en móvil como acción primaria) */}
@@ -151,7 +144,6 @@ export function PlaylistDetailModal({
                 )}
                 <span>Añadir a la cola</span>
               </button>
-
               {/* Sub-fila de reproducción en móvil (Siguiente / Reproducir todo) */}
               <div className="flex w-full items-center gap-2 sm:w-auto">
                 {/* Botón 2: Siguiente */}
@@ -170,7 +162,6 @@ export function PlaylistDetailModal({
                     <span>Siguiente</span>
                   </button>
                 )}
-
                 {/* Botón 3: Reproducir todo */}
                 <button
                   type="button"
@@ -203,7 +194,8 @@ export function PlaylistDetailModal({
           ) : (
             <>
               {live?.truncated && <p className="text-xs text-warning">El proveedor solo devolvió parte de la lista.</p>}
-              {modalTracks.length > 0 && <div className="mb-3 flex gap-2">
+              {modalTracks.length > 0 && <div className="mb-3 flex flex-wrap gap-2">
+                <PlaylistRadio name={selected.name} tracks={modalTracks} close={onClose} />
                 <input type="search" aria-label="Buscar dentro de la playlist" placeholder="Buscar en la playlist" value={query}
                   onChange={e => search({id: selected.id, value:e.target.value})} className="glass-input min-w-0 flex-1 px-3 text-xs" />
                 <Button isDisabled={!visible.length} onPress={() => add(true)}>{query ? "Copiar resultados" : "Copiar a playlist"}</Button>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ListPlus, Pencil, RefreshCw, Share2, Trash2, Plus } from "lucide-react";
 import { GlassModal } from "@/components/ui/glass-modal";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { PlaylistRadio } from "../music-view/radio-controls";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { useGuildStore } from "@/features/guild/guild-store";
@@ -60,6 +61,7 @@ export function PersonalDetail({url, close}: {url: string; close: () => void}) {
         <div className="flex flex-wrap gap-2">
           <Button onPress={() => open("edit")}><Pencil size={14} /> Editar</Button>
           <Button onPress={() => open("share")}><Share2 size={14} /> Compartir</Button>
+          <PlaylistRadio name={list.name} tracks={list.tracks} close={close} />
           {list.sync && <Button onPress={() => open("sync")}><RefreshCw size={14} /> Sincronizar</Button>}
         </div>
       </div>

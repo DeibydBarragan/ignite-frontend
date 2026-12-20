@@ -4,7 +4,8 @@ import { useArtistSupport } from "@/lib/discovery-rollout";
 import { useRef, useState, type ReactNode } from "react";
 import type { MusicPlatform, SearchScope } from "@/types/music";
 import type { PendingAction } from "@/types/player";
-import { Search, Link2, Plus, ListPlus, Loader2, X } from "lucide-react";
+import { VoiceSearch } from "./voice-search";
+import { Link2, Plus, ListPlus, Loader2, X } from "lucide-react";
 
 const SCOPE_OPTIONS: { id: SearchScope; label: string }[] = [
   { id: "all", label: "Todo" },
@@ -79,7 +80,7 @@ export function MusicSearchBar({
             {isUrl ? (
               <Link2 size={16} strokeWidth={1.5} className="absolute left-3.5 text-accent" />
             ) : (
-              <Search size={16} strokeWidth={1.5} className="absolute left-3.5 text-fg-3" />
+              <VoiceSearch confirm={onSearchInputChange} disabled={isImporting} />
             )}
 
             <input

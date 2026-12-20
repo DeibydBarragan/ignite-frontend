@@ -11,8 +11,8 @@ interface State {
   manual?: boolean;
 }
 
-export function useRadioFeed(initial: Song[], seed: Song | null, active: boolean) {
-  const base = useMemo(() => startRadio(initial, seed), [initial, seed]);
+export function useRadioFeed(initial: Song[], seed: Song | null, active: boolean, excluded?: Song[]) {
+  const base = useMemo(() => startRadio(initial, seed, excluded), [initial, seed, excluded]);
   const [state, setState] = useState<State>();
   const controller = useRef<AbortController | null>(null);
   const current = state?.base === base ? state : undefined;

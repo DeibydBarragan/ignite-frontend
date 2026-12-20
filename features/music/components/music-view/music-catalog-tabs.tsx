@@ -9,6 +9,7 @@ export interface MusicCatalogTabsProps {
   favoritesCount: number;
   radioSongsCount: number;
   topSongsCount: number;
+  customRadio?: boolean;
   hasActiveRadio: boolean;
   scrollRef: React.RefObject<HTMLDivElement | null>;
 }
@@ -23,7 +24,7 @@ export function MusicCatalogTabs({
   favoritesCount,
   radioSongsCount,
   topSongsCount,
-  hasActiveRadio,
+  customRadio, hasActiveRadio,
   scrollRef,
 }: MusicCatalogTabsProps) {
   return (
@@ -41,7 +42,7 @@ export function MusicCatalogTabs({
         className={`${PILL} ${activeTab === "radio" ? "glass-pill-active" : INACTIVE}`}
       >
         <Radio size={14} strokeWidth={1.5} />
-        <span>Radio en vivo</span>
+        <span>{customRadio ? "Radio" : "Radio en vivo"}</span>
         {hasActiveRadio && <span className="led" aria-hidden="true" />}
         {radioSongsCount > 0 && <span className={COUNT}>{radioSongsCount}</span>}
       </button>
