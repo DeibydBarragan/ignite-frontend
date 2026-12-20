@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { ArrowDown, ArrowUp, GripVertical, ListMusic, Radio, SlidersHorizontal, Star } from "lucide-react";
+import { StatisticsButton } from "../statistics/statistics-dialog";
 import { useSaved } from "@/context/saved-library-context";
 import { useFavorites } from "@/context/favorites-context";
 import { Button } from "@/components/ui/button";
@@ -73,6 +74,7 @@ export function HomeControls({ name, last, navigate, open, live, online }: Props
     <header className="space-y-4">
       <div className="flex items-center justify-between gap-2">
         <h2 className="min-w-0 text-2xl font-bold tracking-tight text-fg [overflow-wrap:anywhere] sm:text-3xl">{hello}, {name}</h2>
+        <StatisticsButton />
         <Button aria-label="Personalizar inicio" title="Personalizar inicio" isDisabled={loading} onPress={() => setShow(true)}>
           <SlidersHorizontal size={14}/><span className="hidden sm:inline">Personalizar inicio</span>
         </Button>

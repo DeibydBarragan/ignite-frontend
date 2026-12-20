@@ -25,6 +25,8 @@ it("protege las rutas de control aunque el cliente afirme ser administrador", as
   expect(protectedMusicPath(["guilds","1","events"],"GET")).toBe(false);
   for (const path of ["queue/balance","control","play"]) expect((await request("POST",path)).status).toBe(401);
   expect((await request("DELETE","queue")).status).toBe(401);
+  expect((await request("GET","stats")).status).toBe(401);
+  expect((await request("PUT","stats")).status).toBe(401);
   expect((await request("GET","Admin")).status).toBe(401);
   getUser.mockResolvedValue({data:{user:{user_metadata:{provider_id:user}}}});
   expect((await request("PUT","admin","Bearer ejemplo")).status).toBe(403);

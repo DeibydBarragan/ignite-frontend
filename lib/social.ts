@@ -24,7 +24,7 @@ export const balanceSchema = z.object({ success: z.boolean(), changed: z.boolean
 
 export function protectedMusicPath(path: string[], method: string) {
   const [root, , operation] = path.map(part => part.toLowerCase());
-  return root === "guilds" && (operation === "admin" ||
+  return root === "guilds" && (operation === "admin" || operation === "stats" ||
     (method !== "GET" && ["play", "control", "queue"].includes(operation)));
 }
 
