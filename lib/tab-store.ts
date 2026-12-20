@@ -30,6 +30,7 @@ export function getTabSnapshot(): StoredTab {
     // storage bloqueado: continuar sin migración.
   }
   const hash = window.location.hash.replace(/^#/, "");
+  if (hash.startsWith("playlist=")) return "music";
   if (isValidTab(hash)) return hash;
   try {
     const searchTab = new URLSearchParams(window.location.search).get("tab");
@@ -57,5 +58,6 @@ export function setActiveTab(tab: StoredTab): void {
 }
 
 export function normalizeTabUrl(tab: StoredTab): void {
+  if (window.location.hash.startsWith("#playlist=")) return;
   window.history.replaceState(null, "", `#${tab}`);
 }

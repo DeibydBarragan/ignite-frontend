@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, type MouseEvent } from "react";
-import { Ellipsis, Link2, ListMusic, ListPlus, Play, Plus, Star, UserRound, Disc3 } from "lucide-react";
+import dynamic from "next/dynamic";
+import { Sparkles, Ellipsis, Link2, ListMusic, ListPlus, Play, Plus, Star, UserRound, Disc3 } from "lucide-react";
 import { useFavorites } from "@/context/favorites-context";
 import { useQueueActions } from "@/hooks/use-queue-actions";
 import { useToast } from "@/components/ui/toast";
@@ -10,6 +11,8 @@ import { useGuildStore } from "@/features/guild/guild-store";
 import { getSongExternalUrl } from "@/lib/formatters";
 import { AddToPlaylist } from "./playlists/add-to-playlist";
 import type { ArtistAction, CreditedSong, Release } from "../lib/artist-catalog";
+
+const GeneratePlaylist = dynamic(() => import("./playlists/generate-playlist").then(m => m.GeneratePlaylist));
 
 interface Props {
   song: CreditedSong;
@@ -43,6 +46,8 @@ function SongMenu({ song, onArtist, blocked, album, close }: Props & {close: () 
   const { playSong, playNext, addToQueue } = useQueueActions();
   const online = useGuildStore(s => s.isBotOnline);
   const [adding, setAdding] = useState(false);
+  const [generating, generate] = useState(false);
+  if (generating) return <GeneratePlaylist song={song} close={close} />;
   if (adding) return <AddToPlaylist songs={[song]} close={close} />;
   const fav = isFavorite(song.id) || isFavorite(song.url);
   const copy = async () => {
@@ -57,6 +62,7 @@ function SongMenu({ song, onArtist, blocked, album, close }: Props & {close: () 
     { label: "Añadir a la cola", icon: Plus, run: () => addToQueue(song), playback: true },
     { label: fav ? "Quitar de favoritos" : "Guardar en favoritos", icon: Star, run: () => toggleFavorite(song) },
     { label: "Añadir a playlist", icon: ListMusic, run: () => setAdding(true), keep: true },
+    { label: "Crear playlist desde esta canción", icon: Sparkles, run: () => generate(true), keep: true },
     ...(onArtist ? [{ label: "Ver artista", icon: UserRound,
       run: () => onArtist(song.artists?.[0] ?? { name: song.artist }) }] : []),
     ...(album ? [{ label: "Ver álbum", icon: Disc3,

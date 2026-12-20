@@ -89,16 +89,29 @@ function useCollection(uid: string) {
     return () => { controller.abort(); window.removeEventListener("focus", retry); };
   }, [uid, revision, remember, retry]);
 
-  const write = useCallback((item: Saved, remove = false) => {
+  const write = useCallback((item: Saved, remove = false, expected?: string | null) => {
     if (!uid) return Promise.resolve(false);
     ++version.current;
     const key = savedKey(item);
     const job = pending.current.then(async () => {
       if (!mounted.current) return false;
       const table = supabase.from(tables[item.kind]);
-      const { error } = remove ? await table.delete().eq("item_key", key)
-        : await table.upsert({ item_key: key, payload: item }, { onConflict: "owner_id,item_key" });
-      if (error) throw error;
+      if (expected !== undefined && item.kind === "playlist") {
+        const mutation = (remove ? table.delete() : table.update({ payload: item })).eq("item_key", key);
+        const column = "payload->value->>revision";
+        const filter = expected === null ? mutation.is(column, null) : mutation.eq(column, expected);
+        const { data, error } = await filter.select("item_key");
+        if (error) throw error;
+        if (!data?.length) {
+          toast("Esta playlist cambió en otra sesión. Vuelve a abrirla antes de editar.", "error");
+          retry();
+          return false;
+        }
+      } else {
+        const { error } = remove ? await table.delete().eq("item_key", key)
+          : await table.upsert({ item_key: key, payload: item }, { onConflict: "owner_id,item_key" });
+        if (error) throw error;
+      }
       if (mounted.current && item.kind !== "preferences") setBookmarks(prev => {
         const rest = prev.filter(x => savedKey(x) !== key);
         return remove ? rest : [item, ...rest];
@@ -110,7 +123,7 @@ function useCollection(uid: string) {
     });
     pending.current = job.then(() => {});
     return job;
-  }, [toast, uid]);
+  }, [toast, uid, retry]);
 
   const setPrefs = useCallback((patch: Partial<Preferences>) => {
     const value = { ...latest.current, ...patch };

@@ -5,6 +5,8 @@ import type { SearchScope } from "@/types/music";
 import type { usePlaylists } from "@/hooks/use-playlists";
 import { SongCard, SongCardSkeleton } from "../song-card";
 import { PlaylistCard, PlaylistCardSkeleton } from "../playlists/playlist-card";
+import { PersonalDetail } from "../playlists/personal-detail";
+import { PersonalCard } from "../playlists/personal-card";
 import { PlaylistDetailModal } from "../playlists/playlist-detail-modal";
 import { PlaylistDeleteModal } from "../playlists/playlist-delete-modal";
 import { PlaylistFavModal } from "../playlists/playlist-fav-modal";
@@ -138,7 +140,8 @@ export function SearchResultsSection({
       ) : isPlaylistScope ? (
         <>
           <div className={PLAYLIST_GRID}>
-            {playlists.map((pl) => (
+            {playlists.map((pl) => pl.url.startsWith("ignite:") ?
+              <PersonalCard key={pl.url} list={pl} open={() => playlistsState.openPlaylist(pl)} /> : (
               <PlaylistCard
                 key={pl.id}
                 playlist={pl}
@@ -161,7 +164,8 @@ export function SearchResultsSection({
             ))}
           </div>
 
-          <PlaylistDetailModal
+          {playlistsState.selected?.url.startsWith("ignite:") ?
+          <PersonalDetail url={playlistsState.selected.url} close={playlistsState.closeModal} /> : <PlaylistDetailModal
             playlist={playlistsState.selected}
             live={playlistsState.live}
             isFav={playlistsState.selected ? isPlaylistFav(playlistsState.selected) : false}
@@ -175,7 +179,7 @@ export function SearchResultsSection({
             onQueuePlaylist={handleQueuePlaylist}
             onPlayNextPlaylist={handlePlayNextPlaylist}
             onPlayPlaylist={handlePlayPlaylist}
-          />
+          />}
 
           <PlaylistDeleteModal
             playlist={playlistToDelete}

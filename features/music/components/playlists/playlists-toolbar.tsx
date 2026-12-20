@@ -10,6 +10,9 @@ export interface PlaylistsToolbarProps {
   onImportUrlChange: (value: string) => void;
   importName: string;
   onImportNameChange: (value: string) => void;
+  saveLink: () => void;
+  sync: boolean;
+  setSync: (sync: boolean) => void;
   isImporting: boolean;
   onImport: (e?: React.FormEvent) => void;
 }
@@ -21,7 +24,7 @@ export function PlaylistsToolbar({
   onImportUrlChange,
   importName,
   onImportNameChange,
-  isImporting,
+  isImporting, sync, setSync, saveLink,
   onImport,
 }: PlaylistsToolbarProps) {
   return (
@@ -52,7 +55,7 @@ export function PlaylistsToolbar({
         )}
       </div>
 
-      {/* Importar por link (solo se guarda el enlace) */}
+      {/* Importar una copia editable */}
       <form onSubmit={onImport} className="glass-panel space-y-3 p-4">
         <div className="flex items-center gap-2 text-xs font-medium text-fg">
           <Link2 size={14} strokeWidth={1.5} className="text-fg-3" />
@@ -90,15 +93,23 @@ export function PlaylistsToolbar({
             ) : (
               <>
                 <Plus size={14} strokeWidth={1.5} />
-                <span>Guardar</span>
+                <span>Importar</span>
               </>
             )}
           </Button>
         </div>
-        <p className="text-xs text-fg-2">
-          Solo se guarda el enlace: los temas siempre se sincronizan con el estado actual de la playlist. Usa el comando{" "}
-          <span className="font-mono font-medium text-fg">playlists</span> en el bot para verlas en Discord.
-        </p>
+        <fieldset className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-fg" disabled={isImporting}>
+          <legend className="sr-only">Modo de importación</legend>
+          {[false, true].map(value => <label key={String(value)} className="flex items-center gap-2">
+            <input type="radio" name="modo" className="accent-accent" checked={sync === value} onChange={() => setSync(value)} />
+            {value ? "Sincronizada" : "Copia independiente"}
+          </label>)}
+          <button type="button" disabled={!importUrl.trim() || isImporting} onClick={saveLink}
+            className="text-accent hover:underline disabled:text-fg-3 sm:ml-auto">Guardar solo enlace para Discord</button>
+        </fieldset>
+        <p className="text-xs text-fg-2">{sync
+          ? "Revisa los cambios del original con Sincronizar y decide cuáles aplicar. Conservas tu orden."
+          : "Guarda una copia editable en Ignite. Los cambios del original no la afectan."}</p>
       </form>
     </>
   );

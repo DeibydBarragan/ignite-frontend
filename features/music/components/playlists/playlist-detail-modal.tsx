@@ -1,4 +1,8 @@
 "use client";
+import { useState } from "react";
+import { AddToPlaylist } from "./add-to-playlist";
+import { Button } from "@/components/ui/button";
+import { matchesLibrary } from "@/lib/saved-library";
 import { useGuildStore } from "@/features/guild/guild-store";
 
 import type { UserPlaylist } from "@/types/domain";
@@ -68,10 +72,15 @@ export function PlaylistDetailModal({
     playingId !== null ||
     Object.values(pendingSongActions).some((a) => a === "play");
 
+  const [adding, add] = useState(false);
+  const [filter, search] = useState({ id: "", value: "" });
+  const query = selected?.id === filter.id ? filter.value : "";
   const modalTracks =
     live?.status === "ok" && selected && live.playlistId === selected.id
       ? live.tracks
       : selected?.tracks || [];
+  const visible = modalTracks.map((track, index) => ({track, index})).filter(({track}) =>
+    !query || matchesLibrary(query, track.title, track.artist));
   const isSyncing = !!selected && (!live || live.playlistId !== selected.id || live.status === "loading");
   const syncFailed = !!selected && !!live && live.playlistId === selected.id && live.status === "error";
 
@@ -193,6 +202,14 @@ export function PlaylistDetailModal({
             </div>
           ) : (
             <>
+              {live?.truncated && <p className="text-xs text-warning">El proveedor solo devolvió parte de la lista.</p>}
+              {modalTracks.length > 0 && <div className="mb-3 flex gap-2">
+                <input type="search" aria-label="Buscar dentro de la playlist" placeholder="Buscar en la playlist" value={query}
+                  onChange={e => search({id: selected.id, value:e.target.value})} className="glass-input min-w-0 flex-1 px-3 text-xs" />
+                <Button isDisabled={!visible.length} onPress={() => add(true)}>{query ? "Copiar resultados" : "Copiar a playlist"}</Button>
+                {adding && <AddToPlaylist songs={visible.map(t => t.track)} close={() => add(false)} />}
+              </div>}
+              {!!query && !visible.length && <p className="py-4 text-center text-fg-2">Sin coincidencias</p>}
               {syncFailed && (
                 <div className="mb-1 flex items-center gap-2 rounded-lg border border-warning/25 bg-warning/10 px-3 py-2 text-xs text-warning">
                   <AlertCircle size={14} strokeWidth={1.5} />
@@ -206,7 +223,7 @@ export function PlaylistDetailModal({
                   No se encontraron temas. Revisa que la playlist sea pública.
                 </p>
               ) : (
-                modalTracks.map((track, idx) => (
+                visible.map(({track, index: idx}) => (
                   <PlaylistTrackRow
                     key={track.id + "-" + idx}
                     track={track}

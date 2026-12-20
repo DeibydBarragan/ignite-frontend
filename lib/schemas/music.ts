@@ -104,6 +104,7 @@ export const controlResponseSchema = z.object({
 });
 
 export const resolvePlaylistResponseSchema = z.object({
+  kind: z.string().optional(), name: z.string().optional(),
   success: z.boolean().optional(),
   count: z.number().optional(),
   truncated: z.boolean().optional(),

@@ -5,6 +5,7 @@ import { useAuth } from "@/context/auth-context";
 import { usePlayerStore } from "@/features/music/stores/player-store";
 import dynamic from "next/dynamic";
 import { AuthWall } from "@/features/auth/components/auth-wall";
+import { SharedPlaylist, rememberInvite } from "@/features/music/components/playlists/shared-playlist";
 import { AppNav } from "@/components/app-nav";
 import { MusicView } from "@/features/music/components/music-view/music-view";
 import {
@@ -74,7 +75,7 @@ export function DashboardView() {
   }, []);
 
   if (!isLoggedIn && !isLoadingAuth) {
-    return <AuthWall isLoading={isLoadingAuth} onLogin={loginDiscord} />;
+    return <AuthWall isLoading={isLoadingAuth} onLogin={() => { rememberInvite(); return loginDiscord(); }} />;
   }
 
   return (
@@ -91,6 +92,7 @@ export function DashboardView() {
           {activeTab === "voice" && <VoiceView />}
         </div>
       </main>
+      {isLoggedIn && <SharedPlaylist />}
       <PlayerBar />
     </div>
   );

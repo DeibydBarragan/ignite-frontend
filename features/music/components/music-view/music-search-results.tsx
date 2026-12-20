@@ -1,6 +1,7 @@
 "use client";
 
 import { useArtistSupport } from "@/lib/discovery-rollout";
+import { useSaved } from "@/context/saved-library-context";
 import { useMemo } from "react";
 import type { Song } from "@/types/domain";
 import type { SearchScope } from "@/types/music";
@@ -26,14 +27,15 @@ export function MusicSearchResults({ query, scope, favorites, playlistsState, on
   const artistsEnabled = useArtistSupport();
   const songs = useLiveSearch(query, false, scope);
   const lists = usePlaylistSearch(query, false, scope);
+  const { bookmarks } = useSaved();
   const playlistMode = scope === "playlists";
   const songsGroup = useMemo(() => buildSearchResults({
     query, scope, favorites, youtube: songs.results, firstPageSize: songs.firstPageSize,
   }), [query, scope, favorites, songs.results, songs.firstPageSize]);
   const playlistsGroup = useMemo(() => playlistMode ? buildPlaylistSearchResults({
-    query, userPlaylists: playlistsState.playlists,
+    query, userPlaylists: [...bookmarks.flatMap(b => b.kind === "playlist" && b.value.url.startsWith("ignite:") ? [b.value] : []), ...playlistsState.playlists],
     youtubePlaylists: lists.results, firstPageSize: lists.firstPageSize,
-  }) : null, [query, playlistMode, playlistsState.playlists, lists.results, lists.firstPageSize]);
+  }) : null, [bookmarks, query, playlistMode, playlistsState.playlists, lists.results, lists.firstPageSize]);
 
   if (query.length > 100 && scope !== "favorites") {
     return <p role="status" className="px-1 text-sm text-fg-2">Escribe hasta 100 caracteres para buscar en YouTube.</p>;

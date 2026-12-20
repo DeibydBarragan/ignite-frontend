@@ -5,39 +5,36 @@ import { ListMusic, Plus } from "lucide-react";
 import { GlassModal } from "@/components/ui/glass-modal";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
-import { useSaved } from "@/context/saved-library-context";
-import { appendTracks, type Bookmark } from "@/lib/saved-library";
+import { usePersonal } from "../../hooks/use-personal";
+import { appendTracks } from "@/lib/saved-library";
+import { personalList, withTracks, type Personal } from "@/lib/playlist-studio";
 import type { Song } from "@/types/domain";
 
-type Playlist = Extract<Bookmark, { kind: "playlist" }>["value"];
 
 export function AddToPlaylist({ songs, close }: { songs: Song[]; close: (saved: boolean) => void }) {
-  const { bookmarks, write, loading, error, retry } = useSaved();
+  const { lists, save, loading, error, retry } = usePersonal();
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const { toast } = useToast();
-  const lists = bookmarks.flatMap(b => b.kind === "playlist" && b.value.url.startsWith("ignite:") ? [b.value] : []);
-  const submit = async (previous?: Playlist) => {
+  const submit = async (previous?: Personal) => {
     if (busy || (!previous && !name.trim())) return;
     const tracks = appendTracks(previous?.tracks ?? [], songs);
     const count = tracks.length - (previous?.tracks.length ?? 0);
     if (!count) return toast("Estas canciones ya están en la playlist.", "info");
-    const id = previous?.id ?? crypto.randomUUID();
     setBusy(true);
     try {
-      const ok = await write({ kind: "playlist", value: {
-        id, url: "ignite:" + id, source: tracks[0].source, cover: tracks[0].albumArt,
-        name: previous?.name ?? name.trim(), tracks, trackCount: tracks.length,
-      } });
+      const ok = await save(previous ? withTracks(previous, tracks) : personalList(name, tracks), previous);
       if (ok) {
-        toast(count === 1 ? "Canción añadida." : count + " canciones añadidas.", "success");
+        const skipped = songs.length - count;
+        const message = count === 1 ? "Canción añadida." : count + " canciones añadidas.";
+        toast(message + (skipped ? " Repetidas omitidas · " + skipped : ""), "success");
         close(true);
       }
     } finally { setBusy(false); }
   };
   return (
     <GlassModal isOpen onClose={() => !busy && close(false)} maxWidth="md" title="Añadir a playlist"
-      subtitle="Tus listas personales están en Mis favoritos, en Playlists. Las de YouTube y Spotify son de solo lectura.">
+      subtitle="Elige una lista personal o crea una nueva. Omitiremos las canciones repetidas.">
       <div className="space-y-3">
         <form className="flex gap-2" onSubmit={event => { event.preventDefault(); void submit(); }}>
           <input value={name} onChange={event => setName(event.target.value)} maxLength={100} required

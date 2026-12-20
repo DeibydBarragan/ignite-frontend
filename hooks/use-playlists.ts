@@ -2,6 +2,8 @@
 
 import { useCallback, useRef, useState } from "react";
 import { useSaved } from "@/context/saved-library-context";
+import { externalPlaylist, personalList, songKey, uniqueTracks } from "@/lib/playlist-studio";
+import { usePersonal } from "@/features/music/hooks/use-personal";
 import { playlistKey } from "@/lib/saved-library";
 import { useLegacyPlaylists } from "./use-fav-playlists";
 import { useLibraryPages } from "./use-library-pages";
@@ -9,8 +11,8 @@ import { useAuth } from "@/context/auth-context";
 import { igniteApi } from "@/lib/ignite-api";
 import type { UserPlaylist } from "@/types/domain";
 import {
-  fetchUserPlaylists,
   createUserPlaylist,
+  fetchUserPlaylists,
   updatePlaylistSnapshot,
   renameUserPlaylist,
   deleteUserPlaylist,
@@ -24,6 +26,8 @@ export function usePlaylists() {
   const { toast } = useToast();
   const { prefs, setPrefs, loading, saved } = useSaved();
 
+  const { save, lists } = usePersonal();
+  const [sync, setSync] = useState(false);
   const uid = user?.id ?? "";
   const read = useCallback((offset: number, signal: AbortSignal) =>
     fetchUserPlaylists(uid, offset, signal), [uid]);
@@ -42,39 +46,49 @@ export function usePlaylists() {
     toast(message, type);
   };
 
-  // Importar = guardar SOLO el link (instantáneo, sin resolver)
-  const handleImport = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    const url = importUrl.trim();
-    if (!url) return;
-    if (!url.startsWith("http://") && !url.startsWith("https://")) {
-      showFeedback("error", "Pega un enlace válido de Spotify o YouTube.");
-      return;
-    }
-    if (url.toLowerCase().includes("soundcloud.com")) {
-      showFeedback("error", "SoundCloud ya no está soportado. Usa un enlace de Spotify o YouTube.");
-      return;
-    }
-    if (playlists.some((p) => p.url.trim().toLowerCase() === url.toLowerCase())) {
-      showFeedback("error", "Esa playlist ya está en tu colección.");
-      return;
+  const saveLink = async () => {
+    if (!uid || isImporting) return;
+    const url = externalPlaylist(importUrl);
+    if (!url) return showFeedback("error", "Usa un enlace de playlist de Spotify o YouTube.");
+    if (playlists.some(p => playlistKey(p.url) === playlistKey(url))) {
+      return showFeedback("error", "Ya tienes guardado este enlace.");
     }
     setIsImporting(true);
     try {
-      const created = await createUserPlaylist({
-        url,
-        name: importName.trim() || undefined,
-        userId: user?.id,
-      });
-      setPlaylists((prev) => [created, ...prev]);
+      const created = await createUserPlaylist({ url, userId: uid, name: importName.trim() || undefined });
+      setPlaylists(previous => [created, ...previous]);
       setImportUrl("");
       setImportName("");
-      showFeedback("success", `Playlist "${created.name}" guardada. Ábrela para sincronizar sus temas.`);
+      showFeedback("success", "Enlace guardado para el comando de playlists de Discord.");
     } catch {
-      showFeedback("error", "No se pudo guardar la playlist.");
-    } finally {
-      setIsImporting(false);
-    }
+      showFeedback("error", "El enlace ya existe o no se pudo guardar.");
+    } finally { setIsImporting(false); }
+  };
+
+  const handleImport = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    const url = externalPlaylist(importUrl);
+    if (isImporting) return;
+    if (!url) return showFeedback("error", "Usa un enlace de playlist de Spotify o YouTube.");
+    if (!isBotOnline || !selectedGuildId) return showFeedback("error", "Conecta el bot para importar las canciones.");
+    if (sync && lists.some(p => p.sync?.url === url)) return showFeedback("error", "Ya sincronizas esta playlist.");
+    setIsImporting(true);
+    try {
+      const result = await igniteApi.resolvePlaylist(selectedGuildId, url);
+      if (!result.success || !result.tracks?.length || result.kind === "track")
+        throw new Error("No se pudo leer la playlist.");
+      const tracks = uniqueTracks(result.tracks);
+      const name = importName.trim() || result.name?.trim().slice(0, 100) || "Mi playlist";
+      const list = personalList(name, tracks);
+      if (sync) list.sync = { url, baseline: tracks.map(songKey), checked: new Date().toISOString() };
+      if (await save(list)) {
+        setImportUrl("");
+        setImportName("");
+        toast((result.truncated ? "Importación parcial. " : "") + tracks.length + " canciones guardadas.", result.truncated ? "info" : "success");
+      }
+    } catch {
+      showFeedback("error", "No se pudo importar. Comprueba que la playlist sea pública.");
+    } finally { setIsImporting(false); }
   };
 
   const handleDelete = async (id: string, name?: string) => {
@@ -116,7 +130,7 @@ export function usePlaylists() {
     const id = playlistKey(pl.url);
     if (!loading && id.length <= 2048 && prefs.lastPlaylist !== id &&
         (pl.user_id || saved({kind: "playlist", value: pl}))) setPrefs({lastPlaylist: id});
-    if (pl.url.startsWith("ignite:")) return;
+    if (pl.url.startsWith("ignite:")) { liveForRef.current = null; setLive(null); return; }
     if (!isBotOnline || !selectedGuildId) {
       setLive({ playlistId: pl.id, status: "error", tracks: [], truncated: false });
       return;
@@ -128,8 +142,12 @@ export function usePlaylists() {
       const res = await igniteApi.resolvePlaylist(selectedGuildId, pl.url);
       if (!res.success || !res.tracks || res.tracks.length === 0) throw new Error("resolve failed");
       const cover = res.tracks[0]?.albumArt || pl.cover;
-      if (pl.user_id) await updatePlaylistSnapshot(pl.id, { tracks: res.tracks, cover });
+      if (pl.user_id && !res.truncated) await updatePlaylistSnapshot(pl.id, { tracks: res.tracks, cover });
       if (liveForRef.current !== pl.id) return;
+      if (res.truncated) {
+        setLive({ playlistId: pl.id, status: "ok", tracks: res.tracks, truncated: true });
+        return;
+      }
       const synced_at = new Date().toISOString();
       setPlaylists((prev) =>
         prev.map((p) => (p.id === pl.id ? { ...p, tracks: res.tracks!, cover, synced_at } : p))
@@ -158,8 +176,8 @@ export function usePlaylists() {
     setImportUrl,
     importName,
     setImportName,
-    isImporting,
-    handleImport,
+    isImporting, sync, setSync,
+    handleImport, saveLink,
     handleDelete,
     handleRename,
     selected,

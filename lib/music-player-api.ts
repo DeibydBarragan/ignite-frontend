@@ -68,7 +68,7 @@ export class MusicPlayerApi {
   async resolvePlaylist(
     guildId: string,
     url: string
-  ): Promise<{ success: boolean; tracks?: Song[]; error?: string }> {
+  ): Promise<{ success: boolean; truncated?: boolean; name?: string; kind?: string; tracks?: Song[]; error?: string }> {
     const res = await httpRequest(
       musicUrl(`guilds/${encodeURIComponent(guildId)}/playlist/resolve?url=${encodeURIComponent(url)}`),
       resolvePlaylistResponseSchema,
@@ -77,7 +77,7 @@ export class MusicPlayerApi {
     if (!res.ok) return { success: false };
     const tracks = res.data.tracks.length > 0 ? res.data.tracks : res.data.songs;
     if (tracks.length === 0) return { success: false };
-    return { success: true, tracks };
+    return { success: true, tracks, truncated: res.data.truncated, name: res.data.name, kind: res.data.kind };
   }
 
   async removeFromQueue(guildId: string, index: number): Promise<boolean> {

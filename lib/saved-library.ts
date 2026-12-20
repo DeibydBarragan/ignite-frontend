@@ -1,3 +1,4 @@
+import { playlistExtras, songKey } from "./playlist-studio";
 import { z } from "zod";
 import { layoutSchema } from "./music-home";
 import { artistSchema, releaseSchema, songSchema } from "@/lib/schemas/music";
@@ -12,6 +13,7 @@ export const preferences = z.object({
 });
 export type Preferences = z.infer<typeof preferences>;
 const playlist = z.object({
+  ...playlistExtras,
   id: z.string(), name: z.string(), cover: z.string(), source: z.enum(["youtube", "spotify"]),
   url: z.string(), tracks: z.array(songSchema), trackCount: z.number().optional(),
   uploader: z.string().optional(), synced_at: z.string().nullable().optional(),
@@ -68,10 +70,11 @@ export function matchesBookmark(item: Bookmark, query: string) {
 }
 
 export function appendTracks(previous: Song[], songs: Song[]) {
-  const seen = new Set(previous.map(t => t.url));
+  const seen = new Set(previous.map(songKey));
   return [...previous, ...songs.filter(song => {
-    if (seen.has(song.url)) return false;
-    seen.add(song.url);
+    const key = songKey(song);
+    if (seen.has(key)) return false;
+    seen.add(key);
     return true;
   })];
 }

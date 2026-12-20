@@ -9,6 +9,24 @@ import { createClient } from "@supabase/supabase-js";
 import { resolveDiscordId } from "@/lib/discord-profile";
 
 async function proxy(req: NextRequest, path: string[]) {
+  let verifiedReader: string | null = null;
+  if (path.length === 2 && path[0] === "playlists" && path[1] === "shared") {
+    const token = req.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!token || !url || !key) return NextResponse.json({ error: "Inicia sesión con Discord." }, { status: 401 });
+    try {
+      const { data, error } = await createClient(url, key).auth.getUser(token);
+      // No aceptar metadatos editables ni el identificador enviado por el navegador.
+      const reader = data.user?.identities?.find(identity => identity.provider === "discord")?.id;
+      if (error || !reader || !/^\d{17,20}$/.test(reader)) {
+        return NextResponse.json({ error: "No se pudo verificar tu cuenta de Discord." }, { status: 403 });
+      }
+      verifiedReader = reader;
+    } catch {
+      return NextResponse.json({ error: "No se pudo verificar la sesión." }, { status: 503 });
+    }
+  }
   const isProtectedVoiceRoute = path[0] === "guilds" && path[2] === "voice" && (
     (path.length === 3 && req.method === "PUT") ||
     (path[3] === "reset" && req.method === "POST") ||
@@ -88,7 +106,8 @@ async function proxy(req: NextRequest, path: string[]) {
     headers["Content-Type"] = incomingContentType;
   }
   // Identidad del usuario autenticado (la exige el bot en POST/PUT/PATCH/DELETE).
-  const discordUserId = verifiedVoiceUserId ?? verifiedClipUserId ?? req.headers.get("x-user-discord-id");
+  if (verifiedReader) headers["X-Ignite-Verified-Discord"] = verifiedReader;
+  const discordUserId = verifiedReader ?? verifiedVoiceUserId ?? verifiedClipUserId ?? req.headers.get("x-user-discord-id");
   if (discordUserId) {
     headers["X-User-Discord-Id"] = discordUserId;
   }
@@ -122,7 +141,7 @@ async function proxy(req: NextRequest, path: string[]) {
   }
 
   // Un fallo del proveedor de música no implica que el túnel esté caído.
-  const isDiscovery = ["search", "artists", "albums"].includes(path[0]);
+  const isDiscovery = ["search", "artists", "albums", "playlists"].includes(path[0]);
   const isPlay = path.length === 3 && path[0] === "guilds" && path[2] === "play";
   const isProblem = upstream.headers.get("content-type")?.includes("application/problem+json");
   if ((isDiscovery || isPlay) && isProblem && [502, 504].includes(upstream.status)) {
@@ -170,7 +189,7 @@ async function proxy(req: NextRequest, path: string[]) {
   }
   if (contentType.includes("application/json")) {
     const data: unknown = await upstream.json().catch(() => ({}));
-    return NextResponse.json(data, { status: upstream.status });
+    return NextResponse.json(data, { status: upstream.status, headers: { 'Cache-Control': 'private, no-store' } });
   }
   const buf = Buffer.from(await upstream.arrayBuffer());
   return new NextResponse(buf, {
