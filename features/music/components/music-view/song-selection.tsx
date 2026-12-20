@@ -75,7 +75,7 @@ export function useSongSelection(songs: Song[]) {
     const id = song.id;
     const checked = selected.has(id);
     return (
-      <div key={id} className={`relative min-w-0 [&>article]:h-full ${mode ? "select-none" : ""}`}
+      <div key={id} data-multi-select className={`relative min-w-0 [&>article]:h-full ${mode ? "select-none" : ""}`}
         onPointerDownCapture={e => {
           held.current = null;
           touch.current = null;

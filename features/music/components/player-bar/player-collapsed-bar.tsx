@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { useSocial } from "../../stores/social-store";
 import { voteLabel } from "@/lib/social";
 import { useSongMenu } from "../song-menu";
@@ -11,6 +12,7 @@ import { CoverImage } from "@/components/ui/cover-image";
 import { Play, Pause, SkipBack, SkipForward, Loader2, ChevronUp } from "lucide-react";
 
 export function PlayerCollapsedBar() {
+  const start = useRef<{x:number; y:number; id:number} | null>(null);
   const social = useSocial();
   const vote = voteLabel(social);
   const currentSong = usePlayerStore((s) => s.currentSong);
@@ -26,7 +28,7 @@ export function PlayerCollapsedBar() {
   const { context, menu } = useSongMenu(currentSong ? { song: currentSong, blocked: isPlayerBusy } : null);
   if (!currentSong) return null;
   return (
-    <div onContextMenu={context} className="fixed bottom-4 right-4 sm:bottom-5 sm:right-6 z-(--z-bar) flex items-center gap-2 group select-none">
+    <div onContextMenu={context} className="mini-player fixed bottom-4 right-4 sm:bottom-5 sm:right-6 z-(--z-bar) flex items-center gap-2 group select-none">
       {/* Mini dock de controles: aparece al pasar el cursor por encima (hover). Sin glass-panel: su radio de 1rem anularía rounded-full. */}
       <div className="flex items-center gap-1.5 p-1.5 rounded-full player-glass-dock opacity-0 pointer-events-none translate-x-3 group-hover:opacity-100 group-hover:pointer-events-auto group-hover:translate-x-0 group-focus-within:opacity-100 group-focus-within:pointer-events-auto transition-[opacity,transform] duration-200 ease-out">
         {menu}
@@ -94,10 +96,21 @@ export function PlayerCollapsedBar() {
       {/* Botón flotante (clic para abrir/expandir). Al sonar, el borde es de acento. */}
       <button
         type="button"
+        onPointerDown={e => {
+          start.current = e.pointerType === "touch" && e.isPrimary ? {x:e.clientX,y:e.clientY,id:e.pointerId} : null;
+        }}
+        onPointerCancel={() => { start.current = null; }}
+        onPointerUp={e => {
+          const point = start.current;
+          start.current = null;
+          if (point?.id === e.pointerId && point.y - e.clientY > Math.max(40, Math.abs(e.clientX - point.x))) {
+            setIsPlayerCollapsed(false);
+          }
+        }}
         onClick={() => setIsPlayerCollapsed(false)}
         title={`Abrir reproductor — ${currentSong.title} — ${currentSong.artist}`}
         aria-label={`Abrir reproductor: ${currentSong.title} por ${currentSong.artist}`}
-        className={`relative flex items-center gap-2.5 p-1.5 pr-3.5 rounded-full player-glass-dock cursor-pointer active:scale-[0.98] transition-colors ${
+        className={`relative touch-pan-x flex items-center gap-2.5 p-1.5 pr-3.5 rounded-full player-glass-dock cursor-pointer active:scale-[0.98] transition-colors ${
           isPlaying ? "outline outline-1 outline-accent/40" : ""
         }`}
       >

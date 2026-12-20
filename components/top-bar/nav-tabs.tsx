@@ -35,7 +35,7 @@ export function NavTabs({ className = "" }: { className?: string }) {
     <nav
       role="tablist"
       aria-label="Vistas del bot"
-      className={`flex max-w-full items-center gap-1 overflow-x-auto rounded-lg border border-line bg-raised p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${className}`}
+      className={`mobile-nav flex max-w-full items-center gap-1 overflow-x-auto rounded-lg border border-line bg-raised p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${className}`}
     >
       {tabs.map((tab) => {
         const isSelected = activeTab === tab.id;
@@ -43,6 +43,7 @@ export function NavTabs({ className = "" }: { className?: string }) {
           <button
             key={tab.id}
             role="tab"
+            aria-label={tab.label}
             aria-selected={isSelected}
             onClick={() => setActiveTab(tab.id)}
             className={`relative flex h-8 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-md border px-3 text-xs transition-colors ${
@@ -52,7 +53,8 @@ export function NavTabs({ className = "" }: { className?: string }) {
             }`}
           >
             <span className={isSelected ? "text-accent" : "text-fg-3"}>{tab.icon}</span>
-            <span>{tab.label}</span>
+            <span className="hidden md:inline">{tab.label}</span>
+            <span className="md:hidden">{tab.id === "voice" ? "Comandos" : tab.id === "soundboard" ? "Sonidos" : tab.label}</span>
             {tab.live && (
               <span className="ml-1 flex items-center gap-1" title="Música sonando en Discord">
                 <LiveEqualizer size="xs" variant="spotify" />

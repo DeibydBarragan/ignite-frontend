@@ -68,8 +68,9 @@ export const SortableQueueItem = memo(function SortableQueueItem({
         <span
           {...attributes}
           {...listeners}
+          aria-label={"Reordenar " + song.title}
           title="Arrastra para reordenar"
-          className={`-ml-1 shrink-0 rounded-md p-1 ${
+          className={`-ml-1 shrink-0 rounded-md p-2 sm:p-1 ${
             isItemBusy
               ? "cursor-not-allowed touch-auto opacity-30"
               : "cursor-grab touch-none text-fg-3 hover:text-fg active:cursor-grabbing"

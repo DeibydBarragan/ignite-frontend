@@ -24,7 +24,7 @@ interface Props {
 
 export function useSongMenu(props: Props | null) {
   const [open, setOpen] = useState(false);
-  if (!props) return { context: undefined, menu: null };
+  if (!props) return { context: undefined, menu: null, show: () => {} };
   const context = (event: MouseEvent) => {
     event.preventDefault();
     event.stopPropagation();
@@ -38,7 +38,7 @@ export function useSongMenu(props: Props | null) {
     </button>
     {open && <SongMenu {...props} close={() => setOpen(false)} />}
   </>;
-  return { context, menu };
+  return { context, menu, show: () => setOpen(true) };
 }
 
 function SongMenu({ song, onArtist, blocked, album, close }: Props & {close: () => void}) {

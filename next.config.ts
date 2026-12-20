@@ -2,6 +2,13 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  env: { NEXT_PUBLIC_IGNITE_REVISION: process.env.VERCEL_GIT_COMMIT_SHA || "1" },
+  async headers() {
+    return [{ source: "/sw.js", headers: [
+      { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+      { key: "Content-Security-Policy", value: "default-src 'self'; script-src 'self'; connect-src 'self'" },
+    ] }];
+  },
   partialPrefetching: true,
   experimental: {
     agentUpgrade: "security",

@@ -41,6 +41,12 @@ function useCollection(uid: string) {
   const { toast } = useToast();
   const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
   const [prefs, update] = useState(() => localPrefs(uid));
+  useEffect(() => {
+    const root = document.documentElement.dataset;
+    root.accent = prefs.accent ?? "green";
+    root.motion = prefs.animations === false ? "off" : "on";
+    root.compact = String(prefs.compact);
+  }, [prefs.accent, prefs.animations, prefs.compact]);
   const latest = useRef(prefs);
   const [loading, setLoading] = useState(Boolean(uid));
   const [error, setError] = useState(false);

@@ -1,12 +1,35 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
-import { Moon, Sun } from "lucide-react";
+import { Monitor, Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useMounted } from "@/hooks/use-mounted";
 import { STORAGE_KEYS } from "@/lib/storage-keys";
 
-type Theme = "light" | "dark";
+type Theme = "light" | "dark" | "system";
+let selected: Theme = "dark";
+const preference = () => selected;
+const scheme = "(prefers-color-scheme: dark)";
+
+function renderTheme() {
+  document.documentElement.classList.toggle("dark", selected === "dark" ||
+    (selected === "system" && matchMedia(scheme).matches));
+  emitTheme();
+}
+
+export function SystemTheme() {
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.theme);
+      if (saved === "light" || saved === "dark" || saved === "system") selected = saved;
+    } catch { /* Usar el tema actual. */ }
+    renderTheme();
+    const media = matchMedia(scheme);
+    media.addEventListener("change", renderTheme);
+    return () => media.removeEventListener("change", renderTheme);
+  }, []);
+  return null;
+}
 
 const themeListeners = new Set<() => void>();
 
@@ -31,13 +54,13 @@ function getServerThemeSnapshot(): Theme {
 }
 
 export function applyTheme(next: Theme, notify = true) {
-  document.documentElement.classList.toggle("dark", next === "dark");
+  selected = next;
+  renderTheme();
   try {
     localStorage.setItem(STORAGE_KEYS.theme, next);
   } catch {
     // storage bloqueado
   }
-  emitTheme();
   if (notify) window.dispatchEvent(new CustomEvent("ignite-theme", { detail: next }));
 }
 
@@ -46,14 +69,6 @@ export function ThemeToggle() {
   const mounted = useMounted();
   const theme = useSyncExternalStore(subscribeTheme, getThemeSnapshot, getServerThemeSnapshot);
 
-  useEffect(() => {
-    const isDark =
-      document.documentElement.classList.contains("dark") ||
-      (!(STORAGE_KEYS.theme in localStorage) &&
-        window.matchMedia("(prefers-color-scheme: dark)").matches);
-    document.documentElement.classList.toggle("dark", isDark);
-    emitTheme();
-  }, []);
 
   if (!mounted) {
     return (
@@ -78,11 +93,11 @@ export function ThemeToggle() {
 const THEME_OPTIONS: { id: Theme; label: string; icon: React.ReactNode }[] = [
   { id: "light", label: "Claro", icon: <Sun size={14} strokeWidth={1.5} /> },
   { id: "dark", label: "Oscuro", icon: <Moon size={14} strokeWidth={1.5} /> },
+  { id: "system", label: "Sistema", icon: <Monitor size={14} strokeWidth={1.5} /> },
 ];
 
-/** Control de dos opciones (Claro y Oscuro) para el menú de la cuenta. */
-export function ThemeSwitch() {
-  const theme = useSyncExternalStore(subscribeTheme, getThemeSnapshot, getServerThemeSnapshot);
+export function ThemeSwitch({ system = false }: { system?: boolean }) {
+  const theme = useSyncExternalStore(subscribeTheme, system ? preference : getThemeSnapshot, getServerThemeSnapshot);
 
   return (
     <div
@@ -90,7 +105,7 @@ export function ThemeSwitch() {
       aria-label="Tema"
       className="flex items-center gap-0.5 rounded-lg border border-line bg-raised p-0.5"
     >
-      {THEME_OPTIONS.map((opt) => {
+      {THEME_OPTIONS.filter(opt => system || opt.id !== "system").map((opt) => {
         const selected = theme === opt.id;
         return (
           <button

@@ -95,7 +95,7 @@ export function MusicSearchBar({
               disabled={isImporting}
               onChange={(e) => onSearchInputChange(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Escape") onSearchInputChange("");
+                if (e.key === "Escape" && !document.querySelector('[role="dialog"][aria-modal="true"]')) onSearchInputChange("");
               }}
               className={`glass-input w-full py-2.5 pl-10 text-xs text-fg placeholder:text-fg-3 ${
                 artistMode ? "pr-10" : hasText ? "pr-56 sm:pr-64" : "pr-3"

@@ -10,8 +10,9 @@ import { Popover } from "@/components/ui/popover";
 import { ThemeSwitch } from "@/components/theme-toggle";
 import { DevModeSwitch } from "@/components/dev-mode-toggle";
 import { useDevMode } from "@/features/auth/hooks/use-dev-mode";
-import { ChevronDown, LogOut, LogIn, SlidersHorizontal } from "lucide-react";
+import { Palette, ChevronDown, LogOut, LogIn, SlidersHorizontal } from "lucide-react";
 
+const Appearance = dynamic(() => import("@/components/appearance").then(m => m.Appearance));
 const GuildAdmin = dynamic(() => import("@/features/music/components/guild-admin").then(m => m.GuildAdmin));
 
 export interface UserBadgeProps {
@@ -23,6 +24,7 @@ export interface UserBadgeProps {
 
 export function UserBadge({ user, isLoggedIn, onLogin, onLogout }: UserBadgeProps) {
   const guildId = useGuildStore(s => s.selectedGuildId);
+  const [appearance, showAppearance] = useState(false);
   const [admin, setAdmin] = useState("");
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
@@ -81,6 +83,10 @@ export function UserBadge({ user, isLoggedIn, onLogin, onLogout }: UserBadgeProp
               <span className="text-xs text-fg-2">Tema</span>
               <ThemeSwitch />
             </div>
+            <button type="button" className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-xs text-fg-2 hover:bg-raised hover:text-fg"
+              onClick={() => { setIsMenuOpen(false); showAppearance(true); }}>
+              <Palette size={14} /> Apariencia e instalación
+            </button>
             <DevModeSwitch />
             {guildId && <button type="button" className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-xs text-fg-2 hover:bg-raised hover:text-fg"
               onClick={() => {setIsMenuOpen(false);setAdmin(guildId);}}>
@@ -102,6 +108,7 @@ export function UserBadge({ user, isLoggedIn, onLogin, onLogout }: UserBadgeProp
         </Popover>
       </div>
 
+      {appearance && <Appearance close={() => showAppearance(false)} />}
       {admin && admin === guildId && <GuildAdmin key={guildId} guildId={guildId} close={() => setAdmin("")} />}
       <ConfirmDialog
         isOpen={isLogoutModalOpen}

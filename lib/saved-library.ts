@@ -9,7 +9,10 @@ export const preferences = z.object({
   view: z.enum(["grid", "list"]), compact: z.boolean(), order: orderSchema,
   home: layoutSchema.optional().catch(undefined),
   lastPlaylist: z.string().max(2048).optional().catch(undefined),
-  theme: z.enum(["light", "dark"]).optional(),
+  theme: z.enum(["light", "dark", "system"]).optional().catch(undefined),
+  accent: z.enum(["green","blue","violet","red","orange","yellow","neutral"]).optional().catch(undefined),
+  dynamicColor: z.boolean().optional().catch(undefined),
+  animations: z.boolean().optional().catch(undefined),
 });
 export type Preferences = z.infer<typeof preferences>;
 const playlist = z.object({

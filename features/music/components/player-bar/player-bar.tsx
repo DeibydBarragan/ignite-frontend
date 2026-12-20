@@ -6,6 +6,7 @@ import { useQueueStore } from "@/features/music/stores/queue-store";
 import { usePlaybackControls } from "@/hooks/use-playback-controls";
 import { useFavorites } from "@/context/favorites-context";
 import dynamic from "next/dynamic";
+import { CoverTint } from "./cover-tint";
 import { PlayerCollapsedBar } from "./player-collapsed-bar";
 import { PlayerTrackInfo } from "./player-track-info";
 import { PlayerTransport } from "./player-transport";
@@ -32,9 +33,7 @@ export function PlayerBar() {
 
   if (!currentSong) return null;
 
-  // Tinte del vidrio: la portada desenfocada, solo si es una URL http(s).
   const cover = currentSong.albumArt || currentSong.coverUrl || "";
-  const tintUrl = /^https?:\/\//.test(cover) ? cover : null;
 
   const isFav = isFavorite(currentSong.id) || isFavorite(currentSong.url);
   const isTrackTransitioning = pendingAction === "skip" || pendingAction === "previous" || pendingAction === "play" || pendingAction === "autoplay";
@@ -46,12 +45,8 @@ export function PlayerBar() {
       ) : (
         <div className="dock-wrap">
           <div className="glass-panel player-glass-dock isolate p-3 sm:py-2.5 sm:px-4">
-            {tintUrl && (
-              <span aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[inherit]">
-                <span className="dock-tint" style={{ backgroundImage: `url(${JSON.stringify(tintUrl)})` }} />
-              </span>
-            )}
-            <div className="flex flex-col md:flex-row items-center justify-between gap-3 md:gap-6">
+            <CoverTint src={cover} />
+            <div className="player-groups flex flex-col md:flex-row items-center justify-between gap-3 md:gap-6">
               {/* Left: Song Info */}
               <PlayerTrackInfo
                 song={currentSong}

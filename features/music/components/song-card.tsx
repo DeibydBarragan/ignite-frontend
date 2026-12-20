@@ -1,5 +1,6 @@
 "use client";
 
+import { useSongGesture } from "../hooks/use-song-gesture";
 import { memo } from "react";
 import type { Song } from "@/types/domain";
 import { usePlayerStore } from "@/features/music/stores/player-store";
@@ -42,7 +43,7 @@ export const SongCard = memo(function SongCard({ song, onArtist, row, compact }:
   const online = useGuildStore(s => s.isBotOnline);
   const isActionDisabled = !online || !!songPendingAction;
 
-  const { context, menu } = useSongMenu({ song, onArtist, blocked: isActionDisabled });
+  const { context, menu, show } = useSongMenu({ song, onArtist, blocked: isActionDisabled });
   const handlePlayNext = async () => {
     if (isActionDisabled) return;
     try {
@@ -63,6 +64,7 @@ export const SongCard = memo(function SongCard({ song, onArtist, row, compact }:
     }
   };
 
+  const gesture = useSongGesture(show, handleAddToQueue, isActionDisabled, song.id);
   const actions = (
         <SongCardActions
           song={song}
@@ -79,7 +81,7 @@ export const SongCard = memo(function SongCard({ song, onArtist, row, compact }:
         />
   );
   if (row) return (
-    <article onContextMenu={context} aria-label={`${song.title} por ${song.artist}`} className={`group flex items-center gap-2 px-2 sm:gap-4 sm:px-4 hover:bg-raised focus-within:bg-raised ${compact ? "py-1" : "py-2.5"}`}>
+    <article {...gesture} data-song-touch onContextMenu={context} aria-label={`${song.title} por ${song.artist}`} className={`group flex items-center gap-2 px-2 sm:gap-4 sm:px-4 hover:bg-raised focus-within:bg-raised ${compact ? "py-1" : "py-2.5"}`}>
       <span className="hidden w-7 shrink-0 text-center font-mono text-xs tabular-nums text-fg-3 sm:block">
         {isPlaying ? <LiveEqualizer size="xs" variant="spotify" /> : row}
       </span>
@@ -105,9 +107,9 @@ export const SongCard = memo(function SongCard({ song, onArtist, row, compact }:
   };
 
   return (
-    <article onContextMenu={context}
+    <article {...gesture} data-song-touch onContextMenu={context}
       aria-label={`${song.title} por ${song.artist}`}
-      className={`group relative glass-card p-2.5 flex flex-col justify-between ${
+      className={`song-tile group relative glass-card p-2.5 flex flex-col justify-between ${
         isCurrent ? "outline-2 -outline-offset-2 outline-accent" : ""
       }`}
     >
@@ -116,7 +118,7 @@ export const SongCard = memo(function SongCard({ song, onArtist, row, compact }:
         <div
           onClick={() => !isActionDisabled && playSong(song)}
           title={`Reproducir: ${song.title}`}
-          className="relative aspect-square w-full rounded-md overflow-hidden mb-2 bg-raised group/cover cursor-pointer select-none"
+          className="song-cover relative aspect-square w-full rounded-md overflow-hidden mb-2 bg-raised group/cover cursor-pointer select-none"
         >
           <CoverImage
             src={song.albumArt}

@@ -1,5 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const built = process.env.IGNITE_E2E_BUILD === "1";
+const address = built ? "http://localhost:3178" : "http://localhost:3000";
+
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
@@ -8,7 +11,7 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
   reporter: "list",
   use: {
-    baseURL: process.env.PLAYWRIGHT_TEST_BASE_URL ?? "http://localhost:3000",
+    baseURL: built ? address : process.env.PLAYWRIGHT_TEST_BASE_URL ?? address,
     trace: "on-first-retry",
     screenshot: "only-on-failure",
   },
@@ -19,9 +22,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "npm run dev",
-    url: "http://localhost:3000",
-    reuseExistingServer: !process.env.CI,
+    command: built ? "npm run start -- --hostname localhost --port 3178" : "npm run dev",
+    url: address,
+    reuseExistingServer: !built && !process.env.CI,
     timeout: 120_000,
   },
 });

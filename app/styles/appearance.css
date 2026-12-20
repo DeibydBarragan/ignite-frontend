@@ -1,0 +1,76 @@
+/* El tono del botón y su texto cambian juntos en cada tema. */
+:root[data-accent="blue"] { --day: #1458af; --night: #6bb5ff; }
+:root[data-accent="violet"] { --day: #7138b5; --night: #bd9aff; }
+:root[data-accent="red"] { --day: #bc283d; --night: #ff8188; }
+:root[data-accent="orange"] { --day: #a74005; --night: #ff9e55; }
+:root[data-accent="yellow"] { --day: #805900; --night: #fada55; }
+:root[data-accent="neutral"] { --day: #303036; --night: #e4e4e7; }
+
+:root[data-accent]:not([data-accent="green"]) {
+  --accent: var(--day);
+  --accent-hover: color-mix(in srgb, var(--accent) 87%, var(--fg));
+  --accent-soft: color-mix(in srgb, var(--accent) 13%, transparent);
+  --accent-ring: color-mix(in srgb, var(--accent) 32%, transparent);
+}
+:root.dark[data-accent]:not([data-accent="green"]) { --accent: var(--night); }
+
+:root[data-compact="true"] .song-tile { padding: .375rem; }
+:root[data-compact="true"] .song-tile .song-cover { margin-bottom: .25rem; }
+:root[data-compact="true"] .dock-wrap .player-glass-dock { padding-block: .375rem; }
+:root[data-compact="true"] .page-main { padding-top: .75rem; }
+:root[data-compact="true"] .dock-wrap .player-groups { row-gap: .375rem; }
+:root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+@media (max-width: 767px) {
+  .glass-bar { padding-top: env(safe-area-inset-top); }
+  .dock-wrap { bottom: max(var(--dock-bottom), env(safe-area-inset-bottom)); }
+  .mini-player { bottom: max(1rem, env(safe-area-inset-bottom)); }
+  .page-container { padding-inline: max(var(--page-gutter), env(safe-area-inset-left), env(safe-area-inset-right)); }
+  .mobile-nav [role="tab"] { flex: 1; justify-content: center; height: 2.5rem; gap: .25rem; padding-inline: .25rem; }
+  .mobile-nav [role="tab"] > span[title] { display: none; }
+}
+@media (max-width: 540px) {
+  .mobile-nav [role="tab"] { flex-direction: column; height: 2.75rem; line-height: 1; font-size: .6875rem; }
+}
+@media (hover: none) {
+  .mini-player > div { opacity: 1; pointer-events: auto; transform: none; translate: none; }
+}
+[data-song-touch] { touch-action: pan-y pinch-zoom; -webkit-touch-callout: none; }
+[data-song-touch][data-swipe] { position: relative; }
+[data-song-touch][data-swipe]::after {
+  content: "Opciones";
+  position: absolute;
+  pointer-events: none;
+  right: .5rem;
+  top: .5rem;
+  z-index: 12;
+  background: var(--fg);
+  color: var(--card);
+  font-size: .75rem;
+  font-weight: 600;
+  border-radius: 1rem;
+  padding: .45rem .65rem;
+}
+[data-song-touch][data-swipe="queue"]::after {
+  content: "+ Encolar";
+  right: auto;
+  left: .5rem;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.dock-color { opacity: .16; }
+.dark .dock-color { opacity: .23; }
+@media (prefers-reduced-transparency: reduce) {
+  .dock-color { display: none; }
+}
+@media (max-width: 374px) {
+  .mini-player { right: .5rem; gap: .25rem; }
+  .mini-player > div { gap: .125rem; }
+  .mini-player > button { max-width: 45vw; }
+}

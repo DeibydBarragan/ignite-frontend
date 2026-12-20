@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "./styles/glass.css";
 @import "./styles/motion.css";
+@import "./styles/appearance.css";
 
 /* El tema oscuro se controla con la clase `.dark` en <html> (ThemeToggle),
    no con prefers-color-scheme. Debe coincidir con las reglas `.dark` de styles/glass.css. */
