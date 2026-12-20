@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef } from "react";
 import { igniteApi } from "@/lib/ignite-api";
+import { updateSocial } from "../stores/social-store";
 import { usePlayerStore } from "@/features/music/stores/player-store";
 import { useQueueStore } from "@/features/music/stores/queue-store";
 import { useGuildStore } from "@/features/guild/guild-store";
@@ -78,10 +79,12 @@ export async function syncPlayerState(guildId?: string): Promise<void> {
       return;
     }
 
+    updateSocial(targetGuildId, state.social);
     useGuildStore.getState().setIsBotOnline(true);
 
     if (state.hasQueue && state.currentSong) {
-      const previousSongId = usePlayerStore.getState().currentSong?.id;
+      const previous = usePlayerStore.getState().currentSong;
+      const previousSongId = previous?.id;
       if (state.autoplay && !state.isPlaying && previousSongId && previousSongId !== state.currentSong.id) {
         startAutoplayTransition();
       }
@@ -94,7 +97,7 @@ export async function syncPlayerState(guildId?: string): Promise<void> {
         autoplay: state.autoplay,
         activeFilter: state.filter ?? null,
       });
-      settleSkipTransition(previousSongId, state.currentSong.id, state.isPlaying);
+      settleSkipTransition(previous?.trackId ?? previousSongId, state.currentSong.trackId ?? state.currentSong.id, state.isPlaying);
       settlePlayTransition(state.currentSong.id, state.isPlaying);
       settleSeekTransition(state.currentSong.id, state.isPlaying);
       settleAutoplayTransition(state.isPlaying);
@@ -137,10 +140,12 @@ export function usePlayerSync(): { sync: () => Promise<void>; isLive: boolean } 
         useGuildStore.getState().setIsBotOnline(false);
         return;
       }
+      updateSocial(selectedGuildId, state.social);
       useGuildStore.getState().setIsBotOnline(true);
 
       if (state.hasQueue && state.currentSong) {
-        const previousSongId = usePlayerStore.getState().currentSong?.id;
+        const previous = usePlayerStore.getState().currentSong;
+        const previousSongId = previous?.id;
         if (state.autoplay && !state.isPlaying && previousSongId && previousSongId !== state.currentSong.id) {
           startAutoplayTransition();
         }
@@ -153,7 +158,7 @@ export function usePlayerSync(): { sync: () => Promise<void>; isLive: boolean } 
           autoplay: state.autoplay,
           activeFilter: state.filter ?? null,
         });
-        settleSkipTransition(previousSongId, state.currentSong.id, state.isPlaying);
+        settleSkipTransition(previous?.trackId ?? previousSongId, state.currentSong.trackId ?? state.currentSong.id, state.isPlaying);
         settlePlayTransition(state.currentSong.id, state.isPlaying);
         settleSeekTransition(state.currentSong.id, state.isPlaying);
         settleAutoplayTransition(state.isPlaying);

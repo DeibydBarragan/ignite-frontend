@@ -98,7 +98,8 @@ export function useQueueEditing(): QueueEditingValue {
       if (index < 0 || index >= queue.length) return;
       usePlayerStore.getState().setPendingAction("skip");
       try {
-        await igniteApi.jumpInQueue(selectedGuildId, index + 1);
+        const result = await igniteApi.jumpInQueue(selectedGuildId, index + 1);
+        if (!result.success) toast(result.error || "No se pudo cambiar de canción.", "error");
         await syncPlayerState(selectedGuildId);
       } catch (err) {
         logger.error("Error jumping in queue:", err);
@@ -106,7 +107,7 @@ export function useQueueEditing(): QueueEditingValue {
         usePlayerStore.getState().setPendingAction(null);
       }
     },
-    [isLoggedIn, isPlayerBusy, queue.length, selectedGuildId]
+    [isLoggedIn, isPlayerBusy, queue.length, selectedGuildId, toast]
   );
 
   const clearQueue = useCallback(async () => {

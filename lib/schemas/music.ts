@@ -1,3 +1,4 @@
+import { socialSchema } from "../social";
 import { z } from "zod";
 
 export const songSchema = z.object({
@@ -40,6 +41,7 @@ export const apiPlayerStateSchema = z.object({
   voiceChannel: z.object({ id: z.string(), name: z.string() }).nullable().default(null),
   currentSong: songSchema.nullable().default(null),
   queue: z.array(songSchema).default([]),
+  social: socialSchema.optional(),
   disconnectReason: z.string().nullable().default(null),
 });
 
@@ -98,6 +100,7 @@ export const playResponseSchema = z.object({
 });
 
 export const controlResponseSchema = z.object({
+  pendingVote: z.boolean().optional(),
   success: z.boolean(),
   message: z.string().optional(),
   error: z.string().optional(),

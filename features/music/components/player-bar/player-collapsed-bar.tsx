@@ -1,5 +1,7 @@
 "use client";
 
+import { useSocial } from "../../stores/social-store";
+import { voteLabel } from "@/lib/social";
 import { useSongMenu } from "../song-menu";
 
 import { usePlayerStore } from "@/features/music/stores/player-store";
@@ -9,6 +11,8 @@ import { CoverImage } from "@/components/ui/cover-image";
 import { Play, Pause, SkipBack, SkipForward, Loader2, ChevronUp } from "lucide-react";
 
 export function PlayerCollapsedBar() {
+  const social = useSocial();
+  const vote = voteLabel(social);
   const currentSong = usePlayerStore((s) => s.currentSong);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const isPlayerBusy = usePlayerStore((s) => s.isPlayerBusy);
@@ -74,14 +78,15 @@ export function PlayerCollapsedBar() {
             skipNext();
           }}
           disabled={isPlayerBusy || !canSkipNext}
-          title={canSkipNext ? "Siguiente canción (Skip)" : "No hay canciones en la cola"}
+          title={canSkipNext ? vote ?? "Siguiente canción (Skip)" : "No hay canciones en la cola"}
           className="h-8 w-8 rounded-full flex items-center justify-center text-fg-2 hover:text-fg hover:bg-raised transition-colors active:scale-[0.98] disabled:opacity-40 cursor-pointer"
-          aria-label="Siguiente canción"
+          aria-label={vote ?? "Siguiente canción"}
         >
           {pendingAction === "skip" ? (
             <Loader2 size={13} strokeWidth={1.5} className="animate-spin text-accent" />
           ) : (
-            <SkipForward size={13} strokeWidth={1.5} />
+            vote ? <span className="text-xs font-semibold tabular-nums text-accent">{social?.votes}/{social?.required}</span>
+              : <SkipForward size={13} strokeWidth={1.5} />
           )}
         </button>
       </div>

@@ -124,6 +124,7 @@ export interface LiveEvent {
 export type RepeatMode = "off" | "track" | "queue";
 
 export interface ApiPlayerState {
+  social?: import("@/lib/social").SocialState;
   hasQueue: boolean;
   isPlaying: boolean;
   isPaused: boolean;

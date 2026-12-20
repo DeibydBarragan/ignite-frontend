@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { protectedMusicPath } from "./social";
 
 export class HttpError extends Error {
   status: number;
@@ -47,6 +48,12 @@ export async function httpRequest<T>(
       headers.set("Content-Type", "application/json");
     }
     const method = (fetchOpts.method ?? "GET").toUpperCase();
+    if (typeof window !== "undefined" && url.startsWith("/api/music/guilds/") &&
+        protectedMusicPath(url.slice("/api/music/".length).split("?")[0].split("/"), method)) {
+      const { getBrowserSupabase } = await import("./supabase/client");
+      const { data } = await getBrowserSupabase().auth.getSession();
+      if (data.session) headers.set("Authorization", "Bearer " + data.session.access_token);
+    }
     if (apiUserId && MUTATION_METHODS.has(method)) {
       headers.set("X-User-Discord-Id", apiUserId);
     }

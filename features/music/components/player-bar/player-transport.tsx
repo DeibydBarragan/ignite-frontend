@@ -1,5 +1,7 @@
 "use client";
 
+import { useSocial } from "../../stores/social-store";
+import { voteLabel } from "@/lib/social";
 import { usePlayerStore } from "@/features/music/stores/player-store";
 import { useQueueStore } from "@/features/music/stores/queue-store";
 import { usePlaybackControls } from "@/hooks/use-playback-controls";
@@ -16,6 +18,8 @@ import {
 } from "lucide-react";
 
 export function PlayerTransport() {
+  const social = useSocial();
+  const vote = voteLabel(social);
   const hasSong = usePlayerStore((s) => s.currentSong !== null);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const isPlayerBusy = usePlayerStore((s) => s.isPlayerBusy);
@@ -100,14 +104,18 @@ export function PlayerTransport() {
         <button
           onClick={skipNext}
           disabled={isPlayerBusy || !canSkipNext}
-          title={canSkipNext ? "Siguiente pista (Skip)" : "No hay canciones en la cola"}
+          aria-label={vote}
+          title={canSkipNext ? vote ?? "Siguiente pista (Skip)" : "No hay canciones en la cola"}
           className={`p-1.5 rounded-lg transition-colors ${
             isPlayerBusy || !canSkipNext
               ? "opacity-40 cursor-not-allowed"
               : "text-fg-2 hover:text-fg hover:bg-raised cursor-pointer"
           }`}
         >
-          <SkipForward size={17} strokeWidth={1.5} />
+          {vote ? <span className="flex flex-col items-center gap-0.5 font-semibold leading-none text-accent">
+            <span className="text-[10px]">Votar</span>
+            <span aria-live="polite" className="text-[10px] leading-none font-semibold tabular-nums">{social?.votes}/{social?.required}</span>
+          </span> : <SkipForward size={17} strokeWidth={1.5} />}
         </button>
 
         <button

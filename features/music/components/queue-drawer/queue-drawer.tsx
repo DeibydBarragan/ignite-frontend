@@ -19,6 +19,7 @@ import {
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { formatDuration } from "@/lib/formatters";
 import { SortableQueueItem } from "./queue-item";
+import { BalanceButtons } from "./balance-buttons";
 import { QueueNowPlaying } from "./queue-now-playing";
 import { ListMusic, Trash2, Music, Loader2, GripVertical, AlertTriangle, Clock } from "lucide-react";
 
@@ -72,7 +73,8 @@ export function QueueDrawer({
       title="Cola de reproducción"
       subtitle={`${queue.length} temas en espera — Duración aproximada: ~${formatDuration(totalQueueSeconds)}`}
       footer={
-        <div className="flex items-center justify-between w-full">
+        <div className="flex w-full flex-wrap items-center justify-between gap-2">
+          <BalanceButtons disabled={queue.length < 2 || isPlayerBusy || !!removingSongId} />
           <Button
             variant="danger-soft"
             size="sm"

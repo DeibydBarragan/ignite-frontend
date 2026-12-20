@@ -53,7 +53,7 @@ export class MusicPlayerApi {
     guildId: string,
     action: ControlAction,
     value?: string | number | boolean | null
-  ): Promise<{ success: boolean; message?: string; error?: string }> {
+  ): Promise<{ success: boolean; message?: string; pendingVote?: boolean; error?: string }> {
     const res = await httpRequest(
       musicUrl(`guilds/${encodeURIComponent(guildId)}/control`),
       controlResponseSchema,
@@ -62,7 +62,7 @@ export class MusicPlayerApi {
     if (!res.ok) {
       return { success: false, error: res.error || "El servicio del bot está desconectado o no responde" };
     }
-    return { success: res.data.success, message: res.data.message, error: res.data.error };
+    return { success: res.data.success, pendingVote: res.data.pendingVote, message: res.data.message, error: res.data.error ?? (!res.data.success ? res.data.message : undefined) };
   }
 
   async resolvePlaylist(

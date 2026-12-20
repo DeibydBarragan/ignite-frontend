@@ -1,3 +1,4 @@
+import { protectedMusicPath } from "@/lib/social";
 import { NextRequest, NextResponse } from "next/server";
 import {
   getMusicBaseUrl,
@@ -10,7 +11,10 @@ import { resolveDiscordId } from "@/lib/discord-profile";
 
 async function proxy(req: NextRequest, path: string[]) {
   let verifiedReader: string | null = null;
-  if (path.length === 2 && path[0] === "playlists" && path[1] === "shared") {
+  if (path.some(part => !part || part === "." || part === ".." || /[\\/]/.test(part))) {
+    return NextResponse.json({ error: "Ruta no válida." }, {status: 400});
+  }
+  if (protectedMusicPath(path, req.method) || (path.length === 2 && path[0] === "playlists" && path[1] === "shared")) {
     const token = req.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;

@@ -1,5 +1,7 @@
 "use client";
 
+import dynamic from "next/dynamic";
+import { useGuildStore } from "@/features/guild/guild-store";
 import { useRef, useState } from "react";
 import type { DiscordUser } from "@/types/domain";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -8,7 +10,9 @@ import { Popover } from "@/components/ui/popover";
 import { ThemeSwitch } from "@/components/theme-toggle";
 import { DevModeSwitch } from "@/components/dev-mode-toggle";
 import { useDevMode } from "@/features/auth/hooks/use-dev-mode";
-import { ChevronDown, LogOut, LogIn } from "lucide-react";
+import { ChevronDown, LogOut, LogIn, SlidersHorizontal } from "lucide-react";
+
+const GuildAdmin = dynamic(() => import("@/features/music/components/guild-admin").then(m => m.GuildAdmin));
 
 export interface UserBadgeProps {
   user: DiscordUser | null;
@@ -18,6 +22,8 @@ export interface UserBadgeProps {
 }
 
 export function UserBadge({ user, isLoggedIn, onLogin, onLogout }: UserBadgeProps) {
+  const guildId = useGuildStore(s => s.selectedGuildId);
+  const [admin, setAdmin] = useState("");
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   const anchorRef = useRef<HTMLDivElement>(null);
@@ -76,6 +82,10 @@ export function UserBadge({ user, isLoggedIn, onLogin, onLogout }: UserBadgeProp
               <ThemeSwitch />
             </div>
             <DevModeSwitch />
+            {guildId && <button type="button" className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-xs text-fg-2 hover:bg-raised hover:text-fg"
+              onClick={() => {setIsMenuOpen(false);setAdmin(guildId);}}>
+              <SlidersHorizontal size={14} /> Administración del servidor
+            </button>}
           </div>
 
           <button
@@ -92,6 +102,7 @@ export function UserBadge({ user, isLoggedIn, onLogin, onLogout }: UserBadgeProp
         </Popover>
       </div>
 
+      {admin && admin === guildId && <GuildAdmin key={guildId} guildId={guildId} close={() => setAdmin("")} />}
       <ConfirmDialog
         isOpen={isLogoutModalOpen}
         onClose={() => setIsLogoutModalOpen(false)}

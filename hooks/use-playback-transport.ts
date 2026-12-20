@@ -7,6 +7,7 @@ import { useQueueStore } from "@/features/music/stores/queue-store";
 import { useLiveEvents } from "@/context/live-events-context";
 import { useToast } from "@/components/ui/toast";
 import { igniteApi } from "@/lib/ignite-api";
+import { currentSocial } from "@/features/music/stores/social-store";
 import { syncPlayerState } from "@/hooks/use-player-sync";
 
 export interface PlaybackTransportValue {
@@ -54,10 +55,12 @@ export function usePlaybackTransport(): PlaybackTransportValue {
     usePlayerStore.getState().setPendingAction("skip");
     let waitForTrackStart = false;
     try {
-      const res = await igniteApi.control(selectedGuildId, "skip");
+      const social = currentSocial(selectedGuildId);
+      const res = await igniteApi.control(selectedGuildId, "skip", social?.roundId);
       if (!res.success) {
-        setIsBotOnline(false);
         toast(res.error || "No se pudo saltar la pista.", "error");
+      } else if (res.pendingVote) {
+        toast(res.message || "Voto registrado.", "info");
       } else {
         setIsBotOnline(true);
         waitForTrackStart = true;
@@ -87,7 +90,6 @@ export function usePlaybackTransport(): PlaybackTransportValue {
     try {
       const res = await igniteApi.control(selectedGuildId, "previous");
       if (!res.success) {
-        setIsBotOnline(false);
         toast(res.error || "No se pudo volver a la pista anterior.", "error");
       } else {
         setIsBotOnline(true);
@@ -148,7 +150,6 @@ export function usePlaybackTransport(): PlaybackTransportValue {
     try {
       const res = await igniteApi.control(selectedGuildId, "stop");
       if (!res.success) {
-        setIsBotOnline(false);
         toast(res.error || "No se pudo detener el reproductor.", "error");
       } else {
         setIsBotOnline(true);
