@@ -1,5 +1,4 @@
 "use client";
-
 import { useState, useEffect, useMemo } from "react";
 import { useAuth } from "@/context/auth-context";
 import { useDevMode } from "@/features/auth/hooks/use-dev-mode";
@@ -11,35 +10,30 @@ import {
   updateGuildVoiceSettings,
 } from "../services/voice-service";
 import type { GuildVoiceSettings, VoiceBinding } from "../types/voice-types";
+import { VoiceRecognition } from "./voice-recognition";
 import { VoiceWakeCard } from "./voice-wake-card";
 import { VoiceSpeechCard } from "./voice-speech-card";
 import { VoiceBindingsCard } from "./voice-bindings-card";
 import { VoiceCommandsCatalog } from "./voice-commands-catalog";
 import { VoiceDevConsole } from "./voice-dev-console";
 import { Save, AlertCircle, Bot, Mic, Terminal, ListMusic } from "lucide-react";
-
 const VALID_TABS = ["general", "comandos", "consola"] as const;
 type VoiceTab = (typeof VALID_TABS)[number];
-
 export function VoiceView() {
   const { selectedGuildId, isBotOnline } = useAuth();
   const { isDevMode, isDevUser } = useDevMode();
   const canEditVoice = isDevUser && isDevMode;
   const { toast } = useToast();
-
   const [activeTab, setActiveTabState] = useState<VoiceTab>("general");
   const setActiveTab = (tab: string) => {
     if (VALID_TABS.includes(tab as VoiceTab)) setActiveTabState(tab as VoiceTab);
   };
-
   const [settings, setSettings] = useState<GuildVoiceSettings | null>(null);
   const [savedSettings, setSavedSettings] = useState<GuildVoiceSettings | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-
   useEffect(() => {
     if (!selectedGuildId) return;
-
     let isMounted = true;
     void (async () => {
       try {
@@ -61,18 +55,15 @@ export function VoiceView() {
         }
       }
     })();
-
     return () => {
       isMounted = false;
     };
   }, [selectedGuildId, toast]);
-
   // Check dirty state
   const isDirty = useMemo(() => {
     if (!settings || !savedSettings) return false;
     return JSON.stringify(settings) !== JSON.stringify(savedSettings);
   }, [settings, savedSettings]);
-
   // Save handler
   const handleSave = async () => {
     if (!selectedGuildId || !settings || isSaving) return;
@@ -92,7 +83,6 @@ export function VoiceView() {
       setIsSaving(false);
     }
   };
-
   if (!selectedGuildId) {
     return (
       <div className="glass-card mx-auto my-12 flex max-w-lg flex-col items-center p-10 text-center">
@@ -108,28 +98,29 @@ export function VoiceView() {
       </div>
     );
   }
-
   if (isLoading || !settings) {
     return canEditVoice ? <VoiceViewSkeleton /> : <VoiceCatalogSkeleton />;
   }
-
+  const active = savedSettings ?? settings;
+  const recognition = (
+    <VoiceRecognition key={selectedGuildId + active.enabled + isBotOnline} guildId={selectedGuildId}
+      enabled={active.enabled} online={Boolean(isBotOnline)} wakeWord={active.wake_word} />
+  );
   if (!canEditVoice) {
     return (
-      <div className="pb-12">
+      <div className="space-y-5 pb-12">
+        {recognition}
         <VoiceCommandsCatalog wakeWord={settings.wake_word} bindings={settings.bindings} />
       </div>
     );
   }
-
   // "consola" only exists in dev mode; fall back to general if dev mode is off
   const effectiveTab: VoiceTab = activeTab === "consola" && !isDevMode ? "general" : activeTab;
-
   const tabs = [
     { id: "general", label: "General", icon: <Mic size={14} strokeWidth={1.5} /> },
     { id: "comandos", label: "Comandos", icon: <ListMusic size={14} strokeWidth={1.5} /> },
     ...(isDevMode ? [{ id: "consola", label: "Consola", icon: <Terminal size={14} strokeWidth={1.5} /> }] : []),
   ];
-
   // Flechas, Inicio y Fin mueven entre pestañas (foco itinerante, como el componente Tabs compartido).
   const onTabKeyDown = (e: React.KeyboardEvent) => {
     const ids = tabs.map((tab) => tab.id);
@@ -142,10 +133,9 @@ export function VoiceView() {
     setActiveTab(next);
     document.getElementById(`${next}-tab`)?.focus();
   };
-
   return (
     <div className="space-y-5 pb-12">
-      {/* Una sola fila: subpestañas a la izquierda; estado, interruptor del módulo y Guardar a la derecha */}
+      {recognition}
       <div>
         <div className="glass-card flex flex-wrap items-center gap-x-3 gap-y-2 p-2">
           <nav
@@ -176,7 +166,6 @@ export function VoiceView() {
               );
             })}
           </nav>
-
           <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-2">
             {isDirty ? (
               <span className="text-xs text-warning">Cambios sin guardar</span>
@@ -197,7 +186,6 @@ export function VoiceView() {
           </div>
         </div>
       </div>
-
       {/* Aviso de bot desconectado: solo cuando no se puede actuar */}
       {!isBotOnline && (
         <div className="flex items-start gap-3 rounded-xl border border-line bg-raised p-3 text-fg-2">
@@ -205,7 +193,6 @@ export function VoiceView() {
           <p className="text-xs"><span className="font-medium text-fg">Ignite Music está desconectado.</span> Los cambios se guardan, pero el reconocimiento de voz no responderá hasta que el bot vuelva en línea.</p>
         </div>
       )}
-
       {/* General: wake words + recognition language + confirmation voice/switch */}
       {effectiveTab === "general" && (
         <div role="tabpanel" id="general-panel" aria-labelledby="general-tab" className="grid items-start gap-5 lg:grid-cols-2">
@@ -227,7 +214,6 @@ export function VoiceView() {
           />
         </div>
       )}
-
       {/* Comandos: command/phrase bindings + per-command reply template */}
       {effectiveTab === "comandos" && (
         <div role="tabpanel" id="comandos-panel" aria-labelledby="comandos-tab" className="space-y-5">
@@ -244,7 +230,6 @@ export function VoiceView() {
           />
         </div>
       )}
-
       {/* Consola: developer-only live voice console */}
       {effectiveTab === "consola" && isDevMode && (
         <div role="tabpanel" id="consola-panel" aria-labelledby="consola-tab">

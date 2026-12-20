@@ -34,10 +34,15 @@ export function usePlayerEvents({ enabled, guildId, onSync }: UsePlayerEventsOpt
 
     source.addEventListener("open", () => setIsLive(true));
     source.addEventListener("error", () => setIsLive(false));
+    const handleVoice = (event: MessageEvent<string>) => {
+      window.dispatchEvent(new CustomEvent("ignite:recognition", { detail: { guildId, data: event.data } }));
+    };
+    source.addEventListener("voice.recognition", handleVoice);
     source.addEventListener("player.sync", handleSync);
 
     return () => {
       source.removeEventListener("player.sync", handleSync);
+      source.removeEventListener("voice.recognition", handleVoice);
       source.close();
       setIsLive(false);
     };

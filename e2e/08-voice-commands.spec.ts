@@ -1,5 +1,7 @@
 import { test, expect, MOCK_SESSION } from "./fixtures/auth.fixture";
 
+if (process.platform === "win32") test.use({ channel: "msedge" });
+
 test.describe("Fase 5 — 08 Comandos de voz: pestañas y lista-detalle", () => {
   test.beforeEach(async ({ authedPage }) => {
     // Solo la cuenta de desarrollo con el modo activo ve el editor.

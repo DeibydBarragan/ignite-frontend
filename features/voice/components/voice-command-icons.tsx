@@ -1,4 +1,5 @@
 import {
+  Disc3, MicVocal, Timer, AudioLines, Radio, DiscAlbum,
   ArrowRightCircle,
   ListMusic,
   ListPlus,
@@ -32,6 +33,12 @@ export const VOICE_COMMAND_ICONS: Record<VoiceCommandId, React.ReactNode> = {
   autoplay_off: <Repeat {...ICON_PROPS} />,
   volume: <Volume2 {...ICON_PROPS} />,
   queue: <ListMusic {...ICON_PROPS} />,
+  track: <Disc3 {...ICON_PROPS} />,
+  artist: <MicVocal {...ICON_PROPS} />,
+  remaining: <Timer {...ICON_PROPS} />,
+  similar: <AudioLines {...ICON_PROPS} />,
+  radio: <Radio {...ICON_PROPS} />,
+  dj: <DiscAlbum {...ICON_PROPS} />,
   requester: <MessageSquareQuote {...ICON_PROPS} />,
   hola_que_hace: <Sparkles {...ICON_PROPS} />,
 };

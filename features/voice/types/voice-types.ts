@@ -12,6 +12,12 @@ export type VoiceCommandId =
   | "autoplay_off"
   | "volume"
   | "queue"
+  | "track"
+  | "artist"
+  | "remaining"
+  | "similar"
+  | "radio"
+  | "dj"
   | "requester"
   | "hola_que_hace";
 
@@ -157,6 +163,36 @@ export const VOICE_COMMANDS: VoiceCommandDefinition[] = [
     requiresParam: false,
     defaultPhrases: ["cola", "lista", "fila", "canciones"],
     defaultTemplate: "Mostrando la lista",
+  },
+  {
+    id: "track", label: "Canción actual", requiresParam: false,
+    description: "Dice el título de la canción que suena en Discord.",
+    defaultPhrases: ["qué canción está sonando", "qué está sonando", "cómo se llama esta canción", "qué suena"], defaultTemplate: "{answer}",
+  },
+  {
+    id: "artist", label: "Artista actual", requiresParam: false,
+    description: "Consulta el artista que figura en los datos de la pista.",
+    defaultPhrases: ["quién canta esto", "quién canta", "de quién es esta canción"], defaultTemplate: "{answer}",
+  },
+  {
+    id: "remaining", label: "Tiempo restante", requiresParam: false,
+    description: "Pregunta cuánto falta para el final. Los directos no tienen duración fija.",
+    defaultPhrases: ["cuánto falta para que termine", "cuánto falta", "cuánto queda"], defaultTemplate: "{answer}",
+  },
+  {
+    id: "similar", label: "Música parecida", requiresParam: false,
+    description: "Añade hasta ocho recomendaciones a partir de la canción actual.",
+    defaultPhrases: ["pon música parecida a esta canción", "pon música parecida", "pon algo parecido"], defaultTemplate: "{answer}",
+  },
+  {
+    id: "radio", label: "Radio por voz", requiresParam: true, paramPlaceholder: "de Aventura",
+    description: "Elige un artista, tus favoritos o una playlist. Prueba «crea una radio de mis favoritos» o «inicia una radio de mi playlist de fiesta».",
+    defaultPhrases: ["inicia una radio", "crea una radio", "pon una radio", "inicia radio", "pon radio"], defaultTemplate: "{answer}",
+  },
+  {
+    id: "dj", label: "DJ inteligente", requiresParam: true, paramPlaceholder: "una hora de bachata",
+    description: "Pide de 10 a 120 minutos. Puedes decir «quiero una hora de bachata, comienza con Aventura, evita repetir canciones de ayer y termina con algo más tranquilo».",
+    defaultPhrases: ["quiero", "prepara una sesión de", "mezcla de"], defaultTemplate: "{answer}",
   },
   {
     id: "requester",

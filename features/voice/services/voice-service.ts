@@ -3,6 +3,20 @@ import { httpRequest, type Result } from "@/lib/http";
 import { supabase } from "@/lib/supabase/client";
 import type { GuildVoiceSettings, VoiceLogEntry } from "../types/voice-types";
 
+export const recognitionSchema = z.object({
+  state: z.enum(["waiting", "listening", "processing", "executing", "error", "offline"]),
+});
+
+export type Recognition = z.infer<typeof recognitionSchema>["state"];
+
+export function fetchRecognition(guildId: string, signal: AbortSignal) {
+  return httpRequest(
+    `/api/music/guilds/${encodeURIComponent(guildId)}/voice/recognition`,
+    recognitionSchema,
+    { signal, timeoutMs: 4500, cache: "no-store" },
+  );
+}
+
 const voiceBindingSchema = z.object({
   phrase: z.string(),
   command_id: z.enum([
@@ -19,6 +33,7 @@ const voiceBindingSchema = z.object({
     "autoplay_off",
     "volume",
     "queue",
+    "track", "artist", "remaining", "similar", "radio", "dj",
     "requester",
     "hola_que_hace",
   ]),

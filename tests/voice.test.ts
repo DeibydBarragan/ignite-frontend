@@ -1,14 +1,15 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import {
   fetchGuildVoiceSettings,
+  recognitionSchema,
   updateGuildVoiceSettings,
   resetGuildVoiceSettings,
 } from "@/features/voice/services/voice-service";
 import { VOICE_COMMANDS } from "@/features/voice/types/voice-types";
 
 describe("Voice Types & Definitions", () => {
-  it("contiene los 15 comandos esperados con sus plantillas por defecto", () => {
-    expect(VOICE_COMMANDS).toHaveLength(15);
+  it("contiene los 21 comandos esperados con sus plantillas por defecto", () => {
+    expect(VOICE_COMMANDS).toHaveLength(21);
     const ids = VOICE_COMMANDS.map((c) => c.id);
     expect(ids).toContain("autoplay_on");
     expect(ids).toContain("autoplay_off");
@@ -24,7 +25,13 @@ describe("Voice Types & Definitions", () => {
     expect(ids).toContain("volume");
     expect(ids).toContain("queue");
     expect(ids).toContain("requester");
+    expect(ids).toEqual(expect.arrayContaining(["track", "artist", "remaining", "radio", "similar", "dj"]));
     expect(ids).toContain("hola_que_hace");
+  });
+
+  it("acepta solo estados conocidos y descarta información privada", () => {
+    expect(recognitionSchema.safeParse({ state: "otro" }).success).toBe(false);
+    expect(recognitionSchema.parse({ state: "listening", text: "privado" })).toEqual({ state: "listening" });
   });
 
   it("los comandos con parámetros tienen placeholders asignados", () => {
