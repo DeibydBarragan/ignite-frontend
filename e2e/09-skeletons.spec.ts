@@ -75,8 +75,10 @@ test.describe("Fase 6 — Skeletons con la forma del contenido", () => {
     release!();
     await expect(skeletonGrid).toBeHidden();
 
-    // El primer pad real es un botón dentro de la misma rejilla.
-    const realPad = authedPage.locator("section button.glass-card").first();
+    // Comparamos el contenedor completo, incluidos sus controles independientes.
+    const realPad = authedPage.locator("section div.glass-card.group").filter({
+      has: authedPage.getByRole("button", { name: /^Reproducir / }),
+    }).filter({ has: authedPage.getByRole("button", { name: /^Añadir a favoritos/ }) }).first();
     await expect(realPad).toBeVisible();
     const realHeight = await realPad.evaluate((el) => el.getBoundingClientRect().height);
 
