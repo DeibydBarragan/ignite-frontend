@@ -1,6 +1,10 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useLocalStorage } from "@/hooks/use-local-storage";
+import { STORAGE_KEYS } from "@/lib/storage-keys";
+import { dictionarySchema, pronounce, type Dictionary } from "@/lib/pronunciations";
+import { PronunciationDictionary } from "./pronunciation-dictionary";
 import { useAuth } from "@/context/auth-context";
 import { useTTS } from "@/context/tts-context";
 import { soundApi } from "@/lib/sound-api";
@@ -17,11 +21,14 @@ import { Trash2, Mic, AlertTriangle } from "lucide-react";
 
 export function TTSView() {
   const { user } = useAuth();
+  return <SpeechPanel key={user?.id ?? "guest"} />;
+}
+function SpeechPanel() {
+  const { user } = useAuth();
+  const [words, setWords] = useLocalStorage<Dictionary>(STORAGE_KEYS.pronunciations + (user?.id ?? "guest"), [], dictionarySchema);
   const { recentTTS, sendTTS } = useTTS();
   const { toast } = useToast();
   const voices = useVoices();
-
-  // Composer State con historial de deshacer/rehacer y atajos Ctrl+Z
   const {
     text,
     setText,
@@ -36,16 +43,12 @@ export function TTSView() {
   const [rate, setRate] = useState(1.0);
   const [isSending, setIsSending] = useState(false);
   const [isPreviewing, setIsPreviewing] = useState(false);
-
-  // Saved Phrases State (Supabase)
   const [savedPhrases, setSavedPhrases] = useState<SavedPhrase[]>([]);
   const [isLoadingPhrases, setIsLoadingPhrases] = useState(true);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [playingPhraseId, setPlayingPhraseId] = useState<string | null>(null);
   const [emittingPhraseId, setEmittingPhraseId] = useState<string | null>(null);
   const [phraseToDelete, setPhraseToDelete] = useState<SavedPhrase | null>(null);
-
-  // Load Saved Phrases from Supabase
   useEffect(() => {
     let mounted = true;
     const load = async () => {
@@ -62,15 +65,13 @@ export function TTSView() {
       mounted = false;
     };
   }, [user?.id]);
-
-  // Handle Main Composer Send to Discord
   const handleSend = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!text.trim() || isSending) return;
 
     setIsSending(true);
 
-    const res = await sendTTS(text.trim(), selectedVoiceId, pitch, rate);
+    const res = await sendTTS(text.trim(), selectedVoiceId, pitch, rate, pronounce(text.trim(), words));
 
     if (res.success) {
       toast("Mensaje emitido en Discord con éxito.", "emit");
@@ -81,14 +82,12 @@ export function TTSView() {
 
     setIsSending(false);
   };
-
-  // Handle Browser Audio Preview
   const handlePreview = async () => {
     if (!text.trim() || isPreviewing) return;
     setIsPreviewing(true);
     try {
       await soundApi.previewTTS({
-        text: text.trim(),
+        text: pronounce(text.trim(), words),
         voice: selectedVoiceId,
         pitch,
         rate,
@@ -99,13 +98,11 @@ export function TTSView() {
       setIsPreviewing(false);
     }
   };
-
-  // Preview a saved phrase in browser
   const handlePreviewPhrase = async (phrase: SavedPhrase) => {
     setPlayingPhraseId(phrase.id);
     try {
       await soundApi.previewTTS({
-        text: phrase.text,
+        text: pronounce(phrase.text, words),
         voice: phrase.voice,
         pitch: phrase.pitch,
         rate: phrase.rate,
@@ -116,11 +113,9 @@ export function TTSView() {
       setPlayingPhraseId(null);
     }
   };
-
-  // Speak a saved phrase directly to Discord
   const handleSpeakPhrase = async (phrase: SavedPhrase) => {
     setEmittingPhraseId(phrase.id);
-    const res = await sendTTS(phrase.text, phrase.voice, phrase.pitch, phrase.rate);
+    const res = await sendTTS(phrase.text, phrase.voice, phrase.pitch, phrase.rate, pronounce(phrase.text, words));
     setEmittingPhraseId(null);
 
     if (res.success) {
@@ -129,8 +124,6 @@ export function TTSView() {
       toast(res.error || "Error al emitir frase.", "error");
     }
   };
-
-  // Load saved phrase into the composer
   const handleLoadToComposer = (phrase: SavedPhrase) => {
     setText(phrase.text, true);
     if (phrase.voice) setSelectedVoiceId(phrase.voice);
@@ -138,7 +131,6 @@ export function TTSView() {
     if (phrase.rate) setRate(phrase.rate);
     toast(`Frase cargada al editor.`, "info");
   };
-
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
       {/* ─── Main TTS Composer (Left 2 columns) ────────────────── */}
@@ -164,6 +156,7 @@ export function TTSView() {
           onPreview={handlePreview}
           onSend={() => handleSend()}
         />
+        <PronunciationDictionary entries={words} onChange={setWords} />
       </div>
 
       {/* ─── Frases guardadas y emisiones recientes (columna derecha) ────────── */}
@@ -186,7 +179,7 @@ export function TTSView() {
 
       {/* Modal para Crear Nueva Frase */}
       <AddPhraseModal
-        isOpen={isAddModalOpen}
+        words={words} isOpen={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
         voices={voices}
         userId={user?.id}

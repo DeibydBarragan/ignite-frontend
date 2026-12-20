@@ -3,9 +3,9 @@
 import type { SoundCategory } from "@/types/domain";
 import { GlassSelect } from "@/components/ui/glass-select";
 import { Button } from "@/components/ui/button";
-import { Plus, Search, Clock, X } from "lucide-react";
+import { Plus, Search, Clock, X, LogIn } from "lucide-react";
 
-export type SoundScope = "all" | "mine" | "public";
+export type SoundScope = "all" | "mine" | "public" | "favorites" | "recent";
 export type SoundSort = "recent" | "popular" | "alpha";
 
 export interface SoundboardToolbarProps {
@@ -17,7 +17,8 @@ export interface SoundboardToolbarProps {
   onScopeChange: (scope: SoundScope) => void;
   sortBy: SoundSort;
   onSortChange: (sort: SoundSort) => void;
-  counts: { all: number; mine: number; public: number };
+  onCues: () => void;
+  counts: { favorites: number; recent: number; all: number; mine: number; public: number };
   onAddSound: () => void;
 }
 
@@ -38,6 +39,8 @@ const SORT_OPTIONS = [
 
 const SCOPES: { id: SoundScope; label: string; count: (c: SoundboardToolbarProps["counts"]) => number }[] = [
   { id: "all", label: "Todos", count: (c) => c.all },
+  { id: "favorites", label: "Favoritos", count: (c) => c.favorites },
+  { id: "recent", label: "Recientes", count: (c) => c.recent },
   { id: "mine", label: "Propios", count: (c) => c.mine },
   { id: "public", label: "De todos", count: (c) => c.public },
 ];
@@ -56,6 +59,7 @@ export function SoundboardToolbar({
   sortBy,
   onSortChange,
   counts,
+  onCues,
   onAddSound,
 }: SoundboardToolbarProps) {
   return (
@@ -105,6 +109,9 @@ export function SoundboardToolbar({
           </div>
         </div>
 
+        <Button variant="ghost" className="h-9" onPress={onCues}>
+          <LogIn size={15} /> Entrada y salida
+        </Button>
         <Button variant="solid" className="h-9" onPress={onAddSound}>
           <Plus size={14} strokeWidth={1.5} />
           <span>Añadir sonido</span>

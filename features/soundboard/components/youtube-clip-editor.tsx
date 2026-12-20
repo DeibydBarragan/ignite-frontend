@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2, Pause, Play } from "lucide-react";
 import { supabase } from "@/lib/supabase/client";
+import { ClipEffects, confirmEffect, speed, type ClipEffect } from "./clip-effects";
 import { YoutubeEmbedPreview } from "./youtube-embed-preview";
 import { ClipRangeSlider } from "./clip-range-slider";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -10,7 +11,7 @@ import { clock, TimeField } from "./clip-time-field";
 import { YoutubeFallbackPreview } from "./youtube-fallback-preview";
 import { useYoutubeWaveform } from "./use-youtube-waveform";
 
-export function YoutubeClipEditor({ videoId, duration, preparing, onRangeChange }: { videoId: string; duration: number | null; preparing: boolean; onRangeChange?: (start: number, end: number, valid: boolean) => void }) {
+export function YoutubeClipEditor({ videoId, duration, preparing, onRangeChange }: { videoId: string; duration: number | null; preparing: boolean; onRangeChange?: (start: number, end: number, valid: boolean, effect: ClipEffect) => void }) {
   const [start, setStart] = useState(0);
   const [end, setEnd] = useState(Math.min(10, Math.floor(duration ?? 10)));
   const [viewStart, setViewStart] = useState(0);
@@ -18,7 +19,10 @@ export function YoutubeClipEditor({ videoId, duration, preparing, onRangeChange 
   const [status, setStatus] = useState<"idle" | "loading" | "playing">("idle");
   const [playhead, setPlayhead] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [embedAvailable, setEmbedAvailable] = useState(true);
+  const [effect, setEffect] = useState<ClipEffect>("original");
+  const [canEmbed, setEmbedAvailable] = useState(true);
+  const embedAvailable = canEmbed && effect === "original";
+  const rate = speed(effect);
   const [embedReady, setEmbedReady] = useState(false);
   const [embedPlaying, setEmbedPlaying] = useState(false);
   const [fallbackPreparing, setFallbackPreparing] = useState(false);
@@ -33,7 +37,7 @@ export function YoutubeClipEditor({ videoId, duration, preparing, onRangeChange 
   const viewEnd = Math.min(max, viewStart + viewWidth);
   const valid = end - start >= 1 && end - start <= 30 && end <= max;
   const clipDuration = Number((end - start).toFixed(1));
-  useEffect(() => { onRangeChange?.(start, end, valid); }, [start, end, valid, onRangeChange]);
+  useEffect(() => { onRangeChange?.(start, end, valid, effect); }, [start, end, valid, effect, onRangeChange]);
   const controlsLocked = preparing || fallbackPreparing || (embedAvailable && !embedReady);
   const previewPlaying = embedAvailable ? embedPlaying : status === "playing";
   const onEmbedReady = useCallback(() => setEmbedReady(true), []);
@@ -96,6 +100,7 @@ export function YoutubeClipEditor({ videoId, duration, preparing, onRangeChange 
   };
 
   const updateEnd = (nextEnd: number) => {
+    if (!embedAvailable) stop();
     setError(null);
     endRef.current = nextEnd;
     setEnd(nextEnd);
@@ -111,7 +116,7 @@ export function YoutubeClipEditor({ videoId, duration, preparing, onRangeChange 
     const next = Math.round(Math.max(start, Math.min(end, time)) * 10) / 10;
     setPlayhead(next);
     if (embedAvailable) embedSeek.current?.(next);
-    else if (audio.current) audio.current.currentTime = next - start;
+    else if (audio.current) audio.current.currentTime = (next - start) / rate;
   };
 
   const preview = async () => {
@@ -127,7 +132,7 @@ export function YoutubeClipEditor({ videoId, duration, preparing, onRangeChange 
       const response = await fetch("/api/music/soundboard/clips/youtube/preview", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
-        body: JSON.stringify({ videoId, startSeconds: start, endSeconds: end }),
+        body: JSON.stringify({ videoId, startSeconds: start, endSeconds: end, effect }),
         signal: request.signal,
         cache: "no-store",
       });
@@ -138,24 +143,26 @@ export function YoutubeClipEditor({ videoId, duration, preparing, onRangeChange 
           : "No se pudo extraer el audio de este video.";
         throw new Error(message);
       }
+      confirmEffect(response, effect);
       const blob = await response.blob();
       if (request.signal.aborted) return;
       const url = URL.createObjectURL(blob);
       objectUrl.current = url;
       const player = new Audio(url);
       audio.current = player;
-      player.currentTime = playhead >= end - 0.1 ? 0 : Math.max(0, playhead - start);
+      player.currentTime = playhead >= end - 0.1 ? 0 : Math.max(0, playhead - start) / rate;
       player.ontimeupdate = () => {
-        const current = start + player.currentTime;
-        setPlayhead(current);
-        if (current >= endRef.current) stop();
+        const current = start + player.currentTime * rate;
+        setPlayhead(Math.min(current, endRef.current));
+        if (current >= endRef.current && effect === "original") stop();
       };
       player.onended = stop;
       player.onerror = () => { stop(); setError("No se pudo reproducir el fragmento."); };
       await player.play();
       if (!request.signal.aborted) setStatus("playing");
     } catch (cause) {
-      if (!request.signal.aborted) setError(cause instanceof Error ? cause.message : "No se pudo preparar la vista previa.");
+      if (request.signal.aborted) return;
+      setError(cause instanceof Error ? cause.message : "No se pudo preparar la vista previa.");
       stop();
     }
   };
@@ -171,7 +178,7 @@ export function YoutubeClipEditor({ videoId, duration, preparing, onRangeChange 
         <div className="mb-3 flex items-center justify-between gap-3 text-xs text-fg-2">
           <span>Selecciona el fragmento</span>
           <div className="flex items-center gap-2">
-            <span className="tabular-nums">{clipDuration} s de audio</span>
+            <span className="tabular-nums">{Number(Math.min(30, clipDuration / rate).toFixed(1))} s de audio</span>
             <button type="button" onClick={togglePreview} disabled={!valid || controlsLocked || status === "loading"} aria-label={status === "loading" ? "Preparando vista previa" : previewPlaying ? "Detener vista previa" : "Reproducir fragmento"} title={status === "loading" ? "Preparando vista previa" : previewPlaying ? "Detener vista previa" : "Reproducir fragmento"} className="glass-btn flex h-8 w-8 shrink-0 items-center justify-center p-0 text-fg disabled:opacity-50">
               {status === "loading" ? <Loader2 size={14} className="animate-spin" /> : previewPlaying ? <Pause size={14} /> : <Play size={14} />}
             </button>
@@ -211,6 +218,14 @@ export function YoutubeClipEditor({ videoId, duration, preparing, onRangeChange 
           </>}
         </div>
       </div>
+      <ClipEffects value={effect} onChange={next => {
+        stop();
+        setError(null);
+        setEmbedPlaying(false);
+        if (next === "original") setEmbedReady(false);
+        setEffect(next);
+      }} />
+      {clipDuration / rate > 30 && <p className="text-xs text-fg-2">El audio procesado se recortará a 30 segundos.</p>}
       {!valid && <p className="text-xs text-danger">El fragmento debe durar entre 1 y 30 segundos.</p>}
       {(preparing || fallbackPreparing) && <p className="text-xs text-fg-3">Preparando el audio para que las vistas previas sean más rápidas…</p>}
       {error && <p role="alert" className="text-xs text-danger">{error}</p>}

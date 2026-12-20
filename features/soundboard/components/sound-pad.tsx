@@ -4,7 +4,7 @@ import { memo } from "react";
 import type { SoundItem } from "@/types/domain";
 import { formatRelativeTime } from "@/lib/formatters";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Volume2, Pencil, Trash2, Clock } from "lucide-react";
+import { Volume2, Pencil, Trash2, Star } from "lucide-react";
 
 function formatPadTime(ts: number | null | undefined): string | null {
   return formatRelativeTime(ts ?? null)?.replace(/^hace /, "").replace("ahora mismo", "ahora") ?? null;
@@ -15,6 +15,8 @@ export interface SoundPadProps {
   isPlaying: boolean;
   isMine: boolean;
   showMineBadge: boolean;
+  favorite: boolean;
+  onFavorite: () => void;
   onPlay: () => void;
   onEdit: () => void;
   onDelete: () => void;
@@ -28,16 +30,14 @@ export const SoundPad = memo(function SoundPad({
   isPlaying,
   isMine,
   showMineBadge,
-  onPlay,
+  favorite, onFavorite, onPlay,
   onEdit,
   onDelete,
 }: SoundPadProps) {
   const isPadBusy = false;
 
   return (
-    <button
-      type="button"
-      onClick={() => !isPadBusy && onPlay()}
+    <div
       className={`group text-left relative glass-card p-3.5 flex flex-col justify-between transition-[transform,background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] before:pointer-events-none before:absolute before:inset-x-3 before:top-0 before:h-px dark:before:bg-white/[0.07] ${
         isPadBusy ? "cursor-not-allowed opacity-80" : "cursor-pointer active:scale-[0.98] hover:bg-raised!"
       } ${isPlaying ? "border-accent!" : ""}`}
@@ -48,15 +48,12 @@ export const SoundPad = memo(function SoundPad({
         </div>
 
         <span className="flex items-center gap-1.5">
-          {!isPlaying && sound.lastPlayedAt ? (
-            <span
-              className="flex items-center gap-1 shrink-0 bg-raised rounded-md px-1.5 py-0.5 text-xs font-mono tabular-nums text-fg-3"
-              title={`Último uso: ${formatPadTime(sound.lastPlayedAt)}`}
-            >
-              <Clock size={14} strokeWidth={1.5} />
-              <span>{formatPadTime(sound.lastPlayedAt)}</span>
-            </span>
-          ) : null}
+          <button type="button" aria-pressed={favorite}
+            aria-label={`${favorite ? "Quitar de favoritos" : "Añadir a favoritos"} · ${sound.name}`}
+            onClick={onFavorite}
+            className={`relative z-10 grid h-8 w-8 cursor-pointer place-items-center rounded-full hover:bg-raised ${favorite ? "text-accent" : "text-fg-3 hover:text-fg"}`}>
+            <Star size={16} fill={favorite ? "currentColor" : "none"} />
+          </button>
           <span className="led" data-state={isPlaying ? undefined : "idle"} aria-hidden="true" />
         </span>
       </div>
@@ -66,7 +63,8 @@ export const SoundPad = memo(function SoundPad({
           className="font-medium text-xs text-fg truncate flex items-center gap-1.5"
           title={`${sound.name}${sound.lastPlayedAt ? ` • Usado: ${formatPadTime(sound.lastPlayedAt)}` : ""}`}
         >
-          <span className="truncate">{sound.name}</span>
+          <button type="button" className="truncate text-left after:absolute after:inset-0 after:rounded-xl cursor-pointer"
+            onClick={onPlay} aria-label={`Reproducir ${sound.name}`}>{sound.name}</button>
           {isMine && showMineBadge && (
             <span className="shrink-0 text-xs px-1.5 rounded-md bg-raised border border-line text-fg-2">Mío</span>
           )}
@@ -75,7 +73,7 @@ export const SoundPad = memo(function SoundPad({
           <span className="capitalize font-sans text-fg-2">
             {sound.category}
           </span>
-          <span className="flex items-center gap-1">
+          <span className="relative z-10 flex items-center gap-1">
             <span
               role="button"
               tabIndex={0}
@@ -123,7 +121,7 @@ export const SoundPad = memo(function SoundPad({
           </span>
         </div>
       </div>
-    </button>
+    </div>
   );
 });
 

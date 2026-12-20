@@ -21,6 +21,7 @@ export interface SoundCrudValue {
     name: string;
     emoji?: string;
     category: SoundItem["category"];
+    duration?: number;
     file?: File;
     scope?: "mine" | "all";
   }) => Promise<boolean>;
@@ -51,6 +52,7 @@ export function useSoundCrud({
       name: string;
       emoji?: string;
       category: SoundItem["category"];
+      duration?: number;
       file?: File;
       scope?: "mine" | "all";
     }) => {
@@ -64,6 +66,7 @@ export function useSoundCrud({
           emoji: soundData.emoji,
           category: soundData.category,
           file: soundData.file,
+          duration: soundData.duration,
           userId: uploadedBy || undefined,
         });
         if (!res.success || !res.sound) {

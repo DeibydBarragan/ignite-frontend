@@ -2,6 +2,8 @@
 // Prefijo ignite_v2_* — las claves legacy sin versión se migran bajo demanda.
 
 export const STORAGE_KEYS = {
+  soundFavorites: "ignite_v2_sound_favorites_",
+  pronunciations: "ignite_v2_pronunciations_",
   soundScopes: "ignite_v2_sound_scopes",
   soundRecentPlayed: "ignite_v2_sound_recent_played",
   playerCollapsed: "ignite_v2_player_collapsed",

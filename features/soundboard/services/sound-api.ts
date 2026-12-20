@@ -16,6 +16,12 @@ function soundUrl(path: string): string {
   return `/api/sound/${path.replace(/^\/+/, "")}`;
 }
 
+async function soundHeaders(): Promise<HeadersInit> {
+  const { getBrowserSupabase } = await import("@/lib/supabase/client");
+  const { data } = await getBrowserSupabase().auth.getSession();
+  return data.session ? { Authorization: "Bearer " + data.session.access_token } : {};
+}
+
 class SoundApiClient {
   private currentAudio: HTMLAudioElement | null = null;
 
@@ -61,6 +67,7 @@ class SoundApiClient {
     pitch?: number | string;
   }): Promise<void> {
     try {
+      if (params.text.length > 300) throw new Error("El texto pronunciado supera los 300 caracteres.");
       if (this.currentAudio) {
         this.currentAudio.pause();
         this.currentAudio = null;
@@ -155,6 +162,7 @@ class SoundApiClient {
   async deleteSound(id: string): Promise<boolean> {
     const res = await fetch(soundUrl(`sounds/${encodeURIComponent(id)}`), {
       method: "DELETE",
+      headers: await soundHeaders(),
       cache: "no-store",
     }).catch(() => null);
     return res?.ok ?? false;
@@ -182,6 +190,7 @@ class SoundApiClient {
       try {
         const res = await fetch(soundUrl("sounds/upload"), {
           method: "POST",
+          headers: await soundHeaders(),
           body: form,
           signal: controller.signal,
           cache: "no-store",
@@ -212,6 +221,7 @@ class SoundApiClient {
 
       const res = await fetch(soundUrl(`sounds/${encodeURIComponent(soundId)}/file`), {
         method: "PUT",
+        headers: await soundHeaders(),
         body: form,
         cache: "no-store",
       });

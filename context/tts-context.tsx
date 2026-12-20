@@ -20,7 +20,7 @@ export interface TTSResult {
 
 export interface TTSContextValue {
   recentTTS: TTSMessage[];
-  sendTTS: (text: string, voice: string, pitch: number, rate: number) => Promise<TTSResult>;
+  sendTTS: (text: string, voice: string, pitch: number, rate: number, spoken?: string) => Promise<TTSResult>;
 }
 
 const TTSContext = createContext<TTSContextValue | null>(null);
@@ -52,7 +52,7 @@ export function TTSProvider({ children }: { children: ReactNode }) {
   const [recentTTS, setRecentTTS] = useState<TTSMessage[]>(INITIAL_TTS);
 
   const sendTTS = useCallback(
-    async (text: string, voice: string, pitch: number, rate: number): Promise<TTSResult> => {
+    async (text: string, voice: string, pitch: number, rate: number, spoken = text): Promise<TTSResult> => {
       const trimmed = text.trim();
       if (!isLoggedIn) {
         return { success: false, error: "Debes iniciar sesión con Discord para emitir TTS." };
@@ -61,10 +61,11 @@ export function TTSProvider({ children }: { children: ReactNode }) {
         return { success: false, error: "Escribe un mensaje antes de emitir." };
       }
 
+      if (spoken.trim().length > 300) return { success: false, error: "La pronunciación supera los 300 caracteres. Acorta el mensaje." };
       const res = await soundApi.speakTTS({
         guildId: selectedGuild?.id,
         channelId: currentVoiceChannel?.id,
-        text: trimmed,
+        text: spoken.trim(),
         voice,
         pitch,
         rate,

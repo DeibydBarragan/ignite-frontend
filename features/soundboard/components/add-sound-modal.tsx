@@ -6,6 +6,7 @@ import { GlassModal } from "@/components/ui/glass-modal";
 import { EmojiPicker } from "./emoji-picker";
 import { SoundScopeSelector } from "./sound-scope-selector";
 import { GlassSelect } from "@/components/ui/glass-select";
+import { confirmEffect, speed } from "./clip-effects";
 import { YoutubeSoundPicker } from "./youtube-sound-picker";
 import type { YoutubeClipSelection } from "./youtube-sound-picker";
 import { LocalAudioEditor, trimLocalAudio, type LocalAudioSelection } from "./local-audio-editor";
@@ -96,9 +97,10 @@ export function AddSoundModal({
         const response = await fetch("/api/music/soundboard/clips/youtube/preview", {
           method: "POST", cache: "no-store",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
-          body: JSON.stringify({ videoId: clipSelection.videoId, startSeconds: clipSelection.startSeconds, endSeconds: clipSelection.endSeconds }),
+          body: JSON.stringify({ videoId: clipSelection.videoId, startSeconds: clipSelection.startSeconds, endSeconds: clipSelection.endSeconds, effect: clipSelection.effect }),
         });
         if (!response.ok) throw new Error("No se pudo generar el audio del fragmento. Reintenta la vista previa.");
+        confirmEffect(response, clipSelection.effect);
         const blob = await response.blob();
         file = new File([blob], `${name.trim().replace(/[^\p{L}\p{N}-]+/gu, "-")}.mp3`, { type: "audio/mpeg" });
       } catch (cause) {
@@ -111,6 +113,8 @@ export function AddSoundModal({
       name: name.trim(),
       emoji: emoji.trim() || undefined,
       category,
+      duration: source === "youtube" && clipSelection ?
+        Math.min(30, (clipSelection.endSeconds - clipSelection.startSeconds) / speed(clipSelection.effect)) : undefined,
       file,
       scope,
     });

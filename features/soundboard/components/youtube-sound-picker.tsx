@@ -5,6 +5,7 @@ import { CoverImage } from "@/components/ui/cover-image";
 import { igniteApi } from "@/lib/ignite-api";
 import type { Song } from "@/types/domain";
 import { Link2, Search } from "lucide-react";
+import type { ClipEffect } from "./clip-effects";
 import { YoutubeClipEditor } from "./youtube-clip-editor";
 import { supabase } from "@/lib/supabase/client";
 
@@ -15,7 +16,7 @@ interface VideoChoice {
   duration: number | null;
 }
 
-export interface YoutubeClipSelection extends VideoChoice { startSeconds: number; endSeconds: number; rangeValid: boolean }
+export interface YoutubeClipSelection extends VideoChoice { startSeconds: number; endSeconds: number; effect: ClipEffect; rangeValid: boolean }
 
 function videoIdFromUrl(raw: string): string | null {
   try {
@@ -53,8 +54,8 @@ export function YoutubeSoundPicker({ onSelectionChange }: { onSelectionChange: (
     song.source === "youtube" && !song.isLive &&
     Number.isFinite(song.duration) && song.duration >= 1 && videoIdFromUrl(song.url)
   ) : [];
-  const handleRangeChange = useCallback((start: number, end: number, valid: boolean) => {
-    if (selected?.duration !== null && selected) onSelectionChange({ ...selected, startSeconds: start, endSeconds: end, rangeValid: valid });
+  const handleRangeChange = useCallback((start: number, end: number, valid: boolean, effect: ClipEffect) => {
+    if (selected?.duration !== null && selected) onSelectionChange({ ...selected, startSeconds: start, endSeconds: end, rangeValid: valid, effect });
   }, [onSelectionChange, selected]);
 
   useEffect(() => {

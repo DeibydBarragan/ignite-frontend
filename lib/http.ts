@@ -48,8 +48,11 @@ export async function httpRequest<T>(
       headers.set("Content-Type", "application/json");
     }
     const method = (fetchOpts.method ?? "GET").toUpperCase();
-    if (typeof window !== "undefined" && url.startsWith("/api/music/guilds/") &&
-        protectedMusicPath(url.slice("/api/music/".length).split("?")[0].split("/"), method)) {
+    if (typeof window !== "undefined" && (
+      (url.startsWith("/api/sound/") && MUTATION_METHODS.has(method)) ||
+      /^\/api\/sound\/guilds\/\d+\/cues$/.test(url) ||
+      (url.startsWith("/api/music/guilds/") &&
+        protectedMusicPath(url.slice("/api/music/".length).split("?")[0].split("/"), method)))) {
       const { getBrowserSupabase } = await import("./supabase/client");
       const { data } = await getBrowserSupabase().auth.getSession();
       if (data.session) headers.set("Authorization", "Bearer " + data.session.access_token);

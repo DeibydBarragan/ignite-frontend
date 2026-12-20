@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { GlassModal } from "@/components/ui/glass-modal";
+import { pronounce, type Dictionary } from "@/lib/pronunciations";
 import { soundApi } from "@/lib/sound-api";
 import type { VoiceItem, SavedPhrase } from "@/types/domain";
 import { createSavedPhrase } from "@/lib/phrases-service";
@@ -15,8 +16,9 @@ export function AddPhraseModal({
   onClose,
   voices,
   userId,
-  onPhraseAdded,
+  onPhraseAdded, words = [],
 }: {
+  words?: Dictionary;
   isOpen: boolean;
   onClose: () => void;
   voices: VoiceItem[];
@@ -46,7 +48,7 @@ export function AddPhraseModal({
     setIsPreviewing(true);
     try {
       await soundApi.previewTTS({
-        text,
+        text: pronounce(text, words),
         voice: selectedVoice,
         pitch,
         rate,

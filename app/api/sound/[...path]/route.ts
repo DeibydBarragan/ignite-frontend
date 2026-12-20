@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
 import { getSoundBaseUrl, getServerSecret } from "@/lib/server/upstream";
 
 async function proxy(req: NextRequest, path: string[]) {
@@ -10,7 +11,7 @@ async function proxy(req: NextRequest, path: string[]) {
     return NextResponse.json({ error: message }, { status: 500 });
   }
 
-  // El bot de sonido no exige auth, pero si hay secreto configurado lo inyectamos.
+  // El secreto del servicio solo se envía desde el servidor.
   let secret: string | null = null;
   try {
     secret = getServerSecret();
@@ -18,12 +19,33 @@ async function proxy(req: NextRequest, path: string[]) {
     secret = null;
   }
 
+  if (path.some(part => !part || part === "." || part === ".." || /[\\/]/.test(part))) {
+    return NextResponse.json({ error: "Ruta no válida." }, { status: 400 });
+  }
   const search = new URL(req.url).search ?? "";
   const target = `${base}/api/${path.map(encodeURIComponent).join("/")}${search}`;
 
   const headers: Record<string, string> = {};
   if (secret) {
     headers["Authorization"] = `Bearer ${secret}`;
+  }
+  const isCue = path.length === 3 && path[0] === "guilds" && path[2] === "cues";
+  const isWrite = req.method !== "GET" && req.method !== "HEAD";
+  if (isCue || (isWrite && !(path.length === 2 && path[0] === "tts" && path[1] === "preview"))) {
+    const token = req.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!token || !url || !key) return NextResponse.json({ error: "Inicia sesión con Discord." }, { status: 401 });
+    try {
+      const { data, error } = await createClient(url, key).auth.getUser(token);
+      const id = data.user?.identities?.find(identity => identity.provider === "discord")?.id;
+      if (error || !id || !/^\d{17,20}$/.test(id)) {
+        return NextResponse.json({ error: "Cuenta de Discord no verificada." }, { status: 403 });
+      }
+      headers["X-User-Discord-Id"] = id;
+    } catch {
+      return NextResponse.json({ error: "No se pudo verificar la sesión." }, { status: 503 });
+    }
   }
   const incomingContentType = req.headers.get("content-type");
   if (incomingContentType) {
@@ -55,7 +77,7 @@ async function proxy(req: NextRequest, path: string[]) {
   // Preview TTS devuelve audio/* — passthrough binario.
   if (contentType.includes("application/json")) {
     const data: unknown = await upstream.json().catch(() => ({}));
-    return NextResponse.json(data, { status: upstream.status });
+    return NextResponse.json(data, { status: upstream.status, headers: { "Cache-Control": "private, no-store" } });
   }
   const buf = Buffer.from(await upstream.arrayBuffer());
   return new NextResponse(buf, {

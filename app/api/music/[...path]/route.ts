@@ -198,7 +198,9 @@ async function proxy(req: NextRequest, path: string[]) {
   const buf = Buffer.from(await upstream.arrayBuffer());
   return new NextResponse(buf, {
     status: upstream.status,
-    headers: { "Content-Type": contentType || "application/octet-stream" },
+    headers: { "Content-Type": contentType || "application/octet-stream",
+      ...(upstream.headers.has("x-ignite-clip-effect") ? { "X-Ignite-Clip-Effect": upstream.headers.get("x-ignite-clip-effect")! } : {}),
+    },
   });
 }
 
