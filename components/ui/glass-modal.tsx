@@ -48,17 +48,19 @@ export function GlassModal({
   const mounted = useMounted();
   const modalRef = useRef<HTMLDivElement>(null);
   const previousActiveElementRef = useRef<HTMLElement | null>(null);
+  const dismissableRef = useRef(isDismissable);
   const onCloseRef = useRef(onClose);
 
   useEffect(() => {
     onCloseRef.current = onClose;
-  }, [onClose]);
+    dismissableRef.current = isDismissable;
+  }, [onClose, isDismissable]);
 
   const handleClose = useCallback(() => {
-    if (isDismissable) {
+    if (dismissableRef.current) {
       onCloseRef.current();
     }
-  }, [isDismissable]);
+  }, []);
 
   // Focus trap & Escape listener
   useEffect(() => {
@@ -79,7 +81,8 @@ export function GlassModal({
     const handleKeyDown = (e: KeyboardEvent) => {
       const dialogs = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
       if (!dialogs[dialogs.length - 1]?.contains(modalRef.current)) return;
-      if (e.key === "Escape" && isDismissable) {
+      if (e.defaultPrevented) return;
+      if (e.key === "Escape" && dismissableRef.current) {
         e.stopPropagation();
         handleClose();
         return;
@@ -116,9 +119,9 @@ export function GlassModal({
     return () => {
       clearTimeout(timer);
       window.removeEventListener("keydown", handleKeyDown);
-      previousActiveElementRef.current?.focus?.();
+      previousActiveElementRef.current?.focus?.({ preventScroll: true });
     };
-  }, [isOpen, isDismissable, handleClose]);
+  }, [isOpen, handleClose]);
 
   // Body scroll lock
   useEffect(() => {
@@ -149,24 +152,23 @@ export function GlassModal({
         <div
           ref={modalRef}
           tabIndex={-1}
-          className={`w-full ${MAX_WIDTH_MAP[maxWidth]} max-h-[calc(100dvh-3rem)] my-auto shrink-0 glass-modal-panel glass-modal-enter p-6 sm:p-7 flex flex-col pointer-events-auto relative outline-none ${className}`}
+          className={`w-full ${MAX_WIDTH_MAP[maxWidth]} max-h-[calc(100dvh-3rem)] my-auto shrink-0 glass-modal-panel glass-modal-enter p-4 sm:p-6 flex flex-col pointer-events-auto relative outline-none ${className}`}
           onClick={(e) => e.stopPropagation()}
         >
-          {isDismissable && (
-            <Button
-              isIconOnly
-              size="sm"
-              variant="ghost"
-              aria-label="Cerrar ventana"
-              className="absolute top-4 right-4 h-8 w-8 text-fg-3 hover:text-fg hover:bg-raised shrink-0 z-20"
-              onPress={handleClose}
-            >
-              <X size={17} />
-            </Button>
-          )}
+          <Button
+            isIconOnly
+            isDisabled={!isDismissable}
+            size="sm"
+            variant="ghost"
+            aria-label="Cerrar ventana"
+            className="absolute top-2 right-2 sm:top-4 sm:right-4 h-8 w-8 text-fg-3 hover:text-fg hover:bg-raised shrink-0 z-20"
+            onPress={handleClose}
+          >
+            <X size={17} />
+          </Button>
 
           {title && (
-            <div className="flex items-start gap-3 border-b border-line pb-4 mb-4 pr-7">
+            <div className="flex items-start gap-3 border-b border-line pb-3 mb-4 pr-9">
               {icon && (
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
                   {icon}
@@ -175,7 +177,7 @@ export function GlassModal({
               <div className="min-w-0">
                 <h3
                   id={titleId}
-                  className="text-lg font-medium text-fg"
+                  className="text-lg font-semibold leading-tight text-fg wrap-anywhere"
                 >
                   {title}
                 </h3>
@@ -192,8 +194,9 @@ export function GlassModal({
             {children}
           </div>
 
+          <div data-modal-notices="" className="max-h-[22dvh] overflow-y-auto empty:hidden mt-2 shrink-0" />
           {footer && (
-            <div className="border-t border-line pt-4 mt-4 flex items-center justify-end gap-2.5 shrink-0">
+            <div className="border-t border-line pt-3 mt-4 flex flex-wrap items-center justify-end gap-2 shrink-0">
               {footer}
             </div>
           )}

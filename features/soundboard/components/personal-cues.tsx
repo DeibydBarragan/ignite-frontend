@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { GlassSelect } from "@/components/ui/glass-select";
 import { GlassModal } from "@/components/ui/glass-modal";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useToast } from "@/components/ui/toast";
+import { SettingControl, SaveNotice } from "@/components/ui/setting-controls";
+import { Slider } from "@/components/ui/slider";
 import { httpRequest } from "@/lib/http";
 import type { SoundItem } from "@/types/domain";
 
@@ -30,7 +31,7 @@ export function PersonalCues({ guildId, sounds, onClose }: {
   const [attempt, retry] = useState(0);
   const [playing, setPlaying] = useState<Action | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
-  const { toast } = useToast();
+  const [saved, markSaved] = useState<"personal" | "policy">();
 
   useEffect(() => {
     if (!guildId) return;
@@ -61,12 +62,13 @@ export function PersonalCues({ guildId, sounds, onClose }: {
     void player.play().catch(() => {
       if (audio.current !== player) return;
       stop();
-      toast("No se pudo escuchar el sonido.", "error");
+      setError("No se pudo escuchar el sonido.");
     });
   }
   async function save(field: "policy" | "personal") {
     if (!data || pending) return;
     stop();
+    markSaved(undefined);
     setPending(true);
     const result = await httpRequest(url, schema, { method: "PUT", body: JSON.stringify({ [field]: data[field] }) });
     setPending(false);
@@ -74,13 +76,13 @@ export function PersonalCues({ guildId, sounds, onClose }: {
     setError("");
     setActivePolicy(result.data.policy);
     setData({ ...data, [field]: result.data[field], canManage: result.data.canManage });
-    toast(field === "policy" ? "Reglas del servidor actualizadas." : "Sonidos personales guardados.", "success");
+    markSaved(field);
   }
   const choices = [{ value: "", label: "Sin sonido" }, ...sounds.filter(item => item.hasFile)
     .map(item => ({ value: item.id, label: [item.emoji, item.name].filter(Boolean).join(" ") }))];
   return <GlassModal isOpen onClose={onClose} title="Entrada y salida" icon={<Volume2 size={18} />}
     subtitle="Elige qué se escuchará cuando entres o salgas del canal de voz.">
-    <div className="space-y-4">
+    <div className="space-y-4" onChangeCapture={() => markSaved(undefined)}>
       {!guildId ? <p>Selecciona un servidor para configurar tus sonidos.</p> : !data && !error ?
         <Skeleton className="h-44 rounded-xl" /> : null}
       {error && <div role="alert" className="text-sm text-danger">{error}
@@ -104,7 +106,7 @@ export function PersonalCues({ guildId, sounds, onClose }: {
               <div className="flex-1 min-w-0">
                 <GlassSelect title={title} options={choices} value={selected ?? ""} disabled={pending}
                   placeholder={selected && !available ? "Sonido eliminado" : "Sin sonido"}
-                  onChange={value => { stop(); setData({ ...data, personal: { ...data.personal, [action]: value || null } }); }} />
+                  onChange={value => { markSaved(undefined); stop(); setData({ ...data, personal: { ...data.personal, [action]: value || null } }); }} />
               </div>
               <Button size="icon" isDisabled={!available || !selected} aria-label={`Escuchar · ${title}`}
                 onPress={() => selected && preview(action, selected)}>
@@ -114,28 +116,28 @@ export function PersonalCues({ guildId, sounds, onClose }: {
           })}
           {choices.length === 1 && <p className="text-xs text-fg-2">Añade un sonido con archivo de audio para seleccionarlo.</p>}
           <label className="flex gap-3 items-center text-xs text-fg-2">Volumen
-            <input type="range" min="1" max="100" className="flex-1 accent-accent" value={data.personal.volume}
-              onChange={event => {
-                const volume = Number(event.target.value);
+            <Slider min={1} ariaLabel="Volumen" className="flex-1" value={data.personal.volume}
+              onChange={volume => {
                 if (audio.current) audio.current.volume = volume / 100;
                 setData({ ...data, personal: { ...data.personal, volume } });
               }} /><span className="tabular-nums">{data.personal.volume}%</span>
           </label>
           <Button variant="solid" className="w-full" onPress={() => void save("personal")}>Guardar mis sonidos</Button>
+          {saved === "personal" && <SaveNotice message="Sonidos personales guardados." />}
         </fieldset>
         {data.canManage && <details className="border-t border-line pt-3 text-sm">
           <summary className="cursor-pointer font-medium">Reglas del servidor</summary>
           <fieldset disabled={pending} className="space-y-3 pt-4">
-            <label className="flex items-center gap-2"><input type="checkbox" className="accent-accent"
-              checked={data.policy.enabled} onChange={e => setData({ ...data, policy: { ...data.policy, enabled: e.target.checked } })} />
-              Permitir sonidos personales</label>
+            <SettingControl label="Permitir sonidos personales" checked={data.policy.enabled}
+              onChange={enabled => setData({ ...data, policy: { ...data.policy, enabled } })} />
             {(["seconds", "cooldown"] as const).map(key => <label key={key} className="flex gap-2 items-center text-xs text-fg-2">
               {key === "seconds" ? "Duración máxima" : "Tiempo de espera"}
-              <input type="range" className="min-w-0 flex-1 accent-accent" value={data.policy[key]} min={key === "seconds" ? 1 : 15}
+              <Slider ariaLabel={key === "seconds" ? "Duración máxima" : "Tiempo de espera"} className="flex-1" value={data.policy[key]} min={key === "seconds" ? 1 : 15}
                 max={key === "seconds" ? 10 : 600} step={key === "seconds" ? 1 : 5}
-                onChange={e => setData({ ...data, policy: { ...data.policy, [key]: Number(e.target.value) } })} />
+                onChange={value => setData({ ...data, policy: { ...data.policy, [key]: value } })} />
               {data.policy[key]} s</label>)}
             <Button onPress={() => void save("policy")}>Guardar reglas</Button>
+            {saved === "policy" && <SaveNotice message="Reglas del servidor actualizadas." />}
           </fieldset>
         </details>}
       </>}

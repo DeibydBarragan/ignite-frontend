@@ -37,6 +37,17 @@ const ToastContext = createContext<ToastContextType | null>(null);
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const mounted = useMounted();
+  const [slot, setSlot] = useState<Element | null>(null);
+  useEffect(() => {
+    const sync = () => {
+      const slots = document.querySelectorAll("[data-modal-notices]");
+      setSlot(slots.item(slots.length - 1));
+    };
+    const observer = new MutationObserver(sync);
+    observer.observe(document.body, { childList: true });
+    sync();
+    return () => observer.disconnect();
+  }, []);
   const timersRef = useRef<Record<string, NodeJS.Timeout>>({});
 
   useEffect(() => {
@@ -134,10 +145,11 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     <ToastContext.Provider value={{ toast }}>
       {children}
 
-      {/* Floating Toasts Container (Top-Right, sobre todos los modales z-[99999]) */}
-      {mounted &&
+      {/* Dentro del diálogo activo, los avisos reservan espacio y respetan el foco. */}
+      {mounted && toasts.length > 0 &&
         createPortal(
-          <div className="fixed top-20 right-4 sm:right-6 z-(--z-toast) flex flex-col gap-2.5 max-w-sm w-full pointer-events-none">
+          <div className={slot ? "grid gap-2" :
+            "fixed top-20 right-4 sm:right-6 z-(--z-toast) flex flex-col gap-2.5 max-w-sm w-[calc(100vw-2rem)] pointer-events-none"}>
             {toasts.map((t) => {
               let icon = <CheckCircle2 size={16} strokeWidth={1.5} className="text-positive shrink-0" />;
 
@@ -154,11 +166,12 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               return (
                 <div
                   key={t.id}
-                  className="glass-panel pointer-events-auto p-3.5 flex items-center justify-between gap-3 text-xs text-fg glass-modal-enter"
+                  role={t.type === "error" ? "alert" : "status"}
+                  className="glass-panel pointer-events-auto p-2.5 flex items-center justify-between gap-3 text-xs text-fg glass-modal-enter"
                 >
                   <div className="flex items-center gap-2.5 min-w-0 flex-1">
                     {icon}
-                    <span className="font-medium leading-relaxed break-words">{t.message}</span>
+                    <span className="font-medium leading-relaxed wrap-anywhere">{t.message}</span>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     {t.action && (
@@ -181,6 +194,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                     )}
                     {!t.isLoading && (
                       <button
+                        aria-label="Cerrar aviso"
                         onClick={() => removeToast(t.id)}
                         className="p-1 rounded-md text-fg-3 hover:text-fg transition-colors"
                       >
@@ -192,7 +206,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               );
             })}
           </div>,
-          document.body
+          slot ?? document.body
         )}
     </ToastContext.Provider>
   );

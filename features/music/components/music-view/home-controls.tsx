@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, GripVertical, ListMusic, Radio, SlidersHorizontal, 
 import { StatisticsButton } from "../statistics/statistics-dialog";
 import { useSaved } from "@/context/saved-library-context";
 import { useFavorites } from "@/context/favorites-context";
+import { SettingControl } from "@/components/ui/setting-controls";
 import { Button } from "@/components/ui/button";
 import { GlassModal } from "@/components/ui/glass-modal";
 import { CoverImage } from "@/components/ui/cover-image";
@@ -34,11 +35,8 @@ function Customize({ layout, close }: { layout: HomeLayout; close: () => void })
               drag.current = null;
             }} className="flex items-center gap-1 py-2">
             <GripVertical size={16} className="mr-1 hidden cursor-grab text-fg-3 sm:block" />
-            <label className="flex flex-1 cursor-pointer items-center gap-2 text-sm text-fg">
-              <input className="size-4 shrink-0 accent-accent" type="checkbox" checked={visible}
-                onChange={() => set(draft.map(row => row.id === id ? { id, visible: !visible } : row))} />
-              {sectionTitles[id]}
-            </label>
+            <SettingControl kind="checkbox" label={sectionTitles[id]} checked={visible}
+              onChange={checked => set(draft.map(row => row.id === id ? { id, visible: checked } : row))} />
             <Button isIconOnly variant="ghost" aria-label={"Subir " + sectionTitles[id]} isDisabled={!i}
               onPress={() => set(moveSection(draft, i, i - 1))}><ArrowUp size={15} /></Button>
             <Button isIconOnly variant="ghost" aria-label={"Bajar " + sectionTitles[id]} isDisabled={i === draft.length - 1}
@@ -75,7 +73,7 @@ export function HomeControls({ name, last, navigate, open, live, online }: Props
       <div className="flex items-center justify-between gap-2">
         <h2 className="min-w-0 text-2xl font-bold tracking-tight text-fg [overflow-wrap:anywhere] sm:text-3xl">{hello}, {name}</h2>
         <StatisticsButton />
-        <Button aria-label="Personalizar inicio" title="Personalizar inicio" isDisabled={loading} onPress={() => setShow(true)}>
+        <Button aria-label="Personalizar inicio" className="ui-tool" isDisabled={loading} onPress={() => setShow(true)}>
           <SlidersHorizontal size={14}/><span className="hidden sm:inline">Personalizar inicio</span>
         </Button>
       </div>

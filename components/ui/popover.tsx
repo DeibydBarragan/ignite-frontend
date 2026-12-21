@@ -97,7 +97,7 @@ export function Popover({
       ref={place}
       role="dialog"
       aria-label={label}
-      className={`glass-dropdown fixed z-(--z-popover) p-2 glass-modal-enter ${className}`}
+      className={`glass-dropdown ui-popover fixed z-(--z-popover) p-2 glass-modal-enter ${className}`}
     >
       {children}
     </div>,

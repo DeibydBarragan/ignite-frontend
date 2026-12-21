@@ -34,13 +34,18 @@ for (const theme of ["light", "dark"]) {
     await expect(page.getByText("Bruh Sound Effect", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Entrada y salida" }).click();
     await page.getByTitle("Al entrar", { exact: true }).click();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTitle("Al entrar", { exact: true })).toBeFocused();
+    await page.keyboard.press("ArrowDown");
     await page.getByText(/Airhorn Victory/).last().click();
     await page.getByRole("button", { name: "Guardar mis sonidos" }).click();
     await expect.poll(() => preferences.enter).toBe("sound-2");
+    await expect(page.getByRole("dialog").getByText("Sonidos personales guardados.")).toBeVisible();
     await page.getByText("Reglas del servidor").click();
     await expect(page.getByLabel("Permitir sonidos personales")).not.toBeChecked();
     await page.screenshot({ path: "test-results/cues-" + theme + ".png" });
     await page.keyboard.press("Escape");
+    await expect(page.getByText("Sonidos personales guardados.")).toHaveCount(0);
     await page.goto("/#tts");
     await page.getByText("Diccionario de pronunciación", { exact: false }).first().click();
     await page.getByPlaceholder("Ignite", { exact: true }).fill("Ignite");

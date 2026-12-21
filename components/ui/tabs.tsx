@@ -65,9 +65,9 @@ export function Tabs({ tabs, activeId, onChange, label }: TabsProps) {
             tabIndex={isActive ? 0 : -1}
             onClick={() => onChange(tab.id)}
             onKeyDown={(e) => onKeyDown(e, index)}
-            className={`relative inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 h-8 text-xs font-medium transition-colors cursor-pointer ${
+            className={`ui-target relative inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 h-8 text-xs font-medium transition-colors cursor-pointer ${
               isActive
-                ? "bg-accent text-accent-ink"
+                ? "bg-accent text-accent-ink font-semibold"
                 : "text-fg-2 hover:bg-raised hover:text-fg"
             }`}
           >

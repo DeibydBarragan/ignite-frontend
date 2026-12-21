@@ -42,7 +42,7 @@ export function useSongSelection(songs: Song[]) {
   const disabled = !targets.length || busy;
   const toolbar = !mode ? (
     <Button onPress={() => enable(true)} isDisabled={!songs.length} aria-label="Seleccionar canciones"
-      title="Seleccionar canciones" className="order-2 md:order-3">
+      className="ui-tool order-2 md:order-3">
       <ListChecks size={16} /><span className="hidden lg:inline">Seleccionar</span>
     </Button>
   ) : (

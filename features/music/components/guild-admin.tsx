@@ -5,7 +5,7 @@ import { ArrowUpRight, RefreshCw, SlidersHorizontal } from "lucide-react";
 import { GlassModal } from "@/components/ui/glass-modal";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useToast } from "@/components/ui/toast";
+import { SettingControl, SaveNotice } from "@/components/ui/setting-controls";
 import { useGuildStore } from "@/features/guild/guild-store";
 import { syncPlayerState } from "@/hooks/use-player-sync";
 import { musicUrl } from "@/lib/ignite-api";
@@ -44,17 +44,10 @@ function Activity({events}: Pick<Administration,"events">) {
 function Rules({draft, change}: {draft: Settings; change: (s: Settings) => void}) {
   const social = useSocial();
   const toggle = (key: "enabled" | "adminSkip" | "requesterSkip" | "adminBalance", label: string) =>
-    <label className="flex cursor-pointer items-center justify-between gap-3 py-2">
-      {label}
-      <span className="relative grid h-6 w-10 shrink-0 place-items-center">
-        <input type="checkbox" role="switch" className="peer absolute inset-0 cursor-pointer appearance-none rounded-full border border-line bg-raised checked:bg-accent focus-visible:outline-2 focus-visible:outline-accent"
-          checked={draft[key]} onChange={e => change({...draft, [key]:e.target.checked})} />
-        <span aria-hidden="true" className="pointer-events-none absolute left-1 size-4 rounded-full bg-fg-2 shadow-sm peer-checked:translate-x-4 peer-checked:bg-accent-ink motion-safe:transition-transform" />
-      </span>
-    </label>;
+    <SettingControl label={label} checked={draft[key]} onChange={value => change({ ...draft, [key]: value })} />;
   const number = (key: "percent" | "minimum", label: string) =>
     <label className="flex items-center justify-between gap-2 text-fg-2">
-      {label}<input className="glass-input h-9 w-20 px-2 text-fg tabular-nums" type="number" min={1} max={100}
+      {label}<input className="ui-target glass-input h-10 w-20 px-2 text-fg tabular-nums" type="number" min={1} max={100}
         value={draft[key] || ""} onChange={e => change({...draft,[key]: Number(e.target.value)})} />
     </label>;
   return <div className="divide-y divide-line text-sm">
@@ -85,7 +78,7 @@ function Rules({draft, change}: {draft: Settings; change: (s: Settings) => void}
 }
 
 export function GuildAdmin({guildId, close}: {guildId: string; close: () => void}) {
-  const {toast} = useToast();
+  const [notice, notify] = useState<"success" | "error">();
   const [activity, show] = useState(false);
   const [data, set] = useState<Administration>();
   const [draft, change] = useState<Settings>();
@@ -110,28 +103,32 @@ export function GuildAdmin({guildId, close}: {guildId: string; close: () => void
 
   async function save() {
     if (busy || !settingsSchema.safeParse(draft).success) return;
+    notify(undefined);
     pending(true);
     try {
       const res = await httpRequest(path, adminSchema, {method:"PUT",body:JSON.stringify(draft)});
       if (useGuildStore.getState().selectedGuildId !== guildId) return;
       if (!res.ok) {
         if (res.status === 403) fail("Ya no tienes permisos para administrar este servidor.");
-        return toast("No se pudieron guardar los cambios.", "error");
+        return notify("error");
       }
       set(res.data);
       change(res.data.settings);
-      toast("Reglas del servidor guardadas.", "success");
+      notify("success");
       await syncPlayerState(guildId);
     } finally { pending(false); }
   }
 
   const dirty = data && JSON.stringify(data.settings) !== JSON.stringify(draft);
   const valid = settingsSchema.safeParse(draft).success;
-  const refresh = () => { set(undefined); fail(""); retry(n => n + 1); };
+  const refresh = () => { notify(undefined); set(undefined); fail(""); retry(n => n + 1); };
   return <GlassModal isOpen onClose={close} isDismissable={!busy} title="Administración del servidor" maxWidth="xl"
     icon={<SlidersHorizontal size={17} />} subtitle={data?.name}
-    footer={<div className="flex flex-wrap items-center justify-end gap-2">
-      {data && !error && <Button isDisabled={busy || dirty} onPress={refresh}><RefreshCw size={14}/> Actualizar</Button>}
+    footer={<div className="flex w-full flex-wrap items-center justify-end gap-2">
+      {notice && !error && <div className="w-full">
+        <SaveNotice error={notice === "error"} message={notice === "success" ? "Reglas del servidor guardadas." : "No se pudieron guardar los cambios."} />
+      </div>}
+      {data && !error && <Button aria-label="Actualizar" title="Actualizar" isDisabled={busy || dirty} onPress={refresh}><RefreshCw size={14}/><span className="hidden sm:inline">Actualizar</span></Button>}
       <Button isDisabled={busy} onPress={close}>Cerrar</Button>
       {data && !error && <Button variant="solid" isLoading={busy} isDisabled={!dirty || busy || !valid} onPress={save}>Guardar cambios</Button>}
     </div>}>
@@ -141,7 +138,7 @@ export function GuildAdmin({guildId, close}: {guildId: string; close: () => void
     </div> : <>
       <div className="mb-5 flex items-center gap-1 rounded-xl bg-raised p-1 text-xs">
         {["General","Registro de actividad"].map((name,i) => <button type="button" key={name} aria-pressed={activity === !!i}
-          className="flex-1 rounded-lg px-2 py-2 font-medium text-fg-2 aria-pressed:bg-accent aria-pressed:text-accent-ink"
+          className="ui-target flex-1 rounded-lg px-2 py-2 font-medium text-fg-2 aria-pressed:bg-accent aria-pressed:text-accent-ink"
           onClick={() => show(!!i)}>{name}</button>)}
       </div>
       {activity ? <><p className="text-xs text-fg-2">Últimas 100 acciones de este servidor</p><Activity events={data.events}/></> :
@@ -152,7 +149,7 @@ export function GuildAdmin({guildId, close}: {guildId: string; close: () => void
                 <dt className="text-xs text-fg-2">{label}</dt><dd className="text-lg font-semibold tabular-nums">{n}</dd>
               </div>)}
           </dl>
-          <Rules draft={draft} change={change}/>
+          <Rules draft={draft} change={next => { notify(undefined); change(next); }}/>
           {!valid && <p role="alert" className="mb-3 text-xs text-warning">Usa números enteros de 1 a 100.</p>}
           <div className="flex flex-wrap gap-2">
             {(["soundboard","voice"] as const).map(tab => <Button key={tab} onPress={() => {close();setActiveTab(tab);}}>

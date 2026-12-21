@@ -43,7 +43,29 @@ for (const theme of ["light", "dark"]) {
     await expect(page.getByRole("button", { name: "Vista de lista" })).toHaveAttribute("aria-pressed", "true");
     await expect(cards.first()).toHaveAttribute("aria-label", /Tema 1000/);
     await page.screenshot({ path: `test-results/library-${theme}.png` });
-    await page.setViewportSize({ width: 390, height: 844 });
+    const nav = page.getByRole("group", {name: "Secciones de música"});
+    const buttons = nav.getByRole("button");
+    await expect(buttons).toHaveCount(5);
+    await expect(nav.getByRole("button", {pressed: true})).toHaveAccessibleName("Mis favoritos 1000");
+    for (const width of [360, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      const compact = await page.getByRole("button", { name: "Modo compacto" }).boundingBox();
+      expect(compact?.width).toBeGreaterThanOrEqual(44);
+      expect(compact?.height).toBeGreaterThanOrEqual(44);
+      expect(await buttons.evaluateAll(items => items.every(button => {
+        const rect = button.getBoundingClientRect();
+        return rect.left >= 0 && rect.right <= innerWidth && rect.height >= 44 &&
+          button.scrollWidth <= button.clientWidth;
+      }))).toBe(true);
+    }
+    await buttons.first().focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect(buttons.last()).toBeFocused();
+    await page.keyboard.press("Home");
+    await expect(buttons.first()).toBeFocused();
+    await page.keyboard.press("End");
+    await expect(buttons.last()).toBeFocused();
+    await buttons.last().blur();
     await expect(page.getByTitle("Ordenar favoritos")).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     await page.screenshot({ path: `test-results/library-mobile-${theme}.png` });

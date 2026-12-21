@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect, useCallback, type ReactNode } from "react";
+import { useId, useState, useRef, useEffect, useCallback, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, Check } from "lucide-react";
 
@@ -37,6 +37,8 @@ export function GlassSelect({
   const [positionStyle, setPositionStyle] = useState<React.CSSProperties>({});
   const triggerRef = useRef<HTMLButtonElement>(null);
 
+  const panel = useRef<HTMLDivElement>(null);
+  const panelId = useId();
   const selectedOption = options.find((opt) => opt.value === value);
 
   const updateCoords = useCallback(() => {
@@ -46,7 +48,7 @@ export function GlassSelect({
     const vw = window.innerWidth;
     const MARGIN = 8;
     const DROPDOWN_MAX_HEIGHT = 280;
-    const width = Math.max(rect.width, 160);
+    const width = Math.min(vw - 2 * MARGIN, Math.max(rect.width, 160));
 
     const spaceBelow = vh - rect.bottom - MARGIN;
     const spaceAbove = rect.top - MARGIN;
@@ -94,14 +96,34 @@ export function GlassSelect({
 
   useEffect(() => {
     if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setIsOpen(false);
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    const current = panel.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')
+      ?? panel.current?.querySelector("button");
+    current?.focus();
   }, [isOpen]);
+
+  function close() {
+    setIsOpen(false);
+    triggerRef.current?.focus({ preventScroll: true });
+  }
+
+  function navigate(e: React.KeyboardEvent) {
+    if (e.key === "Escape" || e.key === "Tab") {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      close();
+      return;
+    }
+    const items = Array.from(panel.current?.querySelectorAll("button") ?? []);
+    if (!items.length) return;
+    const index = items.findIndex(item => item === e.target);
+    const next = { ArrowDown: (index + 1) % items.length, ArrowUp: (index + items.length - 1) % items.length,
+      Home: 0, End: items.length - 1 }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    items[next]?.focus();
+  }
 
   const handleToggle = () => {
     if (disabled) return;
@@ -126,7 +148,15 @@ export function GlassSelect({
         onClick={handleToggle}
         disabled={disabled}
         title={title}
-        className={`${defaultClasses} w-full flex items-center justify-between gap-2 text-left cursor-pointer hover:border-accent/40 disabled:opacity-40 disabled:cursor-not-allowed ${
+        aria-expanded={isOpen}
+        aria-controls={isOpen ? panelId : undefined}
+        onKeyDown={e => {
+          if (!isOpen && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+            e.preventDefault();
+            handleToggle();
+          }
+        }}
+        className={`${defaultClasses} ui-target w-full flex items-center justify-between gap-2 text-left cursor-pointer hover:border-accent/40 disabled:opacity-40 disabled:cursor-not-allowed ${
           isOpen ? "border-accent ring-2 ring-accent/30" : ""
         } ${className}`}
       >
@@ -159,11 +189,12 @@ export function GlassSelect({
           <>
             <div
               className="fixed inset-0 z-(--z-popover-scrim)"
-              onClick={() => setIsOpen(false)}
+              onClick={close}
               aria-hidden="true"
             />
             <div
-              style={positionStyle}
+              ref={panel} id={panelId} role="group" aria-label={title ?? placeholder}
+              onKeyDown={navigate} style={positionStyle}
               className="glass-dropdown p-1.5 z-(--z-popover) glass-modal-enter overflow-y-auto custom-scrollbar flex flex-col gap-0.5"
             >
               {options.map((opt) => {
@@ -171,12 +202,13 @@ export function GlassSelect({
                 return (
                   <button
                     key={opt.value}
+                    aria-pressed={isSelected}
                     type="button"
                     onClick={() => {
+                      close();
                       onChange(opt.value);
-                      setIsOpen(false);
                     }}
-                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition-colors cursor-pointer text-left ${
+                    className={`w-full min-h-8 shrink-0 flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition-colors cursor-pointer text-left ${
                       isSelected
                         ? "bg-accent-soft text-accent font-medium"
                         : "text-fg hover:bg-raised"

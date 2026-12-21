@@ -1,5 +1,7 @@
 "use client";
 
+import { Skeleton } from "@/components/ui/skeleton";
+
 import { useDeferredValue, useState } from "react";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -88,7 +90,7 @@ export function Library({ playlists, onSearchArtist, onExplore }: Props) {
               value={input} onChange={e => setInput(e.target.value)} />
           </label>
         </div>
-        {loading && <div className="h-16 animate-pulse rounded-xl bg-raised" aria-label="Cargando biblioteca" />}
+        {loading && <div role="status" aria-label="Cargando biblioteca"><Skeleton className="h-16" /></div>}
         {error && <p className="text-sm text-fg-2">No se pudieron cargar las colecciones. <Button onPress={retry}>Reintentar</Button></p>}
         {searchLists && playlists.page.error && <Button onPress={playlists.page.next}>Reintentar búsqueda de playlists</Button>}
         {searching && <p className="text-xs text-fg-2" role="status">Buscando en tu biblioteca…</p>}

@@ -1,0 +1,127 @@
+/* Controles compartidos. Los tamaños compactos se conservan con ratón. */
+.ui-button:disabled {
+  cursor: not-allowed;
+  transform: none;
+}
+
+.ui-button.glass-btn:disabled {
+  background: var(--raised);
+}
+
+.ui-button[aria-busy="true"] {
+  cursor: progress;
+}
+
+.ui-button[aria-busy="true"] > svg:not(.animate-spin) {
+  display: none;
+}
+
+.ui-range {
+  background-color: transparent;
+  background-size: 100% 6px;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.ui-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 18%);
+}
+
+.ui-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.catalog-nav .glass-pill:focus-visible,
+.glass-dropdown button:focus-visible,
+.glass-modal-panel .ui-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.catalog-nav .glass-pill-active {
+  font-weight: 650;
+}
+
+/* La etiqueta del icono también sirve de ayuda con ratón y teclado. */
+.ui-tool {
+  position: relative;
+}
+
+.ui-tool[aria-label]::after {
+  content: attr(aria-label);
+  pointer-events: none;
+  position: absolute;
+  z-index: 10;
+  right: 0;
+  bottom: calc(100% + 6px);
+  width: max-content;
+  max-width: min(15rem, 60vw);
+  padding: 6px 10px;
+  border-radius: 8px;
+  color: var(--page);
+  background: var(--fg);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.4;
+  visibility: hidden;
+}
+
+.ui-tool:focus-visible::after {
+  visibility: visible;
+}
+
+@media (hover: hover) {
+  .ui-tool:hover::after {
+    visibility: visible;
+    transition: visibility 0s 360ms;
+  }
+}
+
+@media (pointer: coarse), (width < 40rem) {
+  .ui-popover button, .ui-target, .ui-range, .glass-modal-panel .ui-button,
+  .catalog-nav .glass-pill, .glass-dropdown button[aria-pressed] {
+    min-height: 44px;
+  }
+
+  .ui-tool {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  .glass-modal-panel .ui-button {
+    min-width: 44px;
+  }
+}
+
+@media (width < 40rem) {
+  .catalog-nav {
+    gap: 2px;
+    padding: 3px;
+    border-radius: 14px;
+    background: var(--raised);
+  }
+
+  .catalog-nav .glass-pill {
+    flex-direction: column;
+    padding: 6px 0;
+    min-width: 0;
+    font-size: 0.75rem;
+    line-height: 1.25;
+    border-radius: 11px;
+    border-color: transparent;
+    overflow-wrap: anywhere;
+  }
+
+  .catalog-nav .glass-pill-active {
+    border-color: var(--accent-ring);
+  }
+}

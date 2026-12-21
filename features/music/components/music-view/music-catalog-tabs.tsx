@@ -1,5 +1,6 @@
 "use client";
 
+import type { KeyboardEvent } from "react";
 import type { MusicSubTab } from "@/types/music";
 import { House, Radio, Flame, Star, ListMusic } from "lucide-react";
 
@@ -14,67 +15,52 @@ export interface MusicCatalogTabsProps {
   scrollRef: React.RefObject<HTMLDivElement | null>;
 }
 
-const PILL = "glass-pill px-3 py-1.5 text-xs flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 whitespace-nowrap";
-const INACTIVE = "text-fg-2 hover:text-fg";
-const COUNT = "font-mono tabular-nums text-xs text-fg-3";
+function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
+  const items = Array.from(event.currentTarget.querySelectorAll("button"));
+  const index = items.findIndex(item => item === event.target);
+  if (index < 0) return;
+  const last = items.length - 1;
+  const next = { ArrowRight: index === last ? 0 : index + 1, ArrowLeft: index === 0 ? last : index - 1,
+    Home: 0, End: last }[event.key];
+  if (next === undefined) return;
+  event.preventDefault();
+  items[next]?.focus({ preventScroll: true });
+}
 
 export function MusicCatalogTabs({
-  activeTab,
-  onTabChange,
-  favoritesCount,
-  radioSongsCount,
-  topSongsCount,
-  customRadio, hasActiveRadio,
-  scrollRef,
+  activeTab, onTabChange, favoritesCount, radioSongsCount, topSongsCount,
+  customRadio, hasActiveRadio, scrollRef,
 }: MusicCatalogTabsProps) {
+  const destinations = [
+    { id: "home", label: "Inicio", icon: House },
+    { id: "radio", label: customRadio ? "Radio" : "Radio en vivo", short: "Radio", icon: Radio,
+      count: radioSongsCount || undefined },
+    { id: "favorites", label: "Mis favoritos", short: "Favoritos", icon: Star, count: favoritesCount },
+    { id: "top", label: "Top canciones", short: "Top", icon: Flame, count: topSongsCount || undefined },
+    { id: "playlists", label: "Playlists", icon: ListMusic },
+  ] as const;
   return (
-    <div
-      ref={scrollRef}
-      className="flex min-w-0 max-w-full scroll-mt-28 items-center gap-2 overflow-x-auto lg:shrink-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-    >
-      <button type="button" onClick={() => onTabChange("home")} aria-pressed={activeTab === "home"}
-        className={`${PILL} ${activeTab === "home" ? "glass-pill-active" : INACTIVE}`}>
-        <House size={14} strokeWidth={1.5} /> Inicio
-      </button>
-      <button
-        type="button"
-        onClick={() => onTabChange("radio")}
-        className={`${PILL} ${activeTab === "radio" ? "glass-pill-active" : INACTIVE}`}
-      >
-        <Radio size={14} strokeWidth={1.5} />
-        <span>{customRadio ? "Radio" : "Radio en vivo"}</span>
-        {hasActiveRadio && <span className="led" aria-hidden="true" />}
-        {radioSongsCount > 0 && <span className={COUNT}>{radioSongsCount}</span>}
-      </button>
-
-      <button
-        type="button"
-        onClick={() => onTabChange("favorites")}
-        className={`${PILL} ${activeTab === "favorites" ? "glass-pill-active" : INACTIVE}`}
-      >
-        <Star size={14} strokeWidth={1.5} className={activeTab === "favorites" ? "fill-current" : ""} />
-        <span>Mis favoritos</span>
-        <span className={COUNT}>{favoritesCount}</span>
-      </button>
-
-      <button
-        type="button"
-        onClick={() => onTabChange("top")}
-        className={`${PILL} ${activeTab === "top" ? "glass-pill-active" : INACTIVE}`}
-      >
-        <Flame size={14} strokeWidth={1.5} />
-        <span>Top canciones</span>
-        {topSongsCount > 0 && <span className={COUNT}>{topSongsCount}</span>}
-      </button>
-
-      <button
-        type="button"
-        onClick={() => onTabChange("playlists")}
-        className={`${PILL} ${activeTab === "playlists" ? "glass-pill-active" : INACTIVE}`}
-      >
-        <ListMusic size={14} strokeWidth={1.5} />
-        <span>Playlists</span>
-      </button>
+    <div ref={scrollRef} role="group" aria-label="Secciones de música" onKeyDown={moveFocus}
+      className="catalog-nav grid grid-cols-5 min-w-0 scroll-mt-28 sm:flex sm:flex-wrap sm:gap-2 lg:max-w-[65%]">
+      {destinations.map(item => {
+        const active = activeTab === item.id;
+        const count = "count" in item ? item.count : undefined;
+        const Icon = item.icon;
+        return (
+          <button key={item.id} type="button" aria-pressed={active} onClick={() => onTabChange(item.id)}
+            aria-label={count === undefined ? item.label : item.label + " " + count}
+            className={`glass-pill flex items-center justify-center gap-1 sm:gap-1.5 sm:px-3 sm:py-1.5 ${active ? "glass-pill-active" : "text-fg-2 hover:text-fg"}`}>
+            <span className="relative">
+              <Icon className="size-4 sm:size-3.5" strokeWidth={active ? 2 : 1.6}
+                fill={active && item.id === "favorites" ? "currentColor" : "none"} />
+              {item.id === "radio" && hasActiveRadio && <span className="led absolute -right-1 -top-0.5" aria-hidden="true" />}
+            </span>
+            <span className="sm:hidden">{"short" in item ? item.short : item.label}</span>
+            <span className="hidden sm:inline">{item.label}</span>
+            {count !== undefined && <span className="hidden sm:inline text-xs tabular-nums text-fg-2">{count}</span>}
+          </button>
+        );
+      })}
     </div>
   );
 }

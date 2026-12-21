@@ -108,7 +108,7 @@ export function StatisticsButton() {
   const { selectedGuildId, user, guilds } = useAuth();
   const guild = guilds.find(item => item.id === selectedGuildId);
   return <>
-    <Button aria-label="Estadísticas" title="Estadísticas" onPress={() => setOpen(true)} className="ml-auto shrink-0">
+    <Button aria-label="Estadísticas" onPress={() => setOpen(true)} className="ui-tool ml-auto shrink-0">
       <ChartColumn size={15} /><span className="hidden sm:inline">Estadísticas</span>
     </Button>
     {open && <GlassModal isOpen onClose={() => setOpen(false)} title="Estadísticas" subtitle={guild?.name}

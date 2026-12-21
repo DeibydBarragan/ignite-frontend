@@ -51,6 +51,11 @@ for (const theme of ["light","dark"]) {
     await button("Guardar cambios").click();
     await expect(button("Guardar cambios")).toBeDisabled();
     await expect.poll(() => settings.percent).toBe(60);
+    const dialog = page.getByRole("dialog", {name: "Administración del servidor"});
+    const notice = dialog.getByText("Reglas del servidor guardadas.");
+    await expect(notice).toBeVisible();
+    await expect(dialog.getByText(MOCK_GUILDS[0].name)).toBeVisible();
+    expect((await notice.boundingBox())!.y).toBeGreaterThan((await toggle.boundingBox())!.y);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({path:info.outputPath("admin.png")});
     await button("Registro de actividad").click();

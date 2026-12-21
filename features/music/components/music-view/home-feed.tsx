@@ -1,5 +1,7 @@
 "use client";
 
+import { Skeleton } from "@/components/ui/skeleton";
+
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { igniteApi } from "@/lib/ignite-api";
@@ -11,7 +13,7 @@ export function HomeSkeleton({ rows = false }: { rows?: boolean }) {
   return (
     <div aria-label="Cargando sección" aria-busy="true" className={rows ? "grid gap-2 md:grid-cols-2" : SONG_GRID}>
       {Array.from({ length: 6 }, (_, i) => rows ?
-        <div className="h-14 animate-pulse rounded-lg bg-raised" key={i}/> : <SongCardSkeleton key={i}/>)}
+        <Skeleton className="h-14" key={i}/> : <SongCardSkeleton key={i}/>)}
     </div>
   );
 }
