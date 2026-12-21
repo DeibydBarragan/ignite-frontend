@@ -1,7 +1,0 @@
-@media (prefers-reduced-motion: no-preference) {
-  .slide { animation: enter 360ms cubic-bezier(.22, 1, .36, 1) both; }
-  @keyframes enter {
-    from { opacity: 0; transform: translateY(12px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-}

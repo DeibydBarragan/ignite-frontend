@@ -1,13 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { Activity } from "./activity";
 import { CoverImage } from "@/components/ui/cover-image";
 import type { Scope, Statistics } from "@/lib/schemas/statistics";
 import { Wrapped } from "./wrapped";
 
-const panel = "min-w-0 rounded-2xl border border-line p-4";
-const days = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
-const hour = (n: number) => String(n).padStart(2, "0") + ":00";
+const panel = "min-w-0 rounded-xl border border-line p-3 sm:p-4";
 const number = (n: number) => n.toLocaleString("es", { maximumFractionDigits: 1 });
 
 function Ranking({ title, rows }: { title: string; rows: Statistics["tracks"] }) {
@@ -21,7 +19,7 @@ function Ranking({ title, rows }: { title: string; rows: Statistics["tracks"] })
         <div className="min-w-0 flex-1">
           <p className="truncate" title={name}>{name}</p>
           <div className="mt-1.5 h-1 rounded bg-raised">
-            <div className="h-full rounded bg-accent" style={{width: 100 * plays / rows[0].plays + "%"}} />
+            <div className="h-full rounded bg-accent" style={{width: 100 * plays / Math.max(1, rows[0].plays) + "%"}} />
           </div>
         </div>
         <span className="tabular-nums">{number(plays)}</span>
@@ -30,36 +28,15 @@ function Ranking({ title, rows }: { title: string; rows: Statistics["tracks"] })
   </section>;
 }
 
-function Activity({ data, tz }: { data: Statistics; tz: string }) {
-  const [detail, setDetail] = useState("");
-  const max = Math.max(...data.heat.flat(), 1);
-  const grid = "grid grid-cols-[2rem_repeat(24,minmax(0,1fr))] gap-px sm:gap-1";
-  return <section className={panel + " space-y-2"}>
-    <h3 className="font-semibold">Actividad por hora</h3>
-    <p className="pb-2 text-xs text-fg-2">Hora punta · {hour(data.peak ?? 0)} · {data.hours[data.peak ?? 0]} reproducciones · {tz}</p>
-    <div className={grid + " text-[10px] text-fg-2"}>
-      <span />{[0,4,8,12,16,20].map(h => <span key={h} className="col-span-4">{hour(h)}</span>)}
-    </div>
-    {data.heat.map((row, d) => <div key={d} className={grid}>
-      <span className="text-xs text-fg-2">{days[d]}</span>
-      {row.map((value, h) => {
-        const label = days[d] + " · " + hour(h) + " · " + value + " reproducciones";
-        return <button type="button" key={h} aria-label={label} title={label} disabled={!value}
-          className={"h-5 rounded-sm " + (value ? "cursor-pointer bg-accent" : "bg-raised")}
-          style={{opacity: value ? 0.25 + 0.75 * value / max : 1}}
-          onFocus={() => setDetail(label)} onClick={() => setDetail(label)} onMouseEnter={() => setDetail(label)} />;
-      })}
-    </div>)}
-    <p className="text-xs text-fg-2" aria-live="polite">{detail || "Más intensidad indica más reproducciones. Toca una hora para ver el detalle."}</p>
-  </section>;
-}
-
 interface Props { data: Statistics; scope: Scope; label: string; period: string; tz: string }
 
 export function Report({ data, scope, label, period, tz }: Props) {
   const { totals, previous, records, timeline } = data;
   const max = Math.max(...timeline.map(item => item.plays), 1);
-  const delta = previous && totals.plays - previous.plays;
+  const delta = totals.plays - (previous?.plays ?? 0);
+  const change = !delta ? "Mismas reproducciones que en" :
+    number(Math.abs(delta)) + (Math.abs(delta) === 1 ? " reproducción" : " reproducciones") +
+    (delta > 0 ? " más que en" : " menos que en");
   const stats = [
     ["Reproducciones", number(totals.plays)],
     [scope === "presence" ? "Minutos en el canal" : "Minutos emitidos", totals.measured ? number(totals.ms / 60000) : "—"],
@@ -71,21 +48,21 @@ export function Report({ data, scope, label, period, tz }: Props) {
     {scope !== "presence" && <p className="text-sm text-fg-2">{scope === "requests" ?
       "Canciones que pediste y se reprodujeron. El tiempo corresponde al audio emitido por el bot." :
       "Incluye reproducción automática. El ranking de personas cuenta solo solicitudes con usuario."}</p>}
-    {!totals.plays ? <p role="status" className="py-6 text-center text-sm text-fg-2">Sin reproducciones registradas en este periodo.</p> :
+    {!totals.plays ? <p role="status" className="rounded-xl border border-dashed border-line px-4 py-10 text-center text-sm text-fg-2">Sin reproducciones registradas en este periodo.</p> :
       <>
-        {period.length === 4 && <Wrapped data={data} year={period} label={label} />}
-        <section className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {stats.map(([name, value]) => <div key={name} className="rounded-xl bg-raised p-3">
-            <p className="text-2xl font-bold tracking-tight tabular-nums">{value}</p>
-            <p className="mt-1 text-xs text-fg-2">{name}</p>
+        <section aria-label="Métricas del periodo" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {stats.map(([name, value]) => <div key={name} className="min-w-0 rounded-xl border border-line bg-card p-3 sm:p-4">
+            <p className="wrap-anywhere text-xl leading-tight font-bold tracking-tight tabular-nums sm:text-2xl">{value}</p>
+            <p className="mt-1 text-xs font-medium leading-relaxed text-fg-2">{name}</p>
           </div>)}
         </section>
         <div className="space-y-1 text-xs text-fg-2">
-          {previous && <p>{previous.plays ? (delta && delta > 0 ? "+" : "") + delta + " reproducciones frente a " +
-            previous.period + " (" + number(previous.plays) + ")" : "No hay registros para comparar con " + previous.period}.</p>}
+          {previous && <p>{previous.plays ? change + " " + previous.period + " (" + number(previous.plays) + ")" : "No hay registros para comparar con " + previous.period}.</p>}
           {totals.measured < totals.plays && <p>Tiempo medido en {totals.measured} de {totals.plays} reproducciones.</p>}
           {totals.legacy > 0 && <p>{totals.legacy} registros antiguos sin distinción entre solicitud y reproducción automática.</p>}
         </div>
+        {period.length === 4 && <Wrapped data={data} year={period} label={label} />}
+        <Activity data={data} tz={tz} />
         <div className="grid gap-3 sm:grid-cols-2">
           <Ranking title="Canciones más reproducidas" rows={data.tracks} />
           <Ranking title="Artistas y canales" rows={data.artists} />
@@ -93,12 +70,11 @@ export function Report({ data, scope, label, period, tz }: Props) {
           <Ranking title="Géneros sugeridos" rows={data.genres} />
           <section className={panel}>
             <h3 className="font-semibold">Récords {period === "all" ? "históricos" : "del periodo"}</h3>
-            <p className="mt-3 text-sm">Racha · {records.streak} días consecutivos</p>
-            {records.busiest && <p className="mt-2 text-sm">Día más activo · {records.busiest.date} · {records.busiest.plays} reproducciones</p>}
+            <p className="mt-3 text-sm">Racha · {records.streak} {records.streak === 1 ? "día" : "días consecutivos"}</p>
+            {records.busiest && <p className="mt-2 text-sm">Día más activo · {records.busiest.date} · {records.busiest.plays} {records.busiest.plays === 1 ? "reproducción" : "reproducciones"}</p>}
           </section>
         </div>
         <p className="text-xs text-fg-2">Géneros estimados por palabras del título. {data.classified} de {totals.plays} con coincidencia.</p>
-        <Activity data={data} tz={tz} />
         <section className={panel}>
           <h3 className="font-semibold">Evolución musical</h3>
           <p className="mb-3 text-xs text-fg-2">Periodos con actividad · artista principal y reproducciones totales</p>

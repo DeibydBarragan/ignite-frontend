@@ -36,7 +36,7 @@ async function home(page: Page, online: boolean) {
 }
 
 for (const mobile of [false, true]) {
-  test("inicio personalizable " + (mobile ? "móvil y sin bot" : "escritorio con servidor"), async ({authedPage:page}) => {
+  test("inicio personalizable " + (mobile ? "móvil y sin bot" : "escritorio con servidor"), async ({authedPage:page}, info) => {
     if (mobile) await page.setViewportSize({width:390,height:844});
     await page.addInitScript(value => localStorage.setItem("theme",value),mobile ? "light" : "dark");
     await home(page,!mobile);
@@ -53,11 +53,22 @@ for (const mobile of [false, true]) {
     await expect(dialog.getByRole("article")).toHaveCount(52);
     await page.keyboard.press("Escape");
     await page.getByRole("button",{name:"Personalizar inicio"}).click();
+    await expect(dialog.getByText(/Solo cambia tu inicio/)).toBeVisible();
+    await expect(dialog.getByRole("button",{name:"Guardar",exact:true})).toBeDisabled();
     await dialog.getByRole("checkbox",{name:"Popular en tu servidor"}).uncheck();
     await dialog.getByRole("button",{name:"Subir Tus favoritos"}).click();
+    await expect(dialog.getByText(/4 de 6/)).toBeVisible();
+    await expect(dialog.getByRole("status")).toContainText("visibilidad y el orden");
+    await page.screenshot({path:info.outputPath("personalizar.png"),animations:"disabled"});
     await dialog.getByRole("button",{name:"Guardar", exact:true}).click();
     await expect(page.getByRole("region").first()).toHaveAccessibleName("Tus favoritos");
     await page.reload();
+    await expect(page.getByRole("region").first()).toHaveAccessibleName("Tus favoritos");
+    await expect(page.getByRole("region",{name:"Popular en tu servidor"})).toHaveCount(0);
+    await page.getByRole("button",{name:"Personalizar inicio"}).click();
+    await dialog.getByText("Restablecer").click();
+    await expect(dialog.getByRole("status")).toContainText("diseño original");
+    await dialog.getByRole("button",{name:"Cancelar"}).click();
     await expect(page.getByRole("region").first()).toHaveAccessibleName("Tus favoritos");
     await expect(page.getByRole("region",{name:"Popular en tu servidor"})).toHaveCount(0);
     await page.getByRole("button",{name:"Personalizar inicio"}).click();
