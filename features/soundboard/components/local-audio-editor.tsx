@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Pause, Play } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { ClipSelection } from "./clip-selection";
+import { clock } from "./clip-time-field";
 import { ClipRangeSlider } from "./clip-range-slider";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -14,11 +16,6 @@ export function AudioEditorSkeleton() {
     <Skeleton className="h-3 w-full" />
     <div className="rounded-xl border border-line bg-raised/40 p-3"><Skeleton className="mb-3 h-4 w-48" /><Skeleton className="h-24 w-full" /><div className="mt-3 flex justify-between"><Skeleton className="h-4 w-20" /><Skeleton className="h-4 w-20" /></div></div>
   </div>;
-}
-
-function time(value: number) {
-  const tenths = Math.round(value * 10);
-  return `${Math.floor(tenths / 600)}:${String(Math.floor(tenths / 10) % 60).padStart(2, "0")}${tenths % 10 ? `.${tenths % 10}` : ""}`;
 }
 
 function waveform(buffer: AudioBuffer, from: number, to: number) {
@@ -43,6 +40,7 @@ function waveform(buffer: AudioBuffer, from: number, to: number) {
 
 export function LocalAudioEditor({ file, onChange, onEdited }: { file: File; onChange: (selection: LocalAudioSelection | null) => void; onEdited?: () => void }) {
   const [buffer, setBuffer] = useState<AudioBuffer | null>(null);
+  const [attempt, retry] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [start, setStart] = useState(0);
   const [end, setEnd] = useState(10);
@@ -58,8 +56,10 @@ export function LocalAudioEditor({ file, onChange, onEdited }: { file: File; onC
   const minDuration = duration < 1 ? 0.1 : 1;
   const viewWidth = Math.min(duration, zoom);
   const viewEnd = Math.min(duration, viewStart + viewWidth);
+  const image = useMemo(() => buffer ? waveform(buffer, viewStart, viewEnd) : null, [buffer, viewStart, viewEnd]);
 
   useEffect(() => {
+    if (!file.size) return;
     let cancelled = false;
     void (async () => {
       try {
@@ -81,7 +81,7 @@ export function LocalAudioEditor({ file, onChange, onEdited }: { file: File; onC
       }
     })();
     return () => { cancelled = true; };
-  }, [file, onChange]);
+  }, [file, onChange, attempt]);
 
   useEffect(() => {
     const objectUrl = URL.createObjectURL(file);
@@ -99,7 +99,7 @@ export function LocalAudioEditor({ file, onChange, onEdited }: { file: File; onC
   const change = (nextStart: number, nextEnd: number) => {
     if (!buffer) return;
     const roundedStart = Math.round(nextStart * 10) / 10;
-    const roundedEnd = Math.round(nextEnd * 10) / 10;
+    const roundedEnd = Math.min(duration, Math.round(nextEnd * 10) / 10);
     if (roundedStart !== start) { player.current?.pause(); setPlaying(false); }
     if (roundedStart !== start) setPlayhead(roundedStart);
     setStart(roundedStart);
@@ -120,6 +120,7 @@ export function LocalAudioEditor({ file, onChange, onEdited }: { file: File; onC
     const audio = player.current;
     if (!audio || !buffer) return;
     if (playing) { audio.pause(); setPlaying(false); return; }
+    setError(null);
     audio.currentTime = playhead >= end - 0.1 ? start : Math.max(start, playhead);
     try { await audio.play(); setPlaying(true); } catch { setError("No se pudo reproducir el archivo."); }
   };
@@ -129,21 +130,38 @@ export function LocalAudioEditor({ file, onChange, onEdited }: { file: File; onC
     if (player.current) player.current.currentTime = next;
   };
 
-  if (error) return <div role="alert" className="mt-5 border-t border-line pt-5"><div className="rounded-xl border border-line bg-raised/60 px-4 py-3"><p className="text-sm font-medium text-fg">No se puede mostrar la onda de este audio</p><p className="mt-1 text-xs leading-relaxed text-fg-2">{error}</p></div></div>;
+  if (!file.size) return <p role="alert" className="py-3 text-sm text-fg-2">El archivo está vacío. Elige otro que contenga audio.</p>;
+  if (error && !buffer) return <div role="alert" className="mt-4 space-y-2 rounded-xl bg-raised p-3 text-sm">
+    <p>{error}</p>
+    <Button onPress={() => { setError(null); retry(n => n + 1); }}>Reintentar</Button>
+  </div>;
   if (!buffer) return <AudioEditorSkeleton />;
 
   return <div className="space-y-3 border-t border-line pt-4">
-    <div className="flex items-center justify-between text-xs text-fg-2">
-      <span>Selecciona el fragmento</span>
-      <div className="flex items-center gap-2"><span>{time(end - start)} de audio</span><button type="button" onClick={() => void toggle()} aria-label={playing ? "Pausar fragmento" : "Reproducir fragmento"} title={playing ? "Pausar fragmento" : "Reproducir fragmento"} className="glass-btn flex h-8 w-8 items-center justify-center p-0 text-fg">{playing ? <Pause size={14} /> : <Play size={14} />}</button></div>
-    </div>
-    <label className="block text-xs text-fg-2" htmlFor="file-video-position">Ir a una parte del audio <span className="float-right tabular-nums">{time(playing ? playhead : start)} / {time(duration)}</span></label>
-    <input id="file-video-position" type="range" min={0} max={Math.max(0, duration - minDuration)} step={0.1} value={playing ? Math.min(Math.max(0, duration - minDuration), playhead) : start} onChange={(event) => jump(Number(event.target.value))} className="h-5 w-full cursor-pointer accent-accent" />
-    <div className="rounded-xl border border-line bg-raised/40 px-3 py-2.5">
-      <div className="flex items-center justify-between gap-2 text-xs text-fg-2"><span>Arrastra el clip o ajusta sus extremos</span>{duration > 30 && <div className="flex gap-1">{([15, 30, 60] as const).map((seconds) => <button key={seconds} type="button" disabled={end - start > seconds} aria-label={`Mostrar ${seconds} segundos`} aria-pressed={zoom === seconds} onClick={() => { setZoom(seconds); setViewStart(Math.max(0, Math.min(duration - seconds, start - Math.max(0, (seconds - (end - start)) / 2)))); }} className={`rounded px-1.5 py-1 disabled:opacity-40 ${zoom === seconds ? "bg-accent/15 text-accent" : "hover:text-fg"}`}>{seconds} s</button>)}</div>}</div>
-      <ClipRangeSlider start={start} end={end} min={viewStart} max={viewEnd} minDuration={minDuration} onChange={change} onSeek={seek} waveformUrl={waveform(buffer, viewStart, viewEnd)} playhead={playhead} />
-      <div className="flex justify-between text-xs tabular-nums text-fg-2"><span>Inicio {time(start)}</span><span>Fin {time(end)}</span></div>
-    </div>
+    <label className="flex flex-wrap justify-between gap-1 text-xs text-fg-2" htmlFor="file-video-position">
+      Ir a una parte del audio <span className="tabular-nums">{clock(playing ? playhead : start)} / {clock(duration)}</span>
+    </label>
+    <input id="file-video-position" type="range" min={0} max={Math.max(0, duration - minDuration)} step={0.1}
+      value={playing ? Math.min(Math.max(0, duration - minDuration), playhead) : start}
+      onChange={event => jump(Number(event.target.value))} className="ui-target h-7 w-full cursor-pointer accent-accent" />
+    <ClipSelection start={start} end={end} duration={duration} zoom={zoom} playing={playing} toggle={toggle}
+      onZoom={seconds => {
+        setZoom(seconds);
+        setViewStart(Math.max(0, Math.min(duration - seconds, start - (seconds - (end - start)) / 2)));
+      }}
+      onStart={jump}
+      onEnd={value => {
+        const nextEnd = Math.max(minDuration, Math.min(duration, value));
+        const nextStart = Math.max(0, Math.min(start, nextEnd - minDuration), nextEnd - 30);
+        const width = Math.min(duration, nextEnd - nextStart > zoom ? 30 : zoom);
+        if (width > zoom) setZoom(30);
+        setViewStart(Math.max(0, Math.min(duration - width, nextStart - (width - (nextEnd - nextStart)) / 2)));
+        change(nextStart, nextEnd);
+      }}>
+      <ClipRangeSlider start={start} end={end} min={viewStart} max={viewEnd} minDuration={minDuration}
+        onChange={change} onSeek={seek} waveformUrl={image} playhead={playhead} />
+    </ClipSelection>
+    {error && <p role="alert" className="text-xs text-danger">{error}</p>}
   </div>;
 }
 

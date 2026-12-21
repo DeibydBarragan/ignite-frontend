@@ -1,13 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2, Pause, Play } from "lucide-react";
+import { ClipSelection } from "./clip-selection";
 import { supabase } from "@/lib/supabase/client";
 import { ClipEffects, confirmEffect, speed, type ClipEffect } from "./clip-effects";
 import { YoutubeEmbedPreview } from "./youtube-embed-preview";
 import { ClipRangeSlider } from "./clip-range-slider";
-import { Skeleton } from "@/components/ui/skeleton";
-import { clock, TimeField } from "./clip-time-field";
+import { clock } from "./clip-time-field";
 import { YoutubeFallbackPreview } from "./youtube-fallback-preview";
 import { useYoutubeWaveform } from "./use-youtube-waveform";
 
@@ -35,8 +34,8 @@ export function YoutubeClipEditor({ videoId, duration, preparing, onRangeChange 
   const max = Math.max(1, Math.floor(duration ?? 600));
   const viewWidth = Math.min(zoom, max);
   const viewEnd = Math.min(max, viewStart + viewWidth);
-  const valid = end - start >= 1 && end - start <= 30 && end <= max;
   const clipDuration = Number((end - start).toFixed(1));
+  const valid = clipDuration >= 1 && clipDuration <= 30 && end <= max;
   useEffect(() => { onRangeChange?.(start, end, valid, effect); }, [start, end, valid, effect, onRangeChange]);
   const controlsLocked = preparing || fallbackPreparing || (embedAvailable && !embedReady);
   const previewPlaying = embedAvailable ? embedPlaying : status === "playing";
@@ -175,49 +174,33 @@ export function YoutubeClipEditor({ videoId, duration, preparing, onRangeChange 
         <YoutubeFallbackPreview videoId={videoId} preparing={fallbackPreparing} />
       )}
       <div>
-        <div className="mb-3 flex items-center justify-between gap-3 text-xs text-fg-2">
-          <span>Selecciona el fragmento</span>
-          <div className="flex items-center gap-2">
-            <span className="tabular-nums">{Number(Math.min(30, clipDuration / rate).toFixed(1))} s de audio</span>
-            <button type="button" onClick={togglePreview} disabled={!valid || controlsLocked || status === "loading"} aria-label={status === "loading" ? "Preparando vista previa" : previewPlaying ? "Detener vista previa" : "Reproducir fragmento"} title={status === "loading" ? "Preparando vista previa" : previewPlaying ? "Detener vista previa" : "Reproducir fragmento"} className="glass-btn flex h-8 w-8 shrink-0 items-center justify-center p-0 text-fg disabled:opacity-50">
-              {status === "loading" ? <Loader2 size={14} className="animate-spin" /> : previewPlaying ? <Pause size={14} /> : <Play size={14} />}
-            </button>
-          </div>
-        </div>
-        <div className="mb-3">
-          <label htmlFor="clip-video-position" className="mb-1 flex justify-between text-xs text-fg-2">
-            <span>Ir a una parte del video</span><span className="tabular-nums">{clock(!embedAvailable && status === "playing" ? playhead : start)}</span>
-          </label>
-          <input id="clip-video-position" type="range" min="0" max={max - 1} step="1" value={!embedAvailable && status === "playing" ? Math.min(max - 1, playhead) : start} disabled={controlsLocked}
-            onChange={(event) => jumpTo(Number(event.target.value))}
-            className="h-6 w-full cursor-pointer accent-accent" />
-        </div>
-        <div className="rounded-xl border border-line bg-raised/40 px-3 py-2.5">
-          <div className="flex items-center justify-between gap-2 text-xs text-fg-2">
-            <span>Arrastra el clip o ajusta sus extremos</span>
-            {max > 30 && <div className="flex shrink-0 gap-1" aria-label="Ampliación de la onda">
-              {([15, 30, 60] as const).map((seconds) => <button key={seconds} type="button" disabled={controlsLocked || clipDuration > seconds} aria-label={`Mostrar ${seconds} segundos`} aria-pressed={zoom === seconds} onClick={() => { if (zoom !== seconds) { setZoom(seconds); setViewStart(Math.max(0, Math.min(max - seconds, start - Math.max(0, (seconds - clipDuration) / 2)))); } }} className={`rounded px-1.5 py-1 tabular-nums disabled:opacity-40 ${zoom === seconds ? "bg-accent/15 text-accent" : "text-fg-2 hover:text-fg"}`}>{seconds} s</button>)}
-            </div>}
-          </div>
-          {waveformStatus === "loading" ? <div role="status" aria-label="Cargando forma de onda" className="mt-3 space-y-3"><Skeleton className="h-24 w-full" /><div className="flex justify-between"><Skeleton className="h-8 w-20" /><Skeleton className="h-8 w-20" /></div></div> : <>
-          {waveformStatus === "error" && <div role="alert" className="mt-3 rounded-lg border border-line bg-raised/60 px-3 py-2 text-xs text-fg-2">No se pudo cargar la onda. <button type="button" onClick={retry} className="font-medium text-accent underline underline-offset-2">Reintentar</button></div>}
-          <ClipRangeSlider start={start} end={end} min={viewStart} max={viewEnd} disabled={controlsLocked} waveformUrl={waveformUrl} playhead={playhead} onSeek={seekPreview} onChange={(nextStart, nextEnd) => {
-            if (nextStart !== start) update(nextStart, Math.min(nextEnd, nextStart + 30));
+        <label htmlFor="clip-video-position" className="mb-1 flex justify-between text-xs text-fg-2">
+          <span>Ir a una parte del video</span><span className="tabular-nums">{clock(!embedAvailable && status === "playing" ? playhead : start)}</span>
+        </label>
+        <input id="clip-video-position" type="range" min="0" max={max - 1} step="1" value={!embedAvailable && status === "playing" ? Math.min(max - 1, playhead) : start} disabled={controlsLocked}
+          onChange={(event) => jumpTo(Number(event.target.value))}
+          className="ui-target h-7 w-full cursor-pointer accent-accent" />
+      </div>
+      <ClipSelection start={start} end={end} duration={max} zoom={zoom} rate={rate} onStart={jumpTo}
+        locked={controlsLocked || !valid} pending={status === "loading"} playing={previewPlaying}
+        toggle={togglePreview} status={waveformStatus} retry={retry}
+        onZoom={seconds => {
+          setZoom(seconds);
+          setViewStart(Math.max(0, Math.min(max - seconds, start - (seconds - clipDuration) / 2)));
+        }}
+        onEnd={value => {
+          const nextEnd = Math.max(1, Math.min(max, value));
+          const nextStart = Math.max(0, Math.min(start, nextEnd - 1), nextEnd - 30);
+          if (nextStart !== start) update(nextStart, nextEnd);
+          else updateEnd(nextEnd);
+          centerOn(nextStart, nextEnd - nextStart);
+        }}>
+        <ClipRangeSlider start={start} end={end} min={viewStart} max={viewEnd} disabled={controlsLocked}
+          waveformUrl={waveformUrl} playhead={playhead} onSeek={seekPreview} onChange={(nextStart, nextEnd) => {
+            if (nextStart !== start) update(nextStart, nextEnd);
             else updateEnd(nextEnd);
           }} />
-          <div className="flex justify-between gap-3">
-            <TimeField label="Inicio" value={start} disabled={controlsLocked} onCommit={jumpTo} />
-            <TimeField label="Fin" value={end} disabled={controlsLocked} onCommit={(value) => {
-              const nextEnd = Math.max(1, Math.min(max, value));
-              const nextStart = Math.max(0, Math.min(start, nextEnd - 1), nextEnd - 30);
-              if (nextStart !== start) update(nextStart, nextEnd);
-              else updateEnd(nextEnd);
-              centerOn(nextStart, nextEnd - nextStart);
-            }} />
-          </div>
-          </>}
-        </div>
-      </div>
+      </ClipSelection>
       <ClipEffects value={effect} onChange={next => {
         stop();
         setError(null);

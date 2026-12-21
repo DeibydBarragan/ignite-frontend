@@ -8,7 +8,7 @@ import { GlassSelect } from "@/components/ui/glass-select";
 import { GlassModal } from "@/components/ui/glass-modal";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SettingControl, SaveNotice } from "@/components/ui/setting-controls";
-import { Slider } from "@/components/ui/slider";
+import { AudioSlider } from "@/components/ui/audio-slider";
 import { httpRequest } from "@/lib/http";
 import type { SoundItem } from "@/types/domain";
 
@@ -51,13 +51,13 @@ export function PersonalCues({ guildId, sounds, onClose }: {
   }
   function preview(action: Action, id: string) {
     stop();
-    if (playing === action || !data) return;
+    if (playing === action || !data || !activePolicy) return;
     const player = new Audio("/api/sound/sounds/" + encodeURIComponent(id) + "/preview");
     audio.current = player;
     player.volume = data.personal.volume / 100;
     const finish = () => { if (audio.current === player) stop(); };
     player.onended = finish;
-    player.ontimeupdate = () => { if (player.currentTime >= data.policy.seconds) finish(); };
+    player.ontimeupdate = () => { if (player.currentTime >= activePolicy.seconds) finish(); };
     setPlaying(action);
     void player.play().catch(() => {
       if (audio.current !== player) return;
@@ -69,6 +69,7 @@ export function PersonalCues({ guildId, sounds, onClose }: {
     if (!data || pending) return;
     stop();
     markSaved(undefined);
+    setError("");
     setPending(true);
     const result = await httpRequest(url, schema, { method: "PUT", body: JSON.stringify({ [field]: data[field] }) });
     setPending(false);
@@ -81,7 +82,7 @@ export function PersonalCues({ guildId, sounds, onClose }: {
   const choices = [{ value: "", label: "Sin sonido" }, ...sounds.filter(item => item.hasFile)
     .map(item => ({ value: item.id, label: [item.emoji, item.name].filter(Boolean).join(" ") }))];
   return <GlassModal isOpen onClose={onClose} title="Entrada y salida" icon={<Volume2 size={18} />}
-    subtitle="Elige qué se escuchará cuando entres o salgas del canal de voz.">
+    isDismissable={!pending} subtitle="Elige qué sonará cuando entres o salgas del canal de voz.">
     <div className="space-y-4" onChangeCapture={() => markSaved(undefined)}>
       {!guildId ? <p>Selecciona un servidor para configurar tus sonidos.</p> : !data && !error ?
         <Skeleton className="h-44 rounded-xl" /> : null}
@@ -94,13 +95,15 @@ export function PersonalCues({ guildId, sounds, onClose }: {
           {" "}El bot debe estar libre en el canal, con oyentes y sin otro bot de audio activo.
           {" "}Máximo {activePolicy.seconds} s por sonido y {activePolicy.cooldown} s entre tus activaciones.
         </p>
-        <fieldset disabled={pending} className="space-y-3">
+        <fieldset disabled={pending} className="min-w-0 space-y-3">
+          <legend className="mb-1 text-sm font-semibold">Mis sonidos</legend>
+          <p className="text-xs text-fg-2">La vista previa solo se escucha en este dispositivo.</p>
           {(["enter", "exit"] as const).map(action => {
             const title = action === "enter" ? "Al entrar" : "Al salir";
             const selected = data.personal[action];
             const available = choices.some(choice => choice.value === selected);
             return <div key={action} className="flex items-center gap-2">
-              <div className="w-24 flex items-center gap-2 text-xs text-fg-2">
+              <div className="w-20 shrink-0 flex items-center gap-2 text-xs text-fg-2">
                 {action === "enter" ? <LogIn size={16} /> : <LogOut size={16} />}{title}
               </div>
               <div className="flex-1 min-w-0">
@@ -108,35 +111,30 @@ export function PersonalCues({ guildId, sounds, onClose }: {
                   placeholder={selected && !available ? "Sonido eliminado" : "Sin sonido"}
                   onChange={value => { markSaved(undefined); stop(); setData({ ...data, personal: { ...data.personal, [action]: value || null } }); }} />
               </div>
-              <Button size="icon" isDisabled={!available || !selected} aria-label={`Escuchar · ${title}`}
+              <Button size="icon" className="shrink-0" aria-pressed={playing === action} title={playing === action ? "Detener" : "Probar en este dispositivo"} isDisabled={!available || !selected || pending} aria-label={`Escuchar · ${title}`}
                 onPress={() => selected && preview(action, selected)}>
                 {playing === action ? <Square size={14} /> : <Play size={14} />}
               </Button>
             </div>;
           })}
           {choices.length === 1 && <p className="text-xs text-fg-2">Añade un sonido con archivo de audio para seleccionarlo.</p>}
-          <label className="flex gap-3 items-center text-xs text-fg-2">Volumen
-            <Slider min={1} ariaLabel="Volumen" className="flex-1" value={data.personal.volume}
+          <AudioSlider label="Volumen" unit="%" min={1} value={data.personal.volume}
               onChange={volume => {
                 if (audio.current) audio.current.volume = volume / 100;
                 setData({ ...data, personal: { ...data.personal, volume } });
-              }} /><span className="tabular-nums">{data.personal.volume}%</span>
-          </label>
+              }} />
           <Button variant="solid" className="w-full" onPress={() => void save("personal")}>Guardar mis sonidos</Button>
           {saved === "personal" && <SaveNotice message="Sonidos personales guardados." />}
         </fieldset>
-        {data.canManage && <details className="border-t border-line pt-3 text-sm">
-          <summary className="cursor-pointer font-medium">Reglas del servidor</summary>
-          <fieldset disabled={pending} className="space-y-3 pt-4">
-            <SettingControl label="Permitir sonidos personales" checked={data.policy.enabled}
+        {data.canManage && <details className="rounded-xl border border-line bg-raised px-3 py-1 text-sm">
+          <summary className="ui-target cursor-pointer py-2.5 font-semibold">Reglas del servidor</summary>
+          <fieldset disabled={pending} className="min-w-0 space-y-3 border-t border-line py-3">
+            <SettingControl label="Permitir sonidos personales" description="Estas reglas se aplican a todos los miembros del servidor." checked={data.policy.enabled}
               onChange={enabled => setData({ ...data, policy: { ...data.policy, enabled } })} />
-            {(["seconds", "cooldown"] as const).map(key => <label key={key} className="flex gap-2 items-center text-xs text-fg-2">
-              {key === "seconds" ? "Duración máxima" : "Tiempo de espera"}
-              <Slider ariaLabel={key === "seconds" ? "Duración máxima" : "Tiempo de espera"} className="flex-1" value={data.policy[key]} min={key === "seconds" ? 1 : 15}
+            {(["seconds", "cooldown"] as const).map(key => <AudioSlider key={key} unit="s" label={key === "seconds" ? "Duración máxima" : "Tiempo de espera"} value={data.policy[key]} min={key === "seconds" ? 1 : 15}
                 max={key === "seconds" ? 10 : 600} step={key === "seconds" ? 1 : 5}
-                onChange={value => setData({ ...data, policy: { ...data.policy, [key]: value } })} />
-              {data.policy[key]} s</label>)}
-            <Button onPress={() => void save("policy")}>Guardar reglas</Button>
+                onChange={value => setData({ ...data, policy: { ...data.policy, [key]: value } })} />)}
+            <Button className="w-full" onPress={() => void save("policy")}>Guardar reglas</Button>
             {saved === "policy" && <SaveNotice message="Reglas del servidor actualizadas." />}
           </fieldset>
         </details>}

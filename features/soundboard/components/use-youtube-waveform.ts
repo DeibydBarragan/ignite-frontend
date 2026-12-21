@@ -5,7 +5,7 @@ import { supabase } from "@/lib/supabase/client";
 
 export function useYoutubeWaveform(videoId: string, start: number, end: number, preparing: boolean) {
   const [attempt, setAttempt] = useState(0);
-  const [result, setResult] = useState<{ key: object; url: string | null } | null>(null);
+  const [result, setResult] = useState<{ key: object; url: string | null; empty?: boolean } | null>(null);
   const query = new URLSearchParams({ id: videoId, start: String(start), end: String(end) }).toString();
   const key = useMemo(() => ({ query, attempt, preparing }), [query, attempt, preparing]);
 
@@ -24,6 +24,10 @@ export function useYoutubeWaveform(videoId: string, start: number, end: number, 
           cache: "no-store",
           signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]),
         });
+        if (response.status === 204) {
+          if (!signal.aborted) setResult({ key, url: null, empty: true });
+          return;
+        }
         if (!response.ok || !response.headers.get("content-type")?.includes("image/png")) {
           throw new Error("No se pudo cargar la onda.");
         }
@@ -47,9 +51,10 @@ export function useYoutubeWaveform(videoId: string, start: number, end: number, 
   }, [key, query, preparing]);
 
   const current = !preparing && result?.key === key ? result : null;
+  const waveformStatus: "loading" | "empty" | "ready" | "error" = !current ? "loading" : current.empty ? "empty" : current.url ? "ready" : "error";
   return {
     waveformUrl: current?.url ?? null,
-    waveformStatus: !current ? "loading" : current.url ? "ready" : "error",
+    waveformStatus,
     retry: () => setAttempt(value => value + 1),
   };
 }

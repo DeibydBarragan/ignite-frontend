@@ -1,5 +1,7 @@
 "use client";
 
+import { VoiceSliders } from "@/components/ui/audio-slider";
+
 import { useState } from "react";
 import { Volume2, Square, Languages, Sparkles } from "lucide-react";
 import { GlassSelect } from "@/components/ui/glass-select";
@@ -129,16 +131,16 @@ export function VoiceSpeechCard({
 
         {/* Confirmation Voice (TTS) Selector */}
         <div className="space-y-2">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-fg-2">
               <Volume2 size={16} strokeWidth={1.5} />
               <label className="text-sm font-medium text-fg">Voz de la confirmación (TTS)</label>
             </div>
 
             {/* Test Voice Sample Button */}
-            <Button size="sm" onClick={handlePreviewVoice} title="Escuchar una muestra de esta voz">
+            <Button size="sm" className="ui-target" onClick={handlePreviewVoice} title="Escuchar una muestra de esta voz">
               {isPlayingPreview ? <Square size={12} strokeWidth={1.5} /> : <Volume2 size={14} strokeWidth={1.5} />}
-              <span>{isPlayingPreview ? "Detener" : "Probar voz"}</span>
+              <span>{isPlayingPreview ? "Detener" : "Probar en este dispositivo"}</span>
             </Button>
           </div>
 
@@ -155,39 +157,8 @@ export function VoiceSpeechCard({
             />
           </div>
 
-          {/* Pitch & Rate Sliders */}
           <div className="grid grid-cols-2 gap-4 pt-2">
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <label className="text-xs text-fg-2">Tono</label>
-                <span className="font-mono text-xs tabular-nums text-fg">{ttsPitch.toFixed(1)}x</span>
-              </div>
-              <input
-                type="range"
-                min="0.6"
-                max="1.6"
-                step="0.1"
-                value={ttsPitch}
-                onChange={(e) => onTtsPitchChange?.(Number(e.target.value))}
-                className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-fg-3/20 accent-accent"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <label className="text-xs text-fg-2">Velocidad</label>
-                <span className="font-mono text-xs tabular-nums text-fg">{ttsRate.toFixed(1)}x</span>
-              </div>
-              <input
-                type="range"
-                min="0.6"
-                max="1.6"
-                step="0.1"
-                value={ttsRate}
-                onChange={(e) => onTtsRateChange?.(Number(e.target.value))}
-                className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-fg-3/20 accent-accent"
-              />
-            </div>
+            <VoiceSliders pitch={ttsPitch} rate={ttsRate} onPitchChange={onTtsPitchChange} onRateChange={onTtsRateChange} />
           </div>
 
           {activeVoiceInfo && <p className="pt-0.5 text-xs italic text-fg-3">{activeVoiceInfo.description}</p>}

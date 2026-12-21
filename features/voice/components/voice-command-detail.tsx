@@ -43,8 +43,8 @@ export function VoiceCommandDetail({
   };
 
   return (
-    <div className="rounded-xl bg-raised p-4 sm:p-5 space-y-4">
-      <div className="flex items-start justify-between gap-2">
+    <div className="min-w-0 rounded-xl bg-raised p-4 sm:p-5 space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <div className="p-2 rounded-md bg-card text-fg-2 shrink-0">{VOICE_COMMAND_ICONS[selected.id]}</div>
           <div>
@@ -85,12 +85,12 @@ export function VoiceCommandDetail({
         ) : (
           <div className="flex flex-wrap gap-1.5">
             {selectedCustom.map((phrase) => (
-              <span key={phrase} className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md border border-line font-mono text-xs text-fg">
-                <span>&ldquo;{phrase}&rdquo;</span>
+              <span key={phrase} className="inline-flex max-w-full items-center gap-1 px-2 py-1 rounded-md border border-line font-mono text-xs text-fg">
+                <span className="min-w-0 wrap-anywhere">&ldquo;{phrase}&rdquo;</span>
                 <button
                   type="button"
                   onClick={() => handleRemovePhrase(phrase)}
-                  className="text-fg-3 hover:text-danger transition-colors cursor-pointer"
+                  className="ui-tool grid size-7 shrink-0 place-items-center text-fg-3 hover:text-danger transition-colors cursor-pointer"
                   title={`Eliminar frase "${phrase}"`}
                 >
                   <X size={12} strokeWidth={1.5} />
@@ -101,31 +101,22 @@ export function VoiceCommandDetail({
         )}
       </div>
 
-      {/* Quick add */}
-      <div className="flex items-center gap-2">
-        <input
-          type="text"
-          placeholder={`Añadir frase para /${selected.id}...`}
-          value={customInput}
-          onChange={(e) => setCustomInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              handleAddPhrase();
-            }
-          }}
-          className="glass-input flex-1 px-3 py-1.5 text-xs placeholder:text-fg-3"
-        />
-        <Button variant="solid" size="sm" onClick={handleAddPhrase} isDisabled={!customInput.trim()} className="px-3">
-          <Plus size={14} strokeWidth={1.5} />
-          <span>Añadir</span>
+      <form className="flex flex-wrap items-end gap-2" onSubmit={event => { event.preventDefault(); handleAddPhrase(); }}>
+        <label className="min-w-36 flex-1 text-xs font-medium text-fg-2">
+          Nueva frase
+          <input type="text" placeholder={`Añadir frase para /${selected.id}...`} value={customInput}
+            onChange={e => setCustomInput(e.target.value)}
+            className="ui-target glass-input mt-1.5 h-10 w-full px-3 text-base text-fg sm:text-sm" />
+        </label>
+        <Button type="submit" variant="solid" size="md" className="ui-target" isDisabled={!customInput.trim()}>
+          <Plus size={15} /> Añadir
         </Button>
-      </div>
+      </form>
 
       {/* Example */}
       <div className="text-xs text-fg-3 flex items-center gap-1.5 flex-wrap">
         <span className="font-medium text-fg-2">Ejemplo:</span>
-        <span className="font-mono text-fg-2">
+        <span className="min-w-0 wrap-anywhere font-mono text-fg-2">
           &ldquo;{wakeWord || "bot"} {selected.defaultPhrases[0]}{" "}
           {selected.paramPlaceholder ? selected.paramPlaceholder.split(",")[0].replace("ej. ", "") : ""}&rdquo;
         </span>
@@ -145,7 +136,7 @@ export function VoiceCommandDetail({
               size="icon"
               onClick={handleResetTemplate}
               title="Restaurar respuesta predeterminada"
-              className="h-6 w-6 text-fg-3 hover:text-fg"
+              className="ui-tool shrink-0 text-fg-3 hover:text-fg"
             >
               <RotateCcw size={12} strokeWidth={1.5} />
             </Button>
@@ -153,11 +144,11 @@ export function VoiceCommandDetail({
         </div>
         <input
           type="text"
-          value={currentTemplate}
+          aria-label="Respuesta hablada" value={currentTemplate}
           onChange={(e) => handleTemplateChange(e.target.value)}
           placeholder={selected.defaultTemplate}
           disabled={!ttsEnabled}
-          className="glass-input w-full px-3 py-1.5 text-xs placeholder:text-fg-3 disabled:opacity-50"
+          className="ui-target glass-input h-10 w-full px-3 text-base sm:text-sm placeholder:text-fg-3 disabled:opacity-50"
         />
         <p className="text-xs text-fg-3">
           {selected.defaultTemplate === "{answer}"
@@ -172,7 +163,7 @@ export function VoiceCommandDetail({
       {isDirty && (
         <div className="pt-3 border-t border-line flex items-center justify-between gap-2">
           <span className="text-xs text-warning">Cambios sin guardar</span>
-          <Button variant="solid" size="sm" onClick={onSave} isLoading={isSaving} isDisabled={isSaving} className="px-4">
+          <Button variant="solid" size="sm" onClick={onSave} isLoading={isSaving} isDisabled={isSaving} className="ui-target px-4">
             <Save size={14} strokeWidth={1.5} />
             <span>Guardar</span>
           </Button>

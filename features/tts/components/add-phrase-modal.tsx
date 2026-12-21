@@ -1,5 +1,7 @@
 "use client";
 
+import { VoiceSliders } from "@/components/ui/audio-slider";
+
 import { useState, useMemo } from "react";
 import { GlassModal } from "@/components/ui/glass-modal";
 import { pronounce, type Dictionary } from "@/lib/pronunciations";
@@ -97,7 +99,7 @@ export function AddPhraseModal({
       title="Guardar nueva frase TTS"
       subtitle="Crea una frase personalizada con tu voz favorita para emitir cuando quieras"
       footer={
-        <div className="flex items-center justify-between w-full">
+        <div className="flex flex-wrap items-center justify-between gap-2 w-full">
           <Button
             type="button"
             variant="outline"
@@ -111,7 +113,7 @@ export function AddPhraseModal({
             ) : (
               <Volume2 size={13} strokeWidth={1.5} />
             )}
-            <span>Probar en navegador</span>
+            <span>Probar en este dispositivo</span>
           </Button>
 
           <div className="flex items-center gap-2">
@@ -185,39 +187,8 @@ export function AddPhraseModal({
           </p>
         )}
 
-        {/* Pitch & Rate */}
-        <div className="grid grid-cols-2 gap-3.5 p-3 rounded-xl border border-line bg-raised">
-          <div>
-            <div className="flex justify-between items-center mb-1">
-              <label className="text-xs font-medium text-fg-2">Tono</label>
-              <span className="text-xs font-mono tabular-nums text-fg-2">{pitch.toFixed(1)}x</span>
-            </div>
-            <input
-              type="range"
-              min="0.6"
-              max="1.6"
-              step="0.1"
-              value={pitch}
-              onChange={(e) => setPitch(Number(e.target.value))}
-              className="w-full h-1 rounded-full appearance-none cursor-pointer bg-fg/15 accent-accent"
-            />
-          </div>
-
-          <div>
-            <div className="flex justify-between items-center mb-1">
-              <label className="text-xs font-medium text-fg-2">Velocidad</label>
-              <span className="text-xs font-mono tabular-nums text-fg-2">{rate.toFixed(1)}x</span>
-            </div>
-            <input
-              type="range"
-              min="0.6"
-              max="1.6"
-              step="0.1"
-              value={rate}
-              onChange={(e) => setRate(Number(e.target.value))}
-              className="w-full h-1 rounded-full appearance-none cursor-pointer bg-fg/15 accent-accent"
-            />
-          </div>
+        <div className="grid grid-cols-2 gap-3 rounded-xl border border-line bg-raised p-3">
+          <VoiceSliders pitch={pitch} rate={rate} onPitchChange={setPitch} onRateChange={setRate} />
         </div>
       </form>
     </GlassModal>

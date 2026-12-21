@@ -125,7 +125,7 @@ export function SavedPhrasesList({
               <button
                 onClick={() => onPreview(phrase)}
                 disabled={isPhraseBusy}
-                title="Probar en navegador"
+                title="Probar en este dispositivo"
                 aria-label={`Probar «${phrase.title}» en el navegador`}
                 className="glass-btn flex h-7 w-7 items-center justify-center text-fg-2 disabled:cursor-not-allowed disabled:opacity-40"
               >

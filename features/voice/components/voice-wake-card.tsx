@@ -116,7 +116,7 @@ export function VoiceWakeCard({
               const isDefault = DEFAULT_WAKE_WORDS.includes(word);
               return (
                 <li key={word} className="flex items-center justify-between gap-3 py-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-md border border-line px-2.5 py-1 text-xs font-medium text-fg">
+                  <span className="inline-flex min-w-0 wrap-anywhere items-center gap-1.5 rounded-md border border-line px-2.5 py-1 text-xs font-medium text-fg">
                     {isDefault && <Lock size={12} strokeWidth={1.5} className="text-fg-3" />}
                     <span>&ldquo;{word}&rdquo;</span>
                   </span>
@@ -132,7 +132,7 @@ export function VoiceWakeCard({
                       type="button"
                       onClick={() => handleRemoveWakeWord(word)}
                       title={`Eliminar "${word}"`}
-                      className="cursor-pointer rounded-md p-1 text-fg-3 transition-colors hover:bg-raised hover:text-fg"
+                      className="ui-tool grid size-8 shrink-0 cursor-pointer place-items-center rounded-md p-1 text-fg-3 transition-colors hover:bg-raised hover:text-fg"
                     >
                       <X size={14} strokeWidth={1.5} />
                     </button>
@@ -144,7 +144,8 @@ export function VoiceWakeCard({
 
           {/* Quick Add Custom Wake Word Input */}
           <div className="pt-2">
-            <div className="flex max-w-md items-center gap-2">
+            <form className="flex max-w-md flex-wrap items-end gap-2" onSubmit={event => { event.preventDefault(); handleAddWakeWord(); }}>
+              <label className="min-w-36 flex-1 text-xs font-medium text-fg-2">Nueva palabra de activación
               <input
                 type="text"
                 value={newWakeInput}
@@ -152,28 +153,16 @@ export function VoiceWakeCard({
                   setNewWakeInput(e.target.value);
                   if (inputError) setInputError(null);
                 }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    handleAddWakeWord();
-                  }
-                }}
-                placeholder="Añadir palabra personalizada (ej. jarvis, oye, asistente)"
-                className="glass-input flex-1 px-3 py-2 text-xs font-medium text-fg placeholder:text-fg-3"
+                placeholder="Ej. Jarvis"
+                className="ui-target glass-input mt-1.5 h-10 w-full px-3 text-base text-fg sm:text-sm"
               />
-              <Button
-                variant="glass"
-                size="sm"
-                onClick={handleAddWakeWord}
-                disabled={!newWakeInput.trim()}
-                className="shrink-0 px-3"
-              >
-                <Plus size={14} strokeWidth={1.5} />
-                <span>Añadir</span>
+              </label>
+              <Button type="submit" variant="solid" size="md" disabled={!newWakeInput.trim()} className="ui-target">
+                <Plus size={15} /> Añadir
               </Button>
-            </div>
+            </form>
             {inputError && (
-              <p className="mt-1 text-xs font-medium text-danger">
+              <p role="alert" className="mt-1 wrap-anywhere text-xs font-medium text-danger">
                 {inputError}
               </p>
             )}

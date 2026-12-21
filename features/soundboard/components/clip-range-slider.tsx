@@ -20,6 +20,14 @@ export function ClipRangeSlider({ start, end, min = 0, max, minDuration = 1, onC
   const dragging = useRef<{ handle: Handle; x: number; start: number; end: number; moved: boolean } | null>(null);
   const percent = (value: number) => `${(value - min) / (max - min) * 100}%`;
 
+  const earliest = Math.max(min, end - 30);
+  const latest = Math.min(max, start + 30);
+  const resize = (handle: Handle, time: number) => {
+    const value = Math.round(time * 10) / 10;
+    if (handle === "start") onChange(Math.max(earliest, Math.min(value, end - minDuration)), end);
+    else onChange(start, Math.min(latest, Math.max(value, start + minDuration)));
+  };
+
   const move = (clientX: number, drag: NonNullable<typeof dragging.current>) => {
     const rect = track.current?.getBoundingClientRect();
     if (!rect) return;
@@ -32,8 +40,7 @@ export function ClipRangeSlider({ start, end, min = 0, max, minDuration = 1, onC
     }
     const value = Math.round((min + Math.max(0, Math.min(1, (clientX - rect.left - 20) / (rect.width - 40))) * (max - min)) * 10) / 10;
     if (drag.handle === "playhead" || drag.handle === "seek") { onSeek?.(Math.max(start, Math.min(end, value))); return; }
-    if (drag.handle === "start") onChange(Math.max(min, Math.min(value, end - minDuration)), end);
-    else onChange(start, Math.min(max, Math.max(value, start + minDuration)));
+    resize(drag.handle, value);
   };
 
   const keyDown = (event: React.KeyboardEvent<HTMLButtonElement>, handle: Handle) => {
@@ -43,8 +50,7 @@ export function ClipRangeSlider({ start, end, min = 0, max, minDuration = 1, onC
       : event.key === "ArrowRight" || event.key === "ArrowUp" ? current + 0.1 : null;
     if (value === null) return;
     event.preventDefault();
-    if (handle === "start") onChange(Math.max(min, Math.min(value, end - minDuration)), end);
-    else onChange(start, Math.min(max, Math.max(value, start + minDuration)));
+    resize(handle, value);
   };
 
   return (
@@ -96,10 +102,10 @@ export function ClipRangeSlider({ start, end, min = 0, max, minDuration = 1, onC
               data-handle={handle}
               role="slider"
               aria-label={handle === "start" ? "Inicio del clip" : "Fin del clip"}
-              aria-valuemin={handle === "start" ? min : start + minDuration}
-              aria-valuemax={handle === "start" ? end - minDuration : max}
+              aria-valuemin={handle === "start" ? earliest : start + minDuration}
+              aria-valuemax={handle === "start" ? end - minDuration : latest}
               aria-valuenow={value}
-              aria-valuetext={`${Math.floor(value / 60)} minutos ${value % 60} segundos`}
+              aria-valuetext={`${Math.floor(value / 60)} minutos ${Number((value % 60).toFixed(1))} segundos`}
               onKeyDown={(event) => keyDown(event, handle)}
               className="absolute top-1/2 flex h-14 w-10 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               style={{ left: percent(value), zIndex: 4 }}

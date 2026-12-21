@@ -137,6 +137,7 @@ export function VoiceView() {
     <div className="space-y-5 pb-12">
       {recognition}
       <div>
+        <p className="mb-2 text-xs leading-relaxed text-fg-2">Al guardar, las palabras de activación, frases y respuestas se aplican a todo el servidor.</p>
         <div className="glass-card flex flex-wrap items-center gap-x-3 gap-y-2 p-2">
           <nav
             role="tablist"
@@ -156,7 +157,7 @@ export function VoiceView() {
                   aria-controls={`${tab.id}-panel`}
                   tabIndex={isSelected ? 0 : -1}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex h-8 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-md border px-3 text-xs transition-colors ${
+                  className={`ui-target flex h-8 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-md border px-3 text-xs transition-colors ${
                     isSelected ? "border-line bg-card font-medium text-fg" : "border-transparent text-fg-2 hover:text-fg"
                   }`}
                 >
@@ -179,7 +180,7 @@ export function VoiceView() {
                 <span className="h-6 w-11 rounded-full border border-line bg-raised after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-fg-3 after:transition-transform after:content-[''] peer-checked:border-accent peer-checked:bg-accent peer-checked:after:translate-x-full peer-checked:after:bg-accent-ink peer-focus-visible:ring-2 peer-focus-visible:ring-accent/30" />
               </span>
             </label>
-            <Button variant="solid" size="sm" onClick={handleSave} isLoading={isSaving} isDisabled={!isDirty || isSaving} className="px-4">
+            <Button variant="solid" size="sm" onClick={handleSave} isLoading={isSaving} isDisabled={!isDirty || isSaving} className="ui-target px-4">
               <Save size={14} strokeWidth={1.5} />
               <span>Guardar</span>
             </Button>

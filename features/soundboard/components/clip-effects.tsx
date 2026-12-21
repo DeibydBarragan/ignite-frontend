@@ -17,15 +17,17 @@ export function confirmEffect(response: Response, effect: ClipEffect) {
 }
 
 export function ClipEffects({ value, onChange }: { value: ClipEffect; onChange: (value: ClipEffect) => void }) {
-  return <div className="flex items-center gap-2">
-    <span className="text-xs font-medium text-fg-2">Efecto</span>
-    <div className="min-w-0 flex-1">
-      <GlassSelect title="Efecto del clip" value={value} onChange={key => onChange(key as ClipEffect)}
-        options={Object.entries(effects).map(([value, label]) => ({ value, label }))} />
+  return <section className="space-y-2 border-t border-line pt-3" aria-label="Efectos de audio">
+    <h4 className="text-xs font-semibold text-fg-2">Efecto del clip</h4>
+    <div className="flex items-center gap-2">
+      <div className="min-w-0 flex-1">
+        <GlassSelect title="Efecto del clip" value={value} onChange={key => onChange(key as ClipEffect)}
+          options={Object.entries(effects).map(([value, label]) => ({ value, label }))} />
+      </div>
+      <button className="glass-btn ui-target flex items-center gap-1.5 px-3 py-2 text-xs disabled:opacity-40"
+        type="button" disabled={value === "original"} onClick={() => onChange("original")} aria-label="Restaurar original">
+        <RotateCcw size={14} /> Original
+      </button>
     </div>
-    <button className="glass-btn flex items-center gap-1.5 px-3 py-2 text-xs disabled:opacity-40"
-      type="button" disabled={value === "original"} onClick={() => onChange("original")} aria-label="Restaurar original">
-      <RotateCcw size={14} /> Original
-    </button>
-  </div>;
+  </section>;
 }

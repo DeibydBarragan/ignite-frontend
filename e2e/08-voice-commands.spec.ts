@@ -72,4 +72,19 @@ test.describe("Fase 5 — 08 Comandos de voz: pestañas y lista-detalle", () => 
     await expect(listbox.getByRole("option", { name: /Ajustar volumen/i })).toBeVisible();
     await expect(listbox.getByRole("option", { name: /Pausar música/i })).toHaveCount(0);
   });
+  test("las frases largas y el formulario de voz caben en móvil", async ({authedPage:page}, info) => {
+    await page.setViewportSize({width:360,height:740});
+    await page.getByRole("tab",{name:"Comandos",exact:true}).click();
+    await page.getByRole("option",{name:/Pausar música/}).click();
+    const input = page.getByLabel("Nueva frase",{exact:true});
+    await input.fill("pausa".repeat(12));
+    await page.setViewportSize({width:360,height:414});
+    await input.scrollIntoViewIfNeeded();
+    await expect(input).toBeInViewport();
+    await input.press("Enter");
+    await page.getByText(/pausapausapausa/).scrollIntoViewIfNeeded();
+    await expect(page.getByText(/pausapausapausa/)).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({path:info.outputPath("comandos.png"),animations:"disabled"});
+  });
 });

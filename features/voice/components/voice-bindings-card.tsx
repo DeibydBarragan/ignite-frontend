@@ -90,36 +90,36 @@ export function VoiceBindingsCard(props: VoiceBindingsCardProps) {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-line">
         <div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center flex-wrap gap-2.5">
             <h3 className="font-medium text-base text-fg">Diccionario de comandos</h3>
             <span className="font-mono text-xs tabular-nums text-fg-3">{VOICE_COMMANDS.length} comandos</span>
           </div>
           <p className="text-sm text-fg-2 mt-1 max-w-2xl">
-            Elige un comando a la izquierda para ver y editar sus frases y su respuesta hablada.
+            Elige un comando para editar sus frases y su respuesta hablada.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 font-mono text-xs text-fg-3 shrink-0">
+        <div className="flex items-center gap-2 min-w-0 max-w-full wrap-anywhere text-xs text-fg-2 md:max-w-[40%]">
           <Info size={14} strokeWidth={1.5} className="shrink-0" />
           <span>Palabra clave: {wakeWord || "bot"}</span>
         </div>
       </div>
 
       {/* List + Detail */}
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,320px)_1fr] gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)] gap-4">
         {/* LEFT: search, categories and command list */}
         <div className="space-y-3">
           <div className="relative">
-            <Search size={14} strokeWidth={1.5} className="absolute left-3 top-2.5 text-fg-3 pointer-events-none" />
+            <Search size={14} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-3 pointer-events-none" />
             <input
               type="text"
-              placeholder="Buscar comando o frase..."
+              aria-label="Buscar comando o frase" placeholder="Buscar comando o frase..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Escape") setSearchQuery("");
               }}
-              className="glass-input w-full pl-8 pr-7 py-1.5 text-xs placeholder:text-fg-3"
+              className="ui-target glass-input h-10 w-full pl-9 pr-11 text-base sm:text-sm placeholder:text-fg-3"
             />
             {searchQuery.length > 0 && (
               <button
@@ -127,7 +127,7 @@ export function VoiceBindingsCard(props: VoiceBindingsCardProps) {
                 onClick={() => setSearchQuery("")}
                 title="Borrar búsqueda (Esc)"
                 aria-label="Borrar búsqueda"
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-fg-3 hover:text-fg hover:bg-raised transition-colors cursor-pointer"
+                className="ui-tool absolute right-0 top-1/2 -translate-y-1/2 grid size-8 place-items-center rounded-md text-fg-3 hover:text-fg hover:bg-raised transition-colors cursor-pointer"
               >
                 <X size={13} strokeWidth={1.5} />
               </button>
@@ -144,7 +144,7 @@ export function VoiceBindingsCard(props: VoiceBindingsCardProps) {
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => setActiveCategory(cat.id)}
-                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                  className={`ui-target flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
                     isActive ? "bg-accent-soft text-accent" : "text-fg-2 hover:bg-raised hover:text-fg"
                   }`}
                 >
