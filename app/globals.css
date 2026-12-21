@@ -178,11 +178,39 @@ body {
 }
 
 .page-main[data-player="expanded"] {
-  padding-bottom: var(--page-pb-dock);
+  padding-bottom: var(--dock-clearance, var(--page-pb-dock));
 }
 
 .page-main[data-player="collapsed"] {
-  padding-bottom: var(--page-pb-dock-collapsed);
+  padding-bottom: var(--dock-clearance, var(--page-pb-dock-collapsed));
+}
+
+html {
+  scroll-padding-bottom: var(--dock-clearance, 0px);
+}
+
+.player-buttons > button,
+.player-tools button:not(.hidden) {
+  display: inline-grid;
+  grid-auto-flow: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  min-height: 2rem;
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+  .player-buttons > button, .player-tools button, .player-track > button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (max-height: 440px) {
+  .dock-wrap > .player-glass-dock {
+    max-height: 46dvh;
+    overflow: auto;
+  }
 }
 
 /* Dock del reproductor: pegado abajo, con el mismo ancho máximo que la página. */

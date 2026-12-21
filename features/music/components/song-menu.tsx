@@ -3,7 +3,7 @@
 import { StationContext } from "../hooks/use-station";
 import { useContext, useState, type MouseEvent } from "react";
 import dynamic from "next/dynamic";
-import { Radio, Sparkles, Ellipsis, Link2, ListMusic, ListPlus, Play, Plus, Star, UserRound, Disc3 } from "lucide-react";
+import { ChevronUp, ChevronDown, Trash2, Radio, Sparkles, Ellipsis, Link2, ListMusic, ListPlus, Play, Plus, Star, UserRound, Disc3 } from "lucide-react";
 import { useFavorites } from "@/context/favorites-context";
 import { useQueueActions } from "@/hooks/use-queue-actions";
 import { useToast } from "@/components/ui/toast";
@@ -20,6 +20,7 @@ interface Props {
   onArtist?: ArtistAction;
   album?: Release;
   blocked: boolean;
+  queue?: { up?: () => void; down?: () => void; remove: () => void };
 }
 
 export function useSongMenu(props: Props | null) {
@@ -41,7 +42,7 @@ export function useSongMenu(props: Props | null) {
   return { context, menu, show: () => setOpen(true) };
 }
 
-function SongMenu({ song, onArtist, blocked, album, close }: Props & {close: () => void}) {
+function SongMenu({ song, onArtist, blocked, album, queue, close }: Props & {close: () => void}) {
   const start = useContext(StationContext);
   const { isFavorite, toggleFavorite } = useFavorites();
   const { toast } = useToast();
@@ -76,6 +77,18 @@ function SongMenu({ song, onArtist, blocked, album, close }: Props & {close: () 
   return (
     <GlassModal isOpen onClose={close} title={song.title} subtitle={song.artist} maxWidth="sm">
       {!online && <p className="mb-2 text-xs text-fg-2">Conecta el bot para reproducir o encolar.</p>}
+      {queue && <div role="group" aria-label="Orden de la cola" className="mb-1 border-b border-line pb-1 sm:hidden">
+        {[
+          {label: "Subir en la cola", icon: ChevronUp, run: queue.up},
+          {label: "Bajar en la cola", icon: ChevronDown, run: queue.down},
+          {label: "Eliminar de la cola", icon: Trash2, run: queue.remove},
+        ].map(({label, icon: Icon, run}) => (
+          <button key={label} type="button" disabled={blocked || !run || !online} onClick={() => { close(); run?.(); }}
+            className="flex min-h-11 w-full items-center gap-3 rounded-xl px-2.5 text-sm last:text-danger hover:bg-raised disabled:opacity-40">
+            <Icon size={16} />{label}
+          </button>
+        ))}
+      </div>}
       {actions.map(({ label, icon: Icon, ...action }) => (
         <button type="button" key={label} disabled={"playback" in action && (blocked || !online)}
           onClick={async () => {

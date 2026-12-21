@@ -6,7 +6,8 @@ import { Connections, Discography, NewReleases, recentReleases } from "./artist-
 import { BookmarkButton } from "../bookmark-button";
 
 import { useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { Play } from "lucide-react";
+import { SectionHeading } from "../music-view/section-heading";
 import { CoverImage } from "@/components/ui/cover-image";
 import { Button } from "@/components/ui/button";
 import { SONG_GRID } from "@/components/ui/grids";
@@ -48,7 +49,7 @@ function Hero({ artist, description, track }: { artist: Artist; description?: st
           <h2 className="text-4xl font-bold tracking-tight [overflow-wrap:anywhere] sm:text-6xl">{artist.name}</h2>
           {artist.subtitle && <p className="mt-2 text-sm font-medium text-white/90">{artist.subtitle}</p>}
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            {track && <Button variant="solid" isDisabled={!online} onPress={() => playSong(track).catch(() => { /* La cola informa del error. */ })}>Reproducir</Button>}
+            {track && <Button variant="solid" className="ui-target" isDisabled={!online} onPress={() => playSong(track).catch(() => { /* La cola informa del error. */ })}><Play size={14} className="fill-current" /> Reproducir</Button>}
             <BookmarkButton item={{ kind: "artist", value: artist }} />
           </div>
         </div>
@@ -71,15 +72,8 @@ export function ArtistProfile({ artist, open, onArtist, playlists, hidden }: Pro
   if (!profile && !error) return <ArtistProfileSkeleton />;
   const loadingPlaylist = !!profile && !error && profile.presenting === undefined;
   const heading = (kind: Collection) => (
-    <div className="flex items-center justify-between gap-2">
-      <h3 className="text-lg font-semibold text-fg">{sectionTitle[kind]}</h3>
-      {profile?.[kind]?.canExpand && (
-        <button type="button" onClick={() => open({ type: "collection", artist, kind })}
-          className="flex shrink-0 cursor-pointer items-center text-xs font-semibold text-accent hover:underline">
-          {kind === "songs" ? "Ver todas" : "Ver todos"} <ChevronRight size={16} />
-        </button>
-      )}
-    </div>
+    <SectionHeading title={sectionTitle[kind]} viewAllLabel={kind === "songs" ? "Ver todas" : "Ver todos"}
+      onViewAll={profile?.[kind]?.canExpand ? () => open({ type: "collection", artist, kind }) : undefined} />
   );
   const { songs, presenting } = profile ?? {};
   const recent = profile ? recentReleases(profile) : [];
@@ -100,16 +94,16 @@ export function ArtistProfile({ artist, open, onArtist, playlists, hidden }: Pro
           {songs && <section className="min-w-0 space-y-3" aria-label="Canciones más escuchadas">
               {heading("songs")}
               {!!collaborations.length && <button type="button" aria-pressed={guestsOnly}
-                className={guestsOnly ? "rounded-full bg-accent px-3 py-1 text-xs text-accent-ink" : "glass-btn px-3 py-1 text-xs"}
+                className="ui-target glass-pill px-3 py-2 text-fg-2" data-selected={guestsOnly}
                 onClick={() => filterGuests(!guestsOnly)}>Colaboraciones · {collaborations.length}</button>}
               <div className={TOP_GRID}>
                 {(guestsOnly ? collaborations : songs.results).map(song => <SongCard key={song.id} song={song} onArtist={onArtist} />)}
               </div>
             </section>}
-          {profile && <div className={(presenting || loadingPlaylist) && recent.length ? FEATURE_GRID : ""}>
+          {profile && (recent.length > 0 || presenting || loadingPlaylist) && <div className={(presenting || loadingPlaylist) && recent.length ? FEATURE_GRID : ""}>
             <NewReleases recent={recent} profile={profile} open={open} />
             {loadingPlaylist && <PresentingSkeleton />}
-            {presenting && <div className="max-w-xs"><Presenting item={presenting} playlists={playlists} /></div>}
+            {presenting && <Presenting item={presenting} playlists={playlists} />}
           </div>}
           {profile && <Discography profile={profile} open={open}>
           {(["albums", "singles"] as const).map(kind => profile?.[kind] && (

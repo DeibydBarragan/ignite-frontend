@@ -11,7 +11,7 @@ const album = { title: "Órbita", albumId: "MPREdemo0001", year: 2025, artists: 
 const single = { ...album, title: "Marea", albumId: "MPREdemo0002", kind: "single_ep" };
 
 for (const theme of ["light", "dark"]) {
-  test("radio desde el menú, guardado y radio de playlist en " + theme, async ({authedPage: page}) => {
+  test("radio desde el menú, guardado y radio de playlist en " + theme, async ({authedPage: page}, info) => {
     test.setTimeout(60000);
     if (theme === "dark") await page.setViewportSize({width: 390, height: 830});
     await page.addInitScript(t => localStorage.setItem("theme", t), theme);
@@ -48,6 +48,9 @@ for (const theme of ["light", "dark"]) {
     await button("Desde playlist").click();
     await page.getByRole("dialog").getByRole("button", { name: /Noche/ }).click();
     await expect(page.getByRole("article")).toHaveCount(2);
+    await expect(page.getByRole("region", {name:"Emisora actual"}).getByText("Noche")).toBeVisible();
+    await expect(button("Guardar como playlist")).toBeEnabled();
+    await page.screenshot({path:info.outputPath("radio.png")});
     expect(calls.sort()).toEqual(["video000001","video000002","video000004","video000005"]);
     await expect(page.getByRole("article").first()).toContainText("Pista 6");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

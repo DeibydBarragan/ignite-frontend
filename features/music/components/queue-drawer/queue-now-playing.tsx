@@ -1,5 +1,6 @@
 "use client";
 
+import { useSocial } from "../../stores/social-store";
 import { useSongMenu } from "../song-menu";
 
 import type { Song } from "@/types/domain";
@@ -26,6 +27,7 @@ export function QueueNowPlaying({
 }: QueueNowPlayingProps) {
   const storeCurrentTime = usePlayerStore((s) => s.currentTime);
   const currentTime = propCurrentTime !== undefined ? propCurrentTime : storeCurrentTime;
+  const social = useSocial();
   const fullTrackLabel = `${song.title} — ${song.artist}`;
   const externalUrl = getSongExternalUrl(song);
 
@@ -42,7 +44,7 @@ export function QueueNowPlaying({
           {formatDuration(currentTime)} / {formatDuration(song.duration)}
         </span>
       </div>
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-1 sm:gap-3">
         <a
           href={externalUrl}
           target="_blank"
@@ -74,7 +76,7 @@ export function QueueNowPlaying({
               <>
                 <span className="shrink-0 text-fg-3">•</span>
                 <span
-                  className="inline-flex max-w-40 shrink-0 items-center gap-1 font-medium text-fg-2"
+                  className="inline-flex max-w-[50%] min-w-0 items-center gap-1 font-medium text-fg-2"
                   title={`Pedido por ${song.requestedBy.username}`}
                 >
                   {song.requestedBy.avatar ? (
@@ -87,7 +89,7 @@ export function QueueNowPlaying({
                   ) : (
                     <User size={14} strokeWidth={1.5} className="inline-block shrink-0" />
                   )}
-                  <span className="truncate">Pedido por {song.requestedBy.username}</span>
+                  <span className="truncate">{song.requestedBy.username}</span>
                 </span>
               </>
             )}
@@ -98,13 +100,22 @@ export function QueueNowPlaying({
           type="button"
           onClick={() => onToggleFavorite(song)}
           title={isFav ? "Quitar de favoritos" : "Guardar en favoritos"}
-          className={`flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-colors ${
+          className={`flex size-11 sm:size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-colors ${
             isFav ? "bg-accent-soft text-accent" : "text-fg-3 hover:bg-raised hover:text-fg"
           }`}
         >
           <Star size={14} strokeWidth={1.5} className={isFav ? "fill-current" : ""} />
         </button>
       </div>
+      {social?.enabled && (
+        <div className="mt-3 flex items-center gap-3 border-t border-line pt-2 text-xs text-fg-2">
+          <span aria-live="polite" className="shrink-0 tabular-nums">Votos para saltar · {social.votes}/{social.required}</span>
+          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line" aria-hidden="true">
+            <div className="h-full rounded-full bg-accent motion-safe:transition-[width]"
+              style={{width: Math.min(100, social.votes * 100 / social.required) + "%"}} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { useQueueStore } from "@/features/music/stores/queue-store";
 import { usePlaybackControls } from "@/hooks/use-playback-controls";
 import { useFavorites } from "@/context/favorites-context";
 import dynamic from "next/dynamic";
+import { reserveDockSpace } from "./dock-clearance";
 import { CoverTint } from "./cover-tint";
 import { PlayerCollapsedBar } from "./player-collapsed-bar";
 import { PlayerTrackInfo } from "./player-track-info";
@@ -43,10 +44,10 @@ export function PlayerBar() {
       {isPlayerCollapsed ? (
         <PlayerCollapsedBar />
       ) : (
-        <div className="dock-wrap">
+        <div ref={reserveDockSpace} className="dock-wrap" role="region" aria-label="Reproductor">
           <div className="glass-panel player-glass-dock isolate p-3 sm:py-2.5 sm:px-4">
             <CoverTint src={cover} />
-            <div className="player-groups flex flex-col md:flex-row items-center justify-between gap-3 md:gap-6">
+            <div className="player-groups grid grid-cols-1 items-center gap-x-4 gap-y-2 md:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_minmax(16rem,1.3fr)_auto]">
               {/* Left: Song Info */}
               <PlayerTrackInfo
                 song={currentSong}
@@ -59,7 +60,7 @@ export function PlayerBar() {
               <PlayerTransport />
 
               {/* Right: FX, Autoplay, Stop, Queue */}
-              <div className="flex items-center justify-end gap-2 w-full md:w-auto shrink-0 flex-wrap">
+              <div className="player-tools flex items-center gap-1 sm:gap-2 border-t border-line pt-1.5 md:border-0 md:pt-0">
                 {/* FX / Filtros de audio */}
                 <PlayerFxButton />
 
@@ -67,6 +68,7 @@ export function PlayerBar() {
                 <button
                   onClick={toggleAutoplay}
                   disabled={isPlayerBusy && !isTrackTransitioning}
+                  aria-pressed={autoplay}
                   title={autoplay ? "Autoplay activado" : "Autoplay desactivado"}
                   className={`p-1.5 rounded-lg transition-colors cursor-pointer disabled:opacity-40 ${
                     autoplay
@@ -74,7 +76,7 @@ export function PlayerBar() {
                       : "text-fg-2 hover:text-fg hover:bg-raised"
                   }`}
                 >
-                  <ListPlus size={15} strokeWidth={1.5} />
+                  <ListPlus size={17} strokeWidth={1.5} />
                 </button>
 
                 {/* Stop */}
@@ -93,11 +95,12 @@ export function PlayerBar() {
 
                 <button
                   onClick={() => setIsQueueOpen(true)}
-                  className="px-2.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 text-fg-2 hover:text-fg hover:bg-raised transition-colors cursor-pointer"
+                  aria-expanded={isQueueOpen} aria-haspopup="dialog"
+                  className="ml-auto glass-btn px-3 py-1.5 text-xs font-semibold gap-2 text-fg transition-colors cursor-pointer"
                 >
                   <ListMusic size={15} strokeWidth={1.5} />
                   <span>Cola</span>
-                  <span className="font-mono tabular-nums text-fg-3">{queueLength}</span>
+                  <span className="tabular-nums text-accent">{queueLength}</span>
                 </button>
 
                 {/* Contraer a la esquina (Desktop) */}

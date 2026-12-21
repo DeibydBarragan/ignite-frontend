@@ -181,11 +181,11 @@ export function MusicView() {
       />
       {connected && !isSearchActive && activeTab === "radio" && (
         <>
-        <RadioControls station={station} library={playlistsState} songs={isLoadingRecs ? [] : recSongs} />
+        <RadioControls station={station} library={playlistsState} />
         <RadioHeader station={station}
           basedOnSong={basedOnSong}
           isLoadingRadio={isLoadingRecs}
-          radioSongsCount={recSongs.length}
+          songs={recSongs}
           isPlayerBusy={isPlayerBusy || starting}
           onRefresh={refreshRecs}
           onPlayAll={playAllRecs}

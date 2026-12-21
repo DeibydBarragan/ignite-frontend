@@ -4,6 +4,7 @@ import { CoverImage } from "@/components/ui/cover-image";
 import { catalogLoaders } from "../../hooks/use-artist-search";
 import { usePagedSearch } from "../../hooks/use-paged-search";
 import { filterCatalog, type Profile, type Release, type ArtistAction } from "../../lib/artist-catalog";
+import { SectionHeading } from "../music-view/section-heading";
 import { Releases } from "./releases";
 import type { Navigate } from "./catalog-navigation";
 
@@ -26,11 +27,11 @@ export function NewReleases({profile, open, recent}: Props & {recent: Release[]}
   const year = recent[0]?.year;
   if (!recent.length) return null;
   return <section className="min-w-0 space-y-3">
-    <h3 className="text-lg font-semibold">{profile.latest ? "Último lanzamiento" : "Lanzamientos de " + year}</h3>
-    <div className="flex snap-x gap-3 overflow-x-auto pb-2 lg:grid lg:grid-cols-2 xl:grid-cols-3">
+    <SectionHeading title={profile.latest ? "Último lanzamiento" : "Lanzamientos de " + year} />
+    <div className="grid gap-2 sm:grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
       {recent.map(item => <button type="button" key={item.albumId} aria-label={"Ver lanzamiento " + item.title}
         onClick={() => open({ type: "album", release: item })}
-        className="flex w-60 min-w-0 shrink-0 snap-start lg:w-full items-center gap-3 rounded-xl bg-raised p-2 text-left hover:text-accent">
+        className="flex w-full min-w-0 items-center gap-3 rounded-xl bg-raised p-2 text-left hover:text-accent">
         <CoverImage src={item.cover} alt="" sizes="56px" className="size-14 shrink-0 rounded-lg" />
         <span className="min-w-0">
           <span className="block truncate text-sm font-semibold">{item.title}</span>
@@ -77,11 +78,11 @@ export function Discography({profile, open, children}: Props & {children: ReactN
 export function Connections({profile, open, onArtist}: Props & {onArtist: ArtistAction}) {
   return <>
     {!!profile.appearances?.length && <section className="space-y-3">
-      <h3 className="text-lg font-semibold">Aparece en</h3>
+      <SectionHeading title="Aparece en" />
       <Releases items={profile.appearances} open={open} />
     </section>}
     {!!profile.related?.length && <section className="space-y-3">
-      <h3 className="text-lg font-semibold">Artistas relacionados</h3>
+      <SectionHeading title="Artistas relacionados" />
       <div className="flex snap-x gap-4 overflow-x-auto pb-3">
         {profile.related.map(a => <button type="button" key={a.artistId} onClick={() => onArtist(a)}
           aria-label={"Ver perfil de " + a.name}

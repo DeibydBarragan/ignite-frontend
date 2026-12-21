@@ -64,7 +64,10 @@ for (const theme of ["light","dark"]) {
     await button("Votar para saltar · 0/2").click();
     await expect(button("Votar para saltar · 1/2")).toBeEnabled();
     await button(/Cola/i).click();
+    await expect(page.getByText("Votos para saltar · 1/2")).toBeVisible();
     await button("Equilibrar cola").click();
+    await expect(page.getByText(/Puedes deshacer durante 2 minutos/)).toBeVisible();
+    await page.screenshot({path:info.outputPath("cola.png")});
     await button(/^Deshacer$/).click();
     await expect(button(/^Deshacer$/)).toHaveCount(0);
     expect(actions).toEqual([{action:"skip",value:roundId},{undo:false},{undo:true}]);

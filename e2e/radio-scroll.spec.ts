@@ -26,6 +26,11 @@ test("la radio continúa sin repetir la canción actual, permite reintentar y se
       results: (more ? [18, 19, 20] : [0, 1, 16, 17, 18]).map(song), nextCursor: more ? null : cursor,
     } });
   });
+  await page.route("**/api/music/guilds/*/player", r => r.fulfill({json:{
+    hasQueue:true, isPlaying:true, isPaused:false, currentTime:45, duration:215, volume:80,
+    repeatMode:"off", autoplay:false, filter:null, voiceChannel:{id:"vc-1",name:"Canal General"},
+    currentSong:song(0), queue:[],
+  }}));
   await page.goto("/#music");
   await page.getByRole("button", { name: /^Radio en vivo/ }).click();
   const cards = page.getByRole("article");
@@ -38,6 +43,13 @@ test("la radio continúa sin repetir la canción actual, permite reintentar y se
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await expect(cards).toHaveCount(20);
   await expect(page.getByText("Fin de las recomendaciones")).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const dock = page.getByRole("region", {name:"Reproductor", exact:true});
+  await expect(dock).toBeVisible();
+  await expect.poll(async () => {
+    const last = await page.getByText("Fin de las recomendaciones").boundingBox();
+    return last && last.y + last.height <= (await dock.boundingBox())!.y;
+  }).toBe(true);
   expect(requests).toBe(3);
   await page.getByTitle("Sintonizar de nuevo").click();
   await expect.poll(() => refresh).toBe(1);

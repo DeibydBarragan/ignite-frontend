@@ -1,5 +1,6 @@
 "use client";
 
+import { reserveDockSpace } from "./dock-clearance";
 import { useRef } from "react";
 import { useSocial } from "../../stores/social-store";
 import { voteLabel } from "@/lib/social";
@@ -28,7 +29,7 @@ export function PlayerCollapsedBar() {
   const { context, menu } = useSongMenu(currentSong ? { song: currentSong, blocked: isPlayerBusy } : null);
   if (!currentSong) return null;
   return (
-    <div onContextMenu={context} className="mini-player fixed bottom-4 right-4 sm:bottom-5 sm:right-6 z-(--z-bar) flex items-center gap-2 group select-none">
+    <div ref={reserveDockSpace} role="region" aria-label="Reproductor compacto" onContextMenu={context} className="mini-player max-w-[calc(100vw-2rem)] fixed bottom-4 right-4 sm:bottom-5 sm:right-6 z-(--z-bar) flex items-center gap-2 group select-none">
       {/* Mini dock de controles: aparece al pasar el cursor por encima (hover). Sin glass-panel: su radio de 1rem anularía rounded-full. */}
       <div className="flex items-center gap-1.5 p-1.5 rounded-full player-glass-dock opacity-0 pointer-events-none translate-x-3 group-hover:opacity-100 group-hover:pointer-events-auto group-hover:translate-x-0 group-focus-within:opacity-100 group-focus-within:pointer-events-auto transition-[opacity,transform] duration-200 ease-out">
         {menu}
@@ -110,7 +111,7 @@ export function PlayerCollapsedBar() {
         onClick={() => setIsPlayerCollapsed(false)}
         title={`Abrir reproductor — ${currentSong.title} — ${currentSong.artist}`}
         aria-label={`Abrir reproductor: ${currentSong.title} por ${currentSong.artist}`}
-        className={`relative touch-pan-x flex items-center gap-2.5 p-1.5 pr-3.5 rounded-full player-glass-dock cursor-pointer active:scale-[0.98] transition-colors ${
+        className={`relative min-w-0 touch-pan-x flex items-center gap-2.5 p-1.5 pr-3.5 rounded-full player-glass-dock cursor-pointer active:scale-[0.98] transition-colors ${
           isPlaying ? "outline outline-1 outline-accent/40" : ""
         }`}
       >
@@ -128,7 +129,7 @@ export function PlayerCollapsedBar() {
 
         {/* Contenido: título y estado con ecualizador */}
         <div className="flex flex-col items-start min-w-0 pr-1 text-left">
-          <span className="text-xs font-medium text-fg truncate max-w-[90px] sm:max-w-[130px] leading-tight mb-0.5">
+          <span className="text-xs font-medium text-fg truncate w-full max-w-[90px] sm:max-w-[130px] leading-tight mb-0.5">
             {currentSong.title}
           </span>
 

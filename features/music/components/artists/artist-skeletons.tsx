@@ -5,7 +5,7 @@ import { SongCardSkeleton } from "../song-card";
 export const ARTIST_GRID = "grid gap-2 sm:grid-cols-2 lg:grid-cols-3";
 export const RELEASE_GRID = "grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5";
 export const TOP_GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5";
-export const FEATURE_GRID = "grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(230px,25%)]";
+export const FEATURE_GRID = "grid items-start gap-5 lg:grid-cols-2";
 export const HERO_SIZE = "min-h-48 sm:min-h-64";
 
 export function ArtistRowsSkeleton({ compact = false, more = false }: { compact?: boolean; more?: boolean }) {
@@ -26,13 +26,15 @@ export function ArtistRowsSkeleton({ compact = false, more = false }: { compact?
 
 export function PresentingSkeleton() {
   return (
-    <div className="w-full max-w-xs space-y-3" role="status" aria-label="Cargando Presenting">
+    <div className="min-w-0 space-y-3" role="status" aria-label="Cargando Presenting">
       <Skeleton className="my-1 h-5 w-28" />
-      <div className="glass-card space-y-3 p-3.5">
-        <Skeleton className="aspect-[16/10] w-full" />
-        <Skeleton className="h-4 w-4/5" />
-        <Skeleton className="h-3 w-1/2" />
-        <Skeleton className="mt-5 h-8 w-full" />
+      <div className="flex items-center gap-3 rounded-xl bg-raised p-2">
+        <Skeleton className="size-14 shrink-0 rounded-lg" />
+        <div className="flex-1 space-y-2">
+          <Skeleton className="h-4 w-4/5" />
+          <Skeleton className="h-3 w-1/2" />
+        </div>
+        <Skeleton className="h-8 w-24" />
       </div>
     </div>
   );

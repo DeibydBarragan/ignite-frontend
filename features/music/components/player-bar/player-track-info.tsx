@@ -40,14 +40,14 @@ export function PlayerTrackInfo({
 
   const { context, menu } = useSongMenu({ song, blocked: isPlayerBusy });
   return (
-    <div onContextMenu={context} className="flex items-center gap-3 w-full md:w-[35%] lg:w-[38%] min-w-0 shrink-0">
+    <div onContextMenu={context} className="player-track flex items-center gap-1 sm:gap-2 w-full min-w-0">
       <a
         href={externalUrl}
         target="_blank"
         rel="noopener noreferrer"
         title={`Abrir en ${song.source === "spotify" ? "Spotify" : "YouTube"} — ${fullTrackLabel}`}
         aria-label={`Abrir en ${song.source === "spotify" ? "Spotify" : "YouTube"}: ${fullTrackLabel}`}
-        className="relative group shrink-0 block w-12 h-12 rounded-xl overflow-hidden ring-1 ring-line hover:ring-accent cursor-pointer transition-colors duration-200"
+        className="relative group mr-1 shrink-0 block size-11 sm:size-12 rounded-xl overflow-hidden ring-1 ring-line hover:ring-accent cursor-pointer transition-colors duration-200"
       >
         <CoverImage
           src={song.albumArt}
@@ -74,7 +74,7 @@ export function PlayerTrackInfo({
           )}
           <h4
             title={fullTrackLabel}
-            className="text-xs sm:text-sm font-medium text-fg truncate min-w-0 flex-1 cursor-default"
+            className="text-sm font-semibold text-fg truncate min-w-0 flex-1 cursor-default"
           >
             {song.title}
           </h4>
@@ -104,16 +104,16 @@ export function PlayerTrackInfo({
         </div>
         <div className="flex items-center gap-1.5 text-xs text-fg-2 truncate mt-0.5" title={fullTrackLabel}>
           <span className="truncate cursor-default" title={fullTrackLabel}>{song.artist}</span>
-          <span className="text-fg-3 shrink-0">·</span>
-          <span className="inline-flex items-center gap-1 text-xs text-fg-2 bg-raised px-1.5 py-0.5 rounded-md shrink-0">
+          <span className="hidden text-fg-3 shrink-0 xl:inline">·</span>
+          <span className="hidden xl:inline-flex items-center gap-1 text-xs text-fg-2 bg-raised px-1.5 py-0.5 rounded-md shrink-0">
             <SourceIcon size={10} strokeWidth={1.5} />
             {sourceConfig.label}
           </span>
           {song.requestedBy?.username && (
             <>
-              <span className="text-fg-3 shrink-0">·</span>
+              <span className="hidden text-fg-3 shrink-0 xl:inline">·</span>
               <span
-                className="inline-flex items-center gap-1 text-fg-2 font-medium shrink-0"
+                className="hidden xl:inline-flex items-center gap-1 text-fg-2 font-medium min-w-0 max-w-[42%]"
                 title={`Pedido por ${song.requestedBy.username}`}
               >
                 {song.requestedBy.avatar ? (
@@ -136,6 +136,7 @@ export function PlayerTrackInfo({
       {menu}
       <button
         onClick={() => onToggleFavorite(song)}
+        aria-pressed={isFav}
         title={isFav ? "Quitar de favoritos" : "Guardar en favoritos"}
         className={`p-1.5 rounded-lg transition-colors cursor-pointer shrink-0 ${
           isFav

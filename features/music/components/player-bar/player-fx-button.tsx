@@ -14,6 +14,7 @@ export function PlayerFxButton() {
 
   const [isFxOpen, setIsFxOpen] = useState(false);
   const [fxCoords, setFxCoords] = useState<{ bottom: number; right: number } | null>(null);
+  const resetRef = useRef<HTMLButtonElement>(null);
   const fxButtonRef = useRef<HTMLButtonElement>(null);
 
   const updateFxCoords = useCallback(() => {
@@ -23,7 +24,7 @@ export function PlayerFxButton() {
     const vw = window.innerWidth;
     setFxCoords({
       bottom: vh - rect.top + 8,
-      right: Math.max(8, vw - rect.right),
+      right: Math.max(8, Math.min(vw - 200, vw - rect.right)),
     });
   }, []);
 
@@ -38,10 +39,18 @@ export function PlayerFxButton() {
 
   useEffect(() => {
     if (!isFxOpen) return;
+    resetRef.current?.focus({ preventScroll: true });
     const handleScrollOrResize = () => updateFxCoords();
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setIsFxOpen(false);
+      fxButtonRef.current?.focus({ preventScroll: true });
+    };
+    window.addEventListener("keydown", escape);
     window.addEventListener("scroll", handleScrollOrResize, true);
     window.addEventListener("resize", handleScrollOrResize);
     return () => {
+      window.removeEventListener("keydown", escape);
       window.removeEventListener("scroll", handleScrollOrResize, true);
       window.removeEventListener("resize", handleScrollOrResize);
     };
@@ -51,6 +60,7 @@ export function PlayerFxButton() {
     <div className="relative">
       <button
         ref={fxButtonRef}
+        aria-expanded={isFxOpen} aria-label="Efectos de audio"
         onClick={toggleFx}
         disabled={isPlayerBusy}
         title={currentFilter ? `Filtro: ${AUDIO_FILTER_LABELS[currentFilter as keyof typeof AUDIO_FILTER_LABELS] ?? currentFilter}` : "Efectos de audio (8D, bassboost...)"}
@@ -61,7 +71,7 @@ export function PlayerFxButton() {
         }`}
       >
         <SlidersHorizontal size={14} strokeWidth={1.5} />
-        <span className="hidden lg:inline">{currentFilter ? (AUDIO_FILTER_LABELS[currentFilter as keyof typeof AUDIO_FILTER_LABELS] ?? currentFilter) : "FX"}</span>
+        <span className="hidden xl:inline">{currentFilter ? (AUDIO_FILTER_LABELS[currentFilter as keyof typeof AUDIO_FILTER_LABELS] ?? currentFilter) : "FX"}</span>
       </button>
 
       {isFxOpen && fxCoords && typeof document !== "undefined" &&
@@ -69,19 +79,25 @@ export function PlayerFxButton() {
           <>
             <div className="fixed inset-0 z-(--z-popover-scrim)" onClick={() => setIsFxOpen(false)} aria-hidden="true" />
             <div
+              role="group" aria-label="Elegir efecto"
+              onBlur={event => {
+                if (!event.currentTarget.contains(event.relatedTarget)) setIsFxOpen(false);
+              }}
               style={{
                 position: "fixed",
                 bottom: `${fxCoords.bottom}px`,
                 right: `${fxCoords.right}px`,
+                maxHeight: `min(16rem, calc(100dvh - ${fxCoords.bottom + 8}px))`,
               }}
               className="glass-dropdown w-48 p-1.5 z-(--z-popover) max-h-64 overflow-y-auto custom-scrollbar glass-modal-enter space-y-0.5"
             >
-              <button
+              <button ref={resetRef} aria-pressed={!currentFilter}
                 onClick={() => {
                   setFilter("none");
+                  fxButtonRef.current?.focus({ preventScroll: true });
                   setIsFxOpen(false);
                 }}
-                className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
+                className={`ui-target w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
                   !currentFilter
                     ? "bg-accent-soft text-accent font-medium"
                     : "text-fg-2 hover:text-fg hover:bg-raised"
@@ -94,12 +110,13 @@ export function PlayerFxButton() {
                 const isActive = currentFilter === name;
                 return (
                   <button
-                    key={name}
+                    key={name} aria-pressed={isActive}
                     onClick={() => {
                       setFilter(name);
+                      fxButtonRef.current?.focus({ preventScroll: true });
                       setIsFxOpen(false);
                     }}
-                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
+                    className={`ui-target w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
                       isActive
                         ? "bg-accent-soft text-accent font-medium"
                         : "text-fg-2 hover:text-fg hover:bg-raised"

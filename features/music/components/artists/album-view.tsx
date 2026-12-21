@@ -49,10 +49,10 @@ function AlbumActions({ album, disabled }: { album: Release; disabled: boolean }
   };
   return (
     <div className="flex flex-wrap gap-2">
-      <Button variant="solid" disabled={disabled || !!pending} isLoading={pending === "play"} onClick={() => run("play")}>
+      <Button className="ui-target" variant="solid" disabled={disabled || !!pending} isLoading={pending === "play"} onClick={() => run("play")}>
         <Play size={14} className="fill-current" /> Reproducir todo
       </Button>
-      <Button disabled={disabled || !!pending} isLoading={pending === "queue"} onClick={() => run("queue")}>
+      <Button className="ui-target" disabled={disabled || !!pending} isLoading={pending === "queue"} onClick={() => run("queue")}>
         <Plus size={16} /> Añadir a la cola
       </Button>
     </div>
@@ -74,8 +74,8 @@ export function AlbumView({ release, onArtist, hidden }: Props) {
 
   return (
     <section className="space-y-5">
-      <header className="flex flex-col items-start gap-5 sm:flex-row sm:items-end">
-        <CoverImage src={album.cover} alt={album.title} className="size-40 shrink-0 rounded-xl sm:size-48" />
+      <header className="flex flex-col items-start gap-3 sm:gap-5 sm:flex-row sm:items-end">
+        <CoverImage src={album.cover} alt={album.title} className="size-32 shrink-0 rounded-xl sm:size-48" />
         <div className="min-w-0 space-y-3">
           <p className="text-sm text-fg-2">
             {[album.kind === "album" ? "Álbum" : "Sencillo o EP", album.year,

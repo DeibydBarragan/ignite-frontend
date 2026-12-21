@@ -29,14 +29,20 @@ export function BalanceButtons({disabled}: {disabled: boolean}) {
       if (useGuildStore.getState().selectedGuildId === guildId) await syncPlayerState(guildId);
     } finally { set(false); }
   }
-  return <div className="flex flex-wrap gap-2">
-    <Button size="sm" isDisabled={pending || disabled} onPress={() => balance(false)}
-      title={social.adminBalance ? "Solo administradores del canal" : "Alternar solicitantes una vez"}>
-      <ListRestart size={15} /> Equilibrar cola
-    </Button>
-    {social.canUndo && <Button size="sm" isDisabled={pending || disabled} onPress={() => balance(true)}
-      title="Restaurar el orden anterior durante dos minutos">
-      <Undo2 size={15} /> Deshacer
-    </Button>}
-  </div>;
+  return (
+    <section aria-label="Orden de reproducción" className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button isDisabled={pending || disabled} onPress={() => balance(false)}>
+          <ListRestart size={15} /> Equilibrar cola
+        </Button>
+        {social.canUndo && <Button variant="outline" isDisabled={pending || disabled} onPress={() => balance(true)}>
+          <Undo2 size={15} /> Deshacer
+        </Button>}
+      </div>
+      <p className="text-xs leading-relaxed text-fg-2" role="status">
+        {social.adminBalance ? "Solo administradores en el canal de voz. " : "Debes estar en el canal de voz. "}
+        {social.canUndo ? "Puedes deshacer durante 2 minutos si se conserva el orden." : "Alterna una vez las canciones de cada persona."}
+      </p>
+    </section>
+  );
 }

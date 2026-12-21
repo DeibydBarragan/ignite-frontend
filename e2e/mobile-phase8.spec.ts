@@ -10,15 +10,55 @@ async function gesture(item: Locator, x: number, y: number) {
   await item.dispatchEvent("pointerup", end);
 }
 
-async function player(page: Page) {
+async function player(page: Page, extra = 0) {
+  const tail = Array.from({length:extra}, (_, i) => ({
+    ...MOCK_SONGS[0], id:String(i + 4), title:"Tema " + (i + 4), albumArt:"/ignite-192.png",
+  }));
   await page.route("**/api/music/guilds/*/player", r => r.fulfill({json:{
     hasQueue:true,isPlaying:true,isPaused:false,currentTime:45,duration:215,volume:80,repeatMode:"off",autoplay:false,
     filter:null,voiceChannel:{id:"vc-1",name:"Canal General"},currentSong:{...MOCK_SONGS[0],albumArt:"/ignite-192.png"},
-    queue:[MOCK_SONGS[1],{...MOCK_SONGS[0],id:"3",title:"Tema 3"}],
+    queue:[MOCK_SONGS[1],{...MOCK_SONGS[0],id:"3",title:"Tema 3"},...tail],
   }}));
 }
 
 test.use({ hasTouch:true, viewport:{ width:390,height:844 } });
+
+test("el reproductor reserva su altura y mantiene accesibles los controles de la cola", async ({authedPage:page}, info) => {
+  await player(page, 30);
+  await page.goto("/#music");
+  // El indicador de desarrollo de Next ocupa la esquina de los efectos en móvil.
+  await page.addStyleTag({content:"script[data-nextjs-dev-overlay] nextjs-portal { display: none !important }"});
+  const dock = page.getByRole("region",{name:"Reproductor",exact:true});
+  await expect(dock).toBeVisible();
+  for (const width of [1440,1024,768,390,360]) {
+    await page.setViewportSize({width,height:844});
+    await expect.poll(() => dock.evaluate(el => {
+      const main = document.querySelector("main")!;
+      return el.scrollWidth <= el.clientWidth + 1 &&
+        parseFloat(getComputedStyle(main).paddingBottom) >= innerHeight - el.getBoundingClientRect().top;
+    })).toBe(true);
+    if (width !== 390) await page.screenshot({path:info.outputPath("player-" + width + ".png")});
+  }
+  const fx = dock.getByRole("button",{name:"Efectos de audio"});
+  await fx.tap();
+  await expect(page.getByRole("button",{name:"Sin filtro"})).toBeInViewport();
+  await page.keyboard.press("Escape");
+  await expect(fx).toBeFocused();
+  await expect(fx).toHaveAttribute("aria-expanded","false");
+  await dock.getByRole("button",{name:/Cola/}).tap();
+  const queue = page.getByRole("dialog",{name:"Cola de reproducción"});
+  await queue.getByRole("button",{name:"Más opciones de " + MOCK_SONGS[1].title}).tap();
+  await expect(page.getByRole("button",{name:"Subir en la cola"})).toBeDisabled();
+  await expect(page.getByRole("button",{name:"Bajar en la cola"})).toBeEnabled();
+  await page.keyboard.press("Escape");
+  const last = queue.getByRole("button",{name:"Más opciones de Tema 33"});
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toBeInViewport({ratio:0.99});
+  await last.tap();
+  await expect(page.getByRole("button",{name:"Subir en la cola"})).toBeEnabled();
+  await expect(page.getByRole("button",{name:"Bajar en la cola"})).toBeDisabled();
+  await expect(page.getByRole("button",{name:"Eliminar de la cola"})).toBeEnabled();
+});
 
 test("tema del sistema, color, modo compacto e instalación", async ({authedPage:page}) => {
   await page.emulateMedia({colorScheme:"light"});

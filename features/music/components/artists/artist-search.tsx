@@ -1,5 +1,6 @@
 "use client";
 
+import { SectionHeading } from "../music-view/section-heading";
 import { useRef } from "react";
 import { Search, X, SearchX } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -21,7 +22,7 @@ export function ArtistSearch({ value, onChange, name }: InputProps) {
   };
   return (
     <div role="search" aria-label={`Catálogo de ${name}`}
-      className="flex h-11 items-center gap-3 rounded-xl border border-line bg-raised/60 px-3.5 text-fg-3 transition-colors focus-within:border-accent focus-within:text-accent focus-within:ring-2 focus-within:ring-accent/15">
+      className="glass-input flex h-11 items-center gap-2 pl-3 pr-1 text-fg-2">
       <Search size={18} aria-hidden className="shrink-0" />
       <input ref={input} type="search" autoComplete="off" maxLength={100} value={value}
         onChange={e => onChange(e.target.value)}
@@ -34,7 +35,7 @@ export function ArtistSearch({ value, onChange, name }: InputProps) {
         }}
         aria-label={`Buscar en el catálogo de ${name}`}
         placeholder="Buscar canciones, álbumes y sencillos"
-        className="min-w-0 flex-1 bg-transparent text-base text-fg outline-none placeholder:text-fg-3 sm:text-sm [&::-webkit-search-cancel-button]:hidden" />
+        className="min-w-0 flex-1 bg-transparent text-base text-fg outline-none placeholder:text-fg-2 sm:text-sm [&::-webkit-search-cancel-button]:hidden" />
       {value && <Button variant="ghost" size="icon" aria-label="Limpiar búsqueda del artista" onClick={reset}>
         <X size={17} />
       </Button>}
@@ -70,7 +71,7 @@ export function ArtistMatches({ profile, query, hidden, open, onArtist }: MatchP
       </div>
       {results.songs.length > 0 && (
         <section aria-label="Canciones" className="space-y-3">
-          <h3 className="text-lg font-semibold text-fg">Canciones</h3>
+          <SectionHeading title="Canciones" />
           <div className={SONG_GRID}>
             {results.songs.map(song => <SongCard key={song.id} song={song} onArtist={onArtist} />)}
           </div>
@@ -78,7 +79,7 @@ export function ArtistMatches({ profile, query, hidden, open, onArtist }: MatchP
       )}
       {(["albums", "singles"] as const).map(kind => results[kind].length > 0 && (
         <section key={kind} className="space-y-3" aria-label={sectionTitle[kind]}>
-          <h3 className="text-lg font-semibold text-fg">{sectionTitle[kind]}</h3>
+          <SectionHeading title={sectionTitle[kind]} />
           <Releases items={results[kind]} open={open} />
         </section>
       ))}

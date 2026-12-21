@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useContext, useEffect, useState } from "react";
-import { Radio, ListPlus } from "lucide-react";
+import { Radio } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GlassModal } from "@/components/ui/glass-modal";
 import { CoverImage } from "@/components/ui/cover-image";
@@ -16,7 +16,6 @@ import { usePersonal } from "../../hooks/use-personal";
 import { StationContext } from "../../hooks/use-station";
 import type { Station } from "../../lib/station";
 import type { Song } from "@/types/domain";
-import { AddToPlaylist } from "../playlists/add-to-playlist";
 
 type Library = ReturnType<typeof usePlaylists>;
 type Mode = Station["mode"];
@@ -93,22 +92,19 @@ function Lists({library, choose}: {library: Library; choose: (station: Station) 
   </>;
 }
 
-export function RadioControls({station, songs, library}: {station: Station | null; songs: Song[]; library: Library}) {
+export function RadioControls({station, library}: {station: Station | null; library: Library}) {
   const start = useContext(StationContext);
   const [picker, show] = useState<Mode | null>(null);
-  const [saving, save] = useState<Song[]>();
   const choose = (value: Station | null) => { show(null); start?.(value); };
-  return <div className="flex flex-wrap items-center justify-between gap-2">
-    <div className="flex max-w-full flex-wrap gap-1 rounded-2xl border border-line bg-raised p-1" role="group" aria-label="Origen de la radio">
+  return <div className="flex flex-wrap items-center gap-2">
+    <div className="flex w-full flex-wrap gap-0.5 rounded-xl bg-raised p-1 sm:w-auto" role="group" aria-label="Origen de la radio">
       {([["live","En vivo"], ["song","Desde canción"], ["playlist","Desde playlist"]] as const).map(([mode,label]) =>
         <button key={mode} type="button" aria-pressed={(station?.mode ?? "live") === mode}
           onClick={() => mode === "live" ? choose(null) : show(mode)}
-          className="rounded-full px-2 py-1.5 text-xs font-medium text-fg-2 hover:text-fg aria-pressed:bg-accent aria-pressed:text-accent-ink sm:px-3">
+          className="ui-target flex-auto rounded-lg px-1 py-2 text-xs font-medium text-fg-2 hover:text-fg aria-pressed:bg-card aria-pressed:text-accent aria-pressed:shadow-sm sm:px-4">
           {label}
         </button>)}
     </div>
-    {!!songs.length && <Button onPress={() => save(songs)}><ListPlus size={15} /> Guardar como playlist</Button>}
-    {saving && <AddToPlaylist songs={saving} close={() => save(undefined)} />}
     {picker && <GlassModal isOpen onClose={() => show(null)} maxWidth="md"
       title={picker === "song" ? "Radio de canción" : "Radio de playlist"}
       subtitle="Elige la base para ver recomendaciones antes de reproducir.">

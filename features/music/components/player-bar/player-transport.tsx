@@ -42,12 +42,13 @@ export function PlayerTransport() {
   if (!hasSong) return null;
 
   return (
-    <div className="flex flex-col items-center gap-1.5 w-full md:flex-1 md:max-w-xl min-w-0">
+    <div className="flex flex-col items-center gap-1.5 w-full min-w-0 justify-self-center md:max-w-xl md:max-lg:col-span-2 md:max-lg:row-start-2">
       {/* Transport Buttons */}
-      <div className="flex items-center gap-3">
+      <div className="player-buttons flex items-center justify-center gap-1 sm:gap-2">
         <button
           onClick={toggleShuffle}
           disabled={isPlayerBusy}
+          aria-pressed={shuffle}
           title="Modo aleatorio"
           className={`p-1.5 rounded-lg transition-colors ${
             isPlayerBusy
@@ -86,7 +87,7 @@ export function PlayerTransport() {
               : "Reproducir"
           }
           aria-busy={pendingAction === "skip" || pendingAction === "previous" || pendingAction === "seek" || pendingAction === "play" || pendingAction === "autoplay"}
-          className={`h-10 w-10 rounded-full bg-accent text-accent-ink flex items-center justify-center transition-colors ${
+          className={`size-11 rounded-full bg-accent text-accent-ink flex items-center justify-center transition-colors ${
             isPlayerBusy
               ? "opacity-60 cursor-not-allowed"
               : "hover:bg-accent-hover active:scale-[0.98] cursor-pointer"
@@ -104,7 +105,7 @@ export function PlayerTransport() {
         <button
           onClick={skipNext}
           disabled={isPlayerBusy || !canSkipNext}
-          aria-label={vote}
+          aria-label={vote ?? "Siguiente pista"}
           title={canSkipNext ? vote ?? "Siguiente pista (Skip)" : "No hay canciones en la cola"}
           className={`p-1.5 rounded-lg transition-colors ${
             isPlayerBusy || !canSkipNext
@@ -112,10 +113,10 @@ export function PlayerTransport() {
               : "text-fg-2 hover:text-fg hover:bg-raised cursor-pointer"
           }`}
         >
-          {vote ? <span className="flex flex-col items-center gap-0.5 font-semibold leading-none text-accent">
-            <span className="text-[10px]">Votar</span>
-            <span aria-live="polite" className="text-[10px] leading-none font-semibold tabular-nums">{social?.votes}/{social?.required}</span>
-          </span> : <SkipForward size={17} strokeWidth={1.5} />}
+          {vote ? <span className="flex flex-col items-center gap-0.5 text-xs font-semibold leading-tight text-accent">
+            <span>Votar</span>
+            <span aria-live="polite" className="leading-none tabular-nums">{social?.votes}/{social?.required}</span>
+          </span> : <SkipForward size={18} strokeWidth={1.5} />}
         </button>
 
         <button

@@ -71,15 +71,14 @@ export function QueueDrawer({
       maxWidth="2xl"
       icon={<ListMusic size={16} strokeWidth={1.5} />}
       title="Cola de reproducción"
-      subtitle={`${queue.length} temas en espera — Duración aproximada: ~${formatDuration(totalQueueSeconds)}`}
+      subtitle={`${queue.length} ${queue.length === 1 ? "tema" : "temas"} en espera · ${formatDuration(totalQueueSeconds)} aprox.`}
       footer={
         <div className="flex w-full flex-wrap items-center justify-between gap-2">
-          <BalanceButtons disabled={queue.length < 2 || isPlayerBusy || !!removingSongId} />
           <Button
             variant="danger-soft"
             size="sm"
             onPress={() => setIsConfirmClearOpen(true)}
-            isDisabled={queue.length === 0 || isPlayerBusy || !!removingSongId}
+            isDisabled={queue.length === 0 || isReordering || isPlayerBusy || !!removingSongId}
             className="flex items-center gap-1.5"
           >
             {pendingAction === "clear" ? (
@@ -115,10 +114,10 @@ export function QueueDrawer({
           />
         )}
 
-        {/* Queued Songs List */}
+        {queue.length > 1 && <BalanceButtons disabled={isPlayerBusy || isReordering || !!removingSongId} />}
         <div>
-          <div className="mb-2 flex items-center justify-between text-xs font-medium text-fg-2">
-            <span>A continuación ({queue.length})</span>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-1 text-xs text-fg-2">
+            <h3 className="text-sm font-semibold text-fg">A continuación ({queue.length})</h3>
             {isReordering ? (
               <span className="flex items-center gap-1.5 text-xs font-medium text-fg-2">
                 <Loader2 size={14} strokeWidth={1.5} className="animate-spin" />
@@ -152,7 +151,7 @@ export function QueueDrawer({
                   items={queue.map((_, index) => String(index))}
                   strategy={verticalListSortingStrategy}
                 >
-                  <div className="max-h-72 space-y-1 overflow-y-auto custom-scrollbar pr-1">
+                  <div className="divide-y divide-line">
                     {queue.map((song, index) => (
                       <SortableQueueItem
                         key={song.id + "-" + index}
@@ -160,7 +159,7 @@ export function QueueDrawer({
                         song={song}
                         index={index}
                         isLast={index === queue.length - 1}
-                        disabled={isPlayerBusy}
+                        disabled={isPlayerBusy || isReordering || !!removingSongId}
                         removing={removingSongId === song.id}
                         onMove={moveQueueSong}
                         onJump={jumpToQueueSong}
