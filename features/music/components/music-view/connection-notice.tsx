@@ -9,10 +9,10 @@ export function ConnectionNotice({ state }: { state: ConnectionState }) {
     tunnel: "El túnel de música no responde.", offline: "No hay un bot conectado.",
   }[state];
   return (
-    <div role="status" className="glass-panel flex items-center gap-3 p-3 text-xs text-fg-2">
+    <div role="status" className="flex items-center gap-2 rounded-lg bg-raised px-3 py-2 text-xs text-fg-2">
       {loading ? <LoaderCircle className="shrink-0 motion-safe:animate-spin" size={16}/> : <CloudOff className="shrink-0" size={16}/>}
-      <span><strong className="text-fg">{label}</strong> Tus favoritos y playlists siguen disponibles.
-        {!loading && " La conexión se reintentará automáticamente."}</span>
+      <span><strong className="text-fg">{label}</strong> Favoritos y playlists disponibles.
+        {!loading && <span className="hidden sm:inline"> Reintentando la conexión.</span>}</span>
     </div>
   );
 }

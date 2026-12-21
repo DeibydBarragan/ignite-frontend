@@ -19,7 +19,7 @@ export interface SongCardActionsProps {
 }
 
 const BASE =
-  "h-7.5 w-7.5 sm:h-8 sm:w-8 rounded-lg text-xs font-medium disabled:opacity-50 flex items-center justify-center transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer disabled:cursor-not-allowed shrink-0";
+  "size-11 sm:size-8 max-sm:border-4 max-sm:border-transparent max-sm:bg-clip-padding rounded-xl sm:rounded-lg text-xs font-medium disabled:opacity-50 flex items-center justify-center transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer disabled:cursor-not-allowed shrink-0";
 
 /**
  * Botones de acción de la tarjeta de canción, con diseño estilizado idéntico
@@ -50,17 +50,17 @@ export function SongCardActions({
         className={`${BASE} bg-accent text-accent-ink hover:bg-accent-hover`}
       >
         {isLoadingQueue ? (
-          <Loader2 size={14} strokeWidth={1.5} className="animate-spin" />
+          <Loader2 size={16} strokeWidth={1.5} className="animate-spin" />
         ) : queueFeedback !== "idle" ? (
           <Check
-            size={14}
+            size={16}
             strokeWidth={1.5}
             className={`transition-[opacity,transform] duration-150 ${
               queueFeedback === "fading" ? "opacity-0 scale-75" : "opacity-100"
             }`}
           />
         ) : (
-          <Plus size={14} strokeWidth={1.5} />
+          <Plus size={16} strokeWidth={1.5} />
         )}
       </button>
 
@@ -74,27 +74,27 @@ export function SongCardActions({
             ? "Añadido como siguiente"
             : isLoadingNext
             ? "Poniendo siguiente"
-            : "Reproducir siguiente (salta la cola)"
+            : "Reproducir a continuación"
         }
         aria-label={`Reproducir ${song.title} a continuación`}
-        className={`${BASE} ${
+        className={`${BASE} max-sm:hidden ${
           nextFeedback !== "idle"
             ? "bg-accent-soft text-accent border border-accent/40"
-            : "glass-btn text-fg-2 hover:text-accent"
+            : "border border-line bg-raised text-fg-2 enabled:hover:text-accent"
         }`}
       >
         {isLoadingNext ? (
-          <Loader2 size={14} strokeWidth={1.5} className="animate-spin text-accent" />
+          <Loader2 size={16} strokeWidth={1.5} className="animate-spin text-accent" />
         ) : nextFeedback !== "idle" ? (
           <Check
-            size={14}
+            size={16}
             strokeWidth={1.5}
             className={`text-accent transition-[opacity,transform] duration-150 ${
               nextFeedback === "fading" ? "opacity-0 scale-75" : "opacity-100"
             }`}
           />
         ) : (
-          <ListPlus size={14} strokeWidth={1.5} />
+          <ListPlus size={16} strokeWidth={1.5} />
         )}
       </button>
 
@@ -108,19 +108,19 @@ export function SongCardActions({
             ? "Cargando audio"
             : isPlaying
             ? "Sonando ahora"
-            : "Reproducir ahora (inmediato)"
+            : "Reproducir ahora"
         }
         aria-label={`Reproducir ${song.title}`}
         className={`${BASE} ${
           isPlaying
             ? "bg-accent-soft text-accent border border-accent/40"
-            : "glass-btn text-fg-2 hover:text-accent"
+            : "border border-line bg-raised text-fg-2 enabled:hover:text-accent"
         }`}
       >
         {isLoadingPlay ? (
-          <Loader2 size={14} strokeWidth={1.5} className="animate-spin text-accent" />
+          <Loader2 size={16} strokeWidth={1.5} className="animate-spin text-accent" />
         ) : (
-          <Play size={14} strokeWidth={1.5} className="fill-current ml-0.5" />
+          <Play size={16} strokeWidth={1.5} className="fill-current ml-0.5" />
         )}
       </button>
     </div>

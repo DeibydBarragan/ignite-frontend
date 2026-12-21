@@ -33,7 +33,7 @@ export function useSongMenu(props: Props | null) {
   const menu = <>
     <button type="button" onClick={context} aria-haspopup="dialog" aria-expanded={open}
       aria-label={"Más opciones de " + props.song.title}
-      className="grid size-7 shrink-0 place-items-center rounded-lg text-fg-2 hover:bg-raised hover:text-fg">
+      className="grid size-11 sm:size-8 shrink-0 place-items-center rounded-lg text-fg-2 hover:bg-raised hover:text-fg">
       <Ellipsis size={17} />
     </button>
     {open && <SongMenu {...props} close={() => setOpen(false)} />}
@@ -75,13 +75,14 @@ function SongMenu({ song, onArtist, blocked, album, close }: Props & {close: () 
   ];
   return (
     <GlassModal isOpen onClose={close} title={song.title} subtitle={song.artist} maxWidth="sm">
+      {!online && <p className="mb-2 text-xs text-fg-2">Conecta el bot para reproducir o encolar.</p>}
       {actions.map(({ label, icon: Icon, ...action }) => (
         <button type="button" key={label} disabled={"playback" in action && (blocked || !online)}
           onClick={async () => {
             if (!("keep" in action)) close();
             try { await action.run(); } catch { /* La cola informa del error. */ }
           }}
-          className="flex w-full items-center gap-3 rounded-xl p-2.5 text-sm text-fg hover:bg-raised disabled:opacity-40">
+          className="ui-target flex w-full items-center gap-3 rounded-xl p-2.5 text-sm text-fg hover:bg-raised disabled:opacity-40">
           <Icon size={16} />{label}
         </button>
       ))}

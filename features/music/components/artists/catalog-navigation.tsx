@@ -17,6 +17,13 @@ interface Props {
   onSearchArtist: (name: string) => void;
 }
 
+// React desconecta la referencia al ocultar la biblioteca durante una búsqueda.
+function registerCatalog(node: HTMLDivElement | null) {
+  if (!node) return;
+  node.id = "music-catalog-top";
+  return () => node.removeAttribute("id");
+}
+
 export function CatalogNavigation({ children, playlists, onSearchArtist }: Props) {
   const [stack, setStack] = useState<Entry[]>([]);
   const restore = useRef<Entry | null>(null);
@@ -53,7 +60,7 @@ export function CatalogNavigation({ children, playlists, onSearchArtist }: Props
   }, [stack]);
 
   return (
-    <div id="music-catalog-top" className="scroll-mt-32 md:scroll-mt-24" onKeyDown={event => {
+    <div ref={registerCatalog} className="scroll-mt-32 md:scroll-mt-24" onKeyDown={event => {
       if (event.key === "Escape" && active && !playlists.selected && !document.querySelector('[role="dialog"]')) back();
     }}>
       {active && (

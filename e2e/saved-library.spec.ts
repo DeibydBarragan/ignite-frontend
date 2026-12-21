@@ -104,6 +104,44 @@ test("selección por rango, playlist personal, búsqueda completa y preferencias
   await expect.poll(() => deleted[0]).toContain("video000054");
 });
 
+test("la búsqueda global conserva la colección, el filtro y la selección", async ({ authedPage: page }) => {
+  await page.setViewportSize({width: 360, height: 810});
+  await setup(page);
+  await page.getByRole("button", {name: /Mis favoritos.*55/}).click();
+  await page.getByRole("button", {name: "Filtrar biblioteca por Canciones"}).click();
+  await page.getByRole("button", {name: "Vista de lista"}).click();
+  const row = page.getByRole("article").first();
+  await expect(row.getByRole("button", {name: /a continuación/})).toHaveCount(0);
+  await expect(row.getByRole("button", {name: /Añadir .* a la cola/})).toBeVisible();
+  await row.getByRole("button", {name: /Más opciones/}).click();
+  await expect(page.getByRole("dialog").getByText("Reproducir a continuación")).toBeVisible();
+  await page.keyboard.press("Escape");
+  const filter = page.getByPlaceholder("Buscar en mi biblioteca");
+  await filter.fill("Tema 55");
+  await expect(page.getByRole("article")).toHaveCount(1);
+  await page.getByRole("button", {name: "Seleccionar canciones", exact:true}).click();
+  await page.getByRole("button", {name: "Seleccionar Tema 55"}).click();
+  await expect(page.getByRole("button", {name: "Vista de lista"})).toHaveCount(0);
+  const input = page.getByPlaceholder(/Buscar canción, artista/);
+  await input.fill("Una búsqueda en todo Ignite");
+  await expect(page.getByText(/Resultados para/).first()).toBeVisible();
+  await expect(filter).toBeHidden();
+  await expect(page.locator("#music-catalog-top")).toHaveCount(1);
+  await expect(page.getByRole("button", {name:"Encolar", exact:true})).toBeVisible();
+  await expect(page.getByText(/Buscando en YouTube…/)).toBeHidden();
+  await page.screenshot({path:"test-results/search-phase2.png"});
+  await input.press("Escape");
+  await expect(filter).toHaveValue("Tema 55");
+  await expect(page.getByText("1 seleccionada")).toBeVisible();
+  await input.click();
+  await page.getByRole("button", {name:"Cancelar",exact:true}).click();
+  await expect(page.getByRole("button", {name:"Vista de lista"})).toHaveAttribute("aria-pressed","true");
+  await filter.fill("zzzzzzzz");
+  await page.getByRole("button", {name:"Borrar filtro"}).click();
+  await expect(filter).toHaveValue("");
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
+
 test.describe("Selección táctil", () => {
   test.use({ hasTouch: true, viewport: {width: 390, height: 844} });
   test("mantener pulsado selecciona sin reproducir y la cola conserva el orden", async ({authedPage: page}) => {

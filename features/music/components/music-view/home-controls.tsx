@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ArrowDown, ArrowUp, GripVertical, ListMusic, Radio, SlidersHorizontal, Star } from "lucide-react";
+import { ChevronRight, ArrowDown, ArrowUp, GripVertical, ListMusic, Radio, SlidersHorizontal, Star } from "lucide-react";
 import { StatisticsButton } from "../statistics/statistics-dialog";
 import { useSaved } from "@/context/saved-library-context";
 import { useFavorites } from "@/context/favorites-context";
@@ -58,10 +58,10 @@ interface Props {
   online: boolean;
 }
 
-const shortcut = "group flex min-w-0 items-center gap-3 rounded-xl bg-raised p-2 text-left transition-colors hover:bg-accent-soft focus-visible:outline-accent";
-const icon = "grid size-12 shrink-0 place-items-center rounded-lg";
-const label = "block truncate text-sm font-semibold text-fg";
-const detail = "mt-0.5 block truncate text-xs text-fg-2";
+const shortcut = "group flex min-w-0 items-center gap-2 sm:gap-3 rounded-xl border border-line bg-card p-2 sm:p-3 text-left transition-colors hover:bg-accent-soft focus-visible:outline-accent";
+const icon = "grid size-10 sm:size-12 shrink-0 place-items-center rounded-lg";
+const label = "block truncate text-[13px] sm:text-sm font-semibold text-fg";
+const detail = "mt-0.5 block truncate tabular-nums text-xs text-fg-2";
 
 export function HomeControls({ name, last, navigate, open, live, online }: Props) {
   const { prefs, loading } = useSaved();
@@ -71,7 +71,7 @@ export function HomeControls({ name, last, navigate, open, live, online }: Props
   return (
     <header className="space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="min-w-0 text-2xl font-bold tracking-tight text-fg [overflow-wrap:anywhere] sm:text-3xl">{hello}, {name}</h2>
+        <h2 className="min-w-0 text-xl font-bold tracking-tight text-fg [overflow-wrap:anywhere] sm:text-3xl">{hello}, {name}</h2>
         <StatisticsButton />
         <Button aria-label="Personalizar inicio" className="ui-tool" isDisabled={loading} onPress={() => setShow(true)}>
           <SlidersHorizontal size={14}/><span className="hidden sm:inline">Personalizar inicio</span>
@@ -80,23 +80,26 @@ export function HomeControls({ name, last, navigate, open, live, online }: Props
       <nav aria-label="Accesos rápidos" className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
         <button type="button" className={shortcut} aria-label="Abrir mi colección" onClick={() => navigate("favorites")}>
           <span className={icon + " bg-accent-soft text-accent"}><Star size={22} className="fill-current" /></span>
-          <span className="min-w-0"><span className={label}>Mis favoritos</span>
+          <span className="min-w-0 flex-1"><span className={label}>Mis favoritos</span>
             <span className={detail}>{page.error ? "Ver colección" : page.pending && !page.total ? "Cargando…" :
               page.total === 1 ? "1 canción" : page.total + " canciones"}</span>
           </span>
+          <ChevronRight size={16} className="hidden shrink-0 text-fg-2 sm:block" />
         </button>
         <button type="button" className={shortcut + " order-last col-span-2 sm:order-none sm:col-span-1"}
           aria-label={last ? "Abrir playlist " + last.name : "Importar mi primera playlist"}
           onClick={() => last ? open(last) : navigate("playlists")}>
           {last?.cover ? <CoverImage src={last.cover} alt={last.name} sizes="48px" className={icon} /> :
-            <span className={icon + " bg-card text-fg-2"}><ListMusic size={22}/></span>}
-          <span className="min-w-0"><span className={label}>{last?.name || "Importar playlist"}</span>
+            <span className={icon + " bg-raised text-fg-2"}><ListMusic size={22}/></span>}
+          <span className="min-w-0 flex-1"><span className={label}>{last?.name || "Importar playlist"}</span>
             <span className={detail}>{last ? "Última playlist" : "YouTube o Spotify"}</span></span>
+          <ChevronRight size={16} className="hidden shrink-0 text-fg-2 sm:block" />
         </button>
         <button type="button" className={shortcut} aria-label="Sintonizar la radio" onClick={() => navigate("radio")}>
-          <span className={icon + " bg-card text-accent"}><Radio size={24}/></span>
-          <span className="min-w-0"><span className={label}>Radio en vivo</span>
+          <span className={icon + " bg-raised text-accent"}><Radio size={24}/></span>
+          <span className="min-w-0 flex-1"><span className={label}>Radio en vivo</span>
             <span className={detail}>{online ? live || "En espera" : "Sin conexión"}</span></span>
+          <ChevronRight size={16} className="hidden shrink-0 text-fg-2 sm:block" />
         </button>
       </nav>
       {show && <Customize layout={prefs.home ?? defaultLayout} close={() => setShow(false)} />}

@@ -1,5 +1,5 @@
 "use client";
-import { useState, useMemo, useRef } from "react";
+import { Activity, useState, useMemo, useRef } from "react";
 import { useArtistSupport } from "@/lib/discovery-rollout";
 import { z } from "zod";
 import { useAuth } from "@/context/auth-context";
@@ -11,28 +11,21 @@ import { useLocalStorage } from "@/hooks/use-local-storage";
 import { usePlaylists } from "@/hooks/use-playlists";
 import { StationContext, useStation } from "../../hooks/use-station";
 import { RadioControls } from "./radio-controls";
-import { detectPlatform, getPlaybackQuery } from "@/lib/formatters";
+import { getPlaybackQuery } from "@/lib/formatters";
 import { STORAGE_KEYS } from "@/lib/storage-keys";
 import { useToast } from "@/components/ui/toast";
 import { MusicHome } from "./music-home";
 import { SavedActivity } from "./saved-activity";
 import { ConnectionNotice } from "./connection-notice";
-import { MusicSearchBar } from "./music-search-bar";
+import { MusicSearchBar, detectInputPlatform } from "./music-search-bar";
 import { MusicCatalogTabs } from "./music-catalog-tabs";
 import { useFavoriteMatches } from "@/hooks/use-favorite-matches";
 import { useCompleteLibrary } from "@/hooks/use-library-pages";
 import { RadioHeader, TopSongsHeader } from "./recommendations-header";
+import { Library } from "./library";
 import { MusicResultsSection } from "./music-results-section";
 import { MusicSearchResults } from "./music-search-results";
 import type { MusicSubTab, SearchScope, TopSubTab } from "@/types/music";
-
-function detectInputPlatform(text: string): "spotify" | "youtube" | null {
-  const found = detectPlatform(text);
-  if (found) return found;
-  const t = text.trim().toLowerCase();
-  if (t.startsWith("http://") || t.startsWith("https://")) return "spotify";
-  return null;
-}
 
 export function MusicView() {
   const { selectedGuildId, guildDiscovery } = useAuth();
@@ -94,19 +87,18 @@ export function MusicView() {
     } finally { setStarting(false); }
   };
 
-  const displayedSongs = activeTab === "favorites" ? favorites : recSongs;
   const itemsPerPage = 12;
   const catalogScrollRef = useRef<HTMLDivElement | null>(null);
   const pageResetKey = `${activeTab}|${topSubTab}|${isSearchActive ? `${searchScope}|${searchInput}` : ""}`;
   const [pageState, setPageState] = useState({ key: "", page: 1 });
   const currentPage = pageState.key === pageResetKey ? pageState.page : 1;
   const setCurrentPage = (page: number) => setPageState({ key: pageResetKey, page });
-  const totalPages = Math.max(1, Math.ceil(displayedSongs.length / itemsPerPage));
+  const totalPages = Math.max(1, Math.ceil(recSongs.length / itemsPerPage));
   const safeCurrentPage = Math.min(currentPage, totalPages);
   const paginatedItems = useMemo(() => {
     const start = (safeCurrentPage - 1) * itemsPerPage;
-    return displayedSongs.slice(start, start + itemsPerPage);
-  }, [displayedSongs, safeCurrentPage, itemsPerPage]);
+    return recSongs.slice(start, start + itemsPerPage);
+  }, [recSongs, safeCurrentPage, itemsPerPage]);
   const goToPage = (page: number) => {
     const target = Math.max(1, Math.min(page, totalPages));
     setCurrentPage(target);
@@ -116,7 +108,7 @@ export function MusicView() {
   };
 
   const submitQuery = async (rawQuery: string, opts?: { next?: boolean; skip?: boolean }) => {
-    if (isPlayerBusy) return;
+    if (!connected || isPlayerBusy) return;
     const query = rawQuery.trim();
     if (!query) return;
     try {
@@ -132,6 +124,14 @@ export function MusicView() {
     }
   };
 
+  const updateSearch = (value: string) => {
+    if (isSearchActive && value.trim().length < 2) {
+      const position = returnY.current;
+      returnY.current = null;
+      if (position !== null) requestAnimationFrame(() => window.scrollTo(0, position));
+    }
+    setSearchInput(value);
+  };
   const handleTabChange = (tab: MusicSubTab) => {
     // Elegir una pestaña sale de la búsqueda y sincroniza el ámbito
     setSearchInput("");
@@ -139,7 +139,7 @@ export function MusicView() {
     setActiveTab(tab);
     const position = returnY.current;
     returnY.current = null;
-    if ((tab === "favorites" || tab === "home") && position !== null) requestAnimationFrame(() => window.scrollTo(0, position));
+    if (tab === activeTab && position !== null) requestAnimationFrame(() => window.scrollTo(0, position));
     if (tab === "playlists") {
       setSearchScope("playlists");
     } else if (searchScope === "playlists" || searchScope === "artists") {
@@ -157,7 +157,8 @@ export function MusicView() {
       {!connected && <ConnectionNotice state={guildDiscovery.status} />}
       <MusicSearchBar
         searchInput={searchInput}
-        onSearchInputChange={setSearchInput}
+        online={connected}
+        onSearchInputChange={updateSearch}
         isUrl={isUrl}
         detectedPlatform={detectedPlatform}
         isImporting={isImporting}
@@ -214,7 +215,7 @@ export function MusicView() {
           onScopeChange={setSearchScope}
           onSearchArtist={searchArtist}
         />
-      ) : station && !isLoadingRecs && !recSongs.length ? (
+      ) : activeTab === "favorites" ? null : station && !isLoadingRecs && !recSongs.length ? (
         <p role="status" className="glass-panel p-8 text-center text-sm text-fg-2">No hay recomendaciones disponibles. Vuelve a sintonizar o cambia la base de la radio.</p>
       ) : activeTab === "home" ? (
         <MusicHome playlists={playlistsState} navigate={tab => { if (tab === "top") setTopSubTab("week"); handleTabChange(tab); }}
@@ -225,8 +226,8 @@ export function MusicView() {
           topSubTab={topSubTab}
           isLoadingRecs={isLoadingRecs}
           songsCount={recSongs.length}
-          displayedSongs={displayedSongs}
-          paginatedSongs={activeTab === "radio" ? displayedSongs : paginatedItems}
+          displayedSongs={recSongs}
+          paginatedSongs={activeTab === "radio" ? recSongs : paginatedItems}
           radioProgress={radio.progress}
           playlistsState={playlistsState}
           searchInput={searchInput}
@@ -234,10 +235,13 @@ export function MusicView() {
           totalPages={totalPages}
           itemsPerPage={itemsPerPage}
           onPageChange={goToPage}
-          onExploreSuggestions={() => handleTabChange("radio")}
           onSearchArtist={artistsEnabled ? searchArtist : undefined}
         />
       )}
+      {activeTab === "favorites" && <Activity mode={isSearchActive ? "hidden" : "visible"}>
+        <Library playlists={playlistsState} onExplore={() => handleTabChange("radio")}
+          onSearchArtist={artistsEnabled ? searchArtist : undefined} />
+      </Activity>}
     </div>
     </StationContext.Provider>
   );

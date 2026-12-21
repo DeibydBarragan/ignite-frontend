@@ -8,7 +8,7 @@ test.describe("Fase 2 — 03 Catálogo de Música y Búsqueda", () => {
 
     // Verificar campo de búsqueda
     const searchInput = authedPage.getByPlaceholder(
-      "Buscar canción, artista o pegar enlace de YouTube / Spotify..."
+      "Buscar canción, artista o enlace"
     );
     await expect(searchInput).toBeVisible();
 

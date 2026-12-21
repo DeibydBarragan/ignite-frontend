@@ -81,11 +81,16 @@ export const SongCard = memo(function SongCard({ song, onArtist, row, compact }:
         />
   );
   if (row) return (
-    <article {...gesture} data-song-touch onContextMenu={context} aria-label={`${song.title} por ${song.artist}`} className={`group flex items-center gap-2 px-2 sm:gap-4 sm:px-4 hover:bg-raised focus-within:bg-raised ${compact ? "py-1" : "py-2.5"}`}>
+    <article {...gesture} data-song-touch onContextMenu={context} aria-label={`${song.title} por ${song.artist}`} className={`song-row group flex items-center gap-1 px-1.5 sm:gap-4 sm:px-4 hover:bg-raised focus-within:bg-raised ${compact ? "py-1" : "py-2.5"}`}>
       <span className="hidden w-7 shrink-0 text-center font-mono text-xs tabular-nums text-fg-3 sm:block">
         {isPlaying ? <LiveEqualizer size="xs" variant="spotify" /> : row}
       </span>
-      <CoverImage src={song.albumArt} alt="" sizes="44px" className={`shrink-0 rounded-md ${compact ? "size-8" : "size-11"}`} />
+      <div className="relative mr-1 shrink-0 sm:mr-0">
+        <CoverImage src={song.albumArt} alt="" sizes="44px" className={`rounded-md ${compact ? "size-8" : "size-11"}`} />
+        {isFav && <span className="absolute -bottom-0.5 -right-0.5 rounded-md bg-card p-0.5 text-accent sm:hidden">
+          <Star size={12} className="fill-current" /><span className="sr-only">En favoritos</span>
+        </span>}
+      </div>
       <div className="min-w-0 flex-1">
         <h3 className={`truncate text-sm font-medium ${isCurrent ? "text-accent" : "text-fg"}`} title={song.title}>{song.title}</h3>
         <p className="truncate text-xs text-fg-2">{onArtist ? <ArtistCredits artists={song.artists} fallback={song.artist} onArtist={onArtist} /> : song.artist}</p>
@@ -93,7 +98,7 @@ export const SongCard = memo(function SongCard({ song, onArtist, row, compact }:
       <span className="hidden text-xs text-fg-3 md:block">{song.source === "spotify" ? "Spotify" : "YouTube"}</span>
       {typeof song.playCount === "number" && <span className="hidden text-xs text-fg-2 sm:block">{song.playCount} rep.</span>}
       <span className="hidden w-14 text-right font-mono text-xs tabular-nums text-fg-2 sm:block">{formatDuration(song.duration)}</span>
-      <button type="button" title={isFav ? "Quitar de favoritos" : "Guardar en favoritos"} onClick={() => toggleFavorite(song)} className="p-1 text-accent">
+      <button type="button" title={isFav ? "Quitar de favoritos" : "Guardar en favoritos"} onClick={() => toggleFavorite(song)} className="hidden size-8 place-items-center rounded-lg text-accent hover:bg-card sm:grid">
         <Star size={16} className={isFav ? "fill-current" : ""} />
       </button>
       {actions}{menu}
@@ -184,30 +189,22 @@ export const SongCard = memo(function SongCard({ song, onArtist, row, compact }:
           />
         </div>
 
-        {/* Info */}
-        <div className="flex items-center gap-1.5 mt-0.5">
-          {isCurrent && isPlaying && (
-            <LiveEqualizer size="xs" variant="spotify" className="shrink-0 mb-0.5" />
-          )}
-          <h3
-            onClick={() => !isActionDisabled && handleAddToQueue()}
-            className={`font-medium text-xs truncate transition-colors cursor-pointer ${
-              isCurrent ? "text-accent" : "text-fg hover:text-accent"
-            }`}
-            title={`Añadir a la cola: ${song.title}`}
-          >
-            {song.title}
+        <div className="grid min-h-[3.375rem] grid-cols-[minmax(0,1fr)_auto] content-center items-center gap-x-1">
+          <h3 title={song.title} className={`line-clamp-2 text-sm font-semibold leading-tight wrap-anywhere ${isCurrent ? "text-accent" : "text-fg"}`}>
+            {isPlaying && <LiveEqualizer size="xs" variant="spotify" className="mr-1 inline-flex" />}
+            <button type="button" className="line-clamp-2 w-full text-left hover:text-accent disabled:cursor-default"
+              title="Añadir a la cola" disabled={isActionDisabled} onClick={handleAddToQueue}>{song.title}</button>
           </h3>
-          <span className="ml-auto">{menu}</span>
+          <span className="row-span-2 col-start-2 row-start-1">{menu}</span>
+          <p className="col-start-1 text-xs text-fg-2 truncate mt-0.5" title={song.artist}>
+            {onArtist ? <ArtistCredits artists={song.artists} fallback={song.artist} onArtist={onArtist} /> : song.artist}
+          </p>
         </div>
-        <p className="text-xs text-fg-2 truncate mt-0.5" title={song.artist}>
-          {onArtist ? <ArtistCredits artists={song.artists} fallback={song.artist} onArtist={onArtist} /> : song.artist}
-        </p>
       </div>
 
       {/* Footer & Actions */}
       <div className="@container mt-2.5 pt-2 border-t border-line flex items-center justify-between gap-1 text-xs">
-        <span className="text-xs text-fg-3 flex items-center gap-1 font-mono tabular-nums min-w-0 overflow-hidden">
+        <span className="text-xs text-fg-2 flex items-center gap-1 font-mono tabular-nums min-w-0 overflow-hidden">
           {song.duration > 0 && <Clock size={14} strokeWidth={1.5} className="hidden @min-[165px]:block" />}
           {song.duration > 0 && <span className="truncate">{formatDuration(song.duration)}</span>}
         </span>

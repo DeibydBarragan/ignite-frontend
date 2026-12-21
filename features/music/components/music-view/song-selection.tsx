@@ -46,9 +46,13 @@ export function useSongSelection(songs: Song[]) {
       <ListChecks size={16} /><span className="hidden lg:inline">Seleccionar</span>
     </Button>
   ) : (
-    <div className="order-last flex w-full flex-wrap items-center gap-2 border-t border-line pt-3">
+    <div role="group" aria-label="Acciones de selección" className="flex w-full flex-wrap items-center gap-2 [&>button]:max-sm:min-h-11">
       <span className="mr-auto text-sm font-medium text-fg" role="status">{targets.length === 1 ? "1 seleccionada" : targets.length + " seleccionadas"}</span>
-      <Button isDisabled={busy} onPress={() => set(new Set(songs.map(s => s.id)))}>Seleccionar visibles</Button>
+      <Button variant="ghost" isDisabled={busy} onPress={reset}>Cancelar</Button>
+      <span aria-hidden="true" className="w-full border-t border-line lg:hidden" />
+      <Button isDisabled={busy} onPress={() => set(targets.length === songs.length ? new Set() : new Set(songs.map(s => s.id)))}>
+        {targets.length === songs.length ? "Deseleccionar todo" : "Seleccionar visibles"}
+      </Button>
       <Button variant="solid" isDisabled={disabled || !online} isLoading={busy} onPress={async () => {
         wait(true);
         try {
@@ -59,7 +63,6 @@ export function useSongSelection(songs: Song[]) {
       }}>Encolar</Button>
       <Button isDisabled={disabled} onPress={() => add(true)}>Añadir a playlist</Button>
       <Button variant="danger-soft" isDisabled={disabled} onPress={() => ask(true)}>Quitar</Button>
-      <Button variant="ghost" isDisabled={busy} onPress={reset}>Cancelar</Button>
       {adding && <AddToPlaylist songs={targets} close={saved => { add(false); if (saved) reset(); }} />}
       <ConfirmDialog isOpen={confirm} onClose={() => ask(false)} title="¿Quitar de favoritos?"
         subtitle={targets.length === 1 ? "Se quitará una canción de favoritos. Las playlists se conservarán."
@@ -109,5 +112,5 @@ export function useSongSelection(songs: Song[]) {
       </div>
     );
   }
-  return { toolbar, wrap };
+  return { toolbar, wrap, mode };
 }

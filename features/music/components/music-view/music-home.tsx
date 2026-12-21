@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { SectionHeading } from "./section-heading";
 import { useAuth } from "@/context/auth-context";
 import { useSaved } from "@/context/saved-library-context";
 import { useFavorites } from "@/context/favorites-context";
@@ -101,12 +101,12 @@ export function MusicHome({ playlists, navigate, onArtist }: Props) {
     }
     if (id === "playlists") {
       if (playlists.isLoading || loading) return <HomeSkeleton rows />;
-      if (playlists.page.error) return <Button onPress={playlists.page.next}>Reintentar carga de playlists</Button>;
+      if (playlists.page.error && !lists.length) return <Button onPress={playlists.page.next}>Reintentar carga de playlists</Button>;
       return lists.length ? listGrid(6) : <Button onPress={() => navigate("playlists")}>Importar playlist</Button>;
     }
     if (id === "favorites") {
       if (page.pending && !favorites.length) return <HomeSkeleton />;
-      if (page.error) return <Button onPress={page.next}>Reintentar carga de favoritos</Button>;
+      if (page.error && !favorites.length) return <Button onPress={page.next}>Reintentar carga de favoritos</Button>;
       return favorites.length ? <HomeSongs songs={favorites} onArtist={onArtist} /> :
         <p className="text-sm text-fg-2">Usa la estrella de una canción para guardarla aquí.</p>;
     }
@@ -119,7 +119,7 @@ export function MusicHome({ playlists, navigate, onArtist }: Props) {
       <p className="text-sm text-fg-2">Cuando se reproduzca una canción que pidas, aparecerá aquí.</p>;
   };
   return (
-    <div className="space-y-7 pb-4 pt-2">
+    <div className="space-y-7 pb-4 pt-1 sm:space-y-9 sm:pt-2">
       <HomeControls name={user?.username || "Usuario"} last={lists[0]} navigate={navigate} open={playlists.openPlaylist}
         live={current?.title} online={online} />
       {error && <Button onPress={retry}>Reintentar carga de preferencias y colecciones</Button>}
@@ -131,15 +131,9 @@ export function MusicHome({ playlists, navigate, onArtist }: Props) {
         const note = id === "recent" ? "Canciones que pediste y llegaron a reproducirse" : id === "artists"
           ? history.items.length === 1 ? "Según tu última solicitud" : history.items.length ? "Según tus últimas " + Math.min(history.items.length, 48) + " solicitudes" : "" : id === "popular" ? "Últimos 7 días" : "";
         return <section key={id} aria-label={sectionTitles[id]} className="space-y-3">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h3 className="text-lg font-bold tracking-tight text-fg sm:text-xl">{sectionTitles[id]}</h3>
-              {note && <p className="text-xs text-fg-2">{note}</p>}
-            </div>
-            {!!available[id] && <Button variant="ghost" className="shrink-0" onPress={() => all(id)}>
-              Ver todo <ChevronRight size={14}/>
-            </Button>}
-          </div>
+          <SectionHeading title={sectionTitles[id]} note={note}
+            count={id === "favorites" && !page.error && !page.pending ? page.total : undefined}
+            onViewAll={available[id] ? () => all(id) : undefined} />
           {content}
         </section>;
       })}

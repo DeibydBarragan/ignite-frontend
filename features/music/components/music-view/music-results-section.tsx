@@ -6,7 +6,6 @@ import type { usePlaylists } from "@/hooks/use-playlists";
 import type { SearchProgress } from "../../hooks/use-paged-search";
 import { SearchFooter } from "./search-footer";
 import { SongCard, SongCardSkeleton } from "../song-card";
-import { Library } from "./library";
 import { PlaylistsView } from "../playlists/playlists-view";
 import { Pagination } from "./pagination";
 import { SongGridSkeleton } from "@/components/ui/view-skeletons";
@@ -26,7 +25,6 @@ export interface MusicResultsSectionProps {
   totalPages: number;
   itemsPerPage: number;
   onPageChange: (page: number) => void;
-  onExploreSuggestions: () => void;
   onSearchArtist?: (name: string) => void;
   playlistsState: ReturnType<typeof usePlaylists>;
 }
@@ -48,7 +46,6 @@ export function MusicResultsSection({
   totalPages,
   itemsPerPage,
   onPageChange,
-  onExploreSuggestions,
   onSearchArtist,
   playlistsState,
 }: MusicResultsSectionProps) {
@@ -56,9 +53,6 @@ export function MusicResultsSection({
     return <PlaylistsView playlistsState={playlistsState} />;
   }
 
-  if (activeTab === "favorites") {
-    return <Library playlists={playlistsState} onSearchArtist={onSearchArtist} onExplore={onExploreSuggestions} />;
-  }
 
   if (activeTab === "radio") {
     if (isLoadingRecs) {

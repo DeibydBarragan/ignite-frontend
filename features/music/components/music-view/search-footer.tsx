@@ -1,8 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef } from "react";
-import { ArrowDown, RotateCw } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { PageProgress } from "./page-progress";
 import type { SearchProgress } from "../../hooks/use-paged-search";
 
 interface Props {
@@ -51,29 +50,18 @@ export function SearchFooter({ progress, count, paused, radio }: Props) {
   const message = expired ? "La búsqueda caducó."
     : error === "rate" ? "Espera unos segundos antes de volver a intentarlo."
     : error ? "No se pudieron cargar los resultados." : "";
-  const action = expired ? "Actualizar búsqueda" : error ? "Reintentar" : "Cargar más";
-
+  const status = pending ? "Cargando resultados…" : message || (
+    radio ? (hasMore ? `${count} canciones` : "Fin de las recomendaciones")
+      : hasMore ? `${count} resultados cargados` : "Fin de los resultados"
+  );
   return (
-    <div ref={marker} className="flex flex-col items-center gap-2 py-4 text-center text-xs text-fg-2 [overflow-anchor:none]">
-      <span role="status" aria-atomic="true">
-        {pending ? "Cargando resultados…" : message || (
-          radio ? (hasMore ? `${count} canciones` : "Fin de las recomendaciones")
-            : hasMore ? `${count} resultados cargados` : "Fin de los resultados"
-        )}
-      </span>
-      {(hasMore || error || pending) && (
-        <Button
-          size="md"
-          isLoading={pending}
-          onClick={() => {
-            lastTop.current = expired ? null : window.scrollY;
-            loadMore();
-          }}
-        >
-          {!pending && (error ? <RotateCw size={15} /> : <ArrowDown size={15} />)}
-          {action}
-        </Button>
-      )}
+    <div ref={marker} className="[overflow-anchor:none]">
+      <PageProgress status={status} pending={pending} error={!!error}
+        retryLabel={expired ? "Actualizar búsqueda" : undefined}
+        onLoad={hasMore || error ? () => {
+          lastTop.current = expired ? null : window.scrollY;
+          loadMore();
+        } : undefined} />
     </div>
   );
 }

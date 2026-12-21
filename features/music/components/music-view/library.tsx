@@ -3,7 +3,7 @@
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { useDeferredValue, useState } from "react";
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CoverImage } from "@/components/ui/cover-image";
 import { useSaved } from "@/context/saved-library-context";
@@ -14,6 +14,7 @@ import { matchesBookmark, matchesLibrary, playlistKey, savedKey, type Bookmark }
 import { CatalogNavigation } from "../artists/catalog-navigation";
 import { BookmarkButton } from "../bookmark-button";
 import { LibraryPlaylists } from "./library-playlists";
+import { SectionHeading } from "./section-heading";
 import { FavoritesLibrary } from "./favorites-library";
 
 const tabs = { all: "Todo", song: "Canciones", artist: "Artistas", album: "Álbumes", playlist: "Playlists" };
@@ -74,28 +75,32 @@ export function Library({ playlists, onSearchArtist, onExplore }: Props) {
   return (
     <CatalogNavigation playlists={playlists} onSearchArtist={name => onSearchArtist?.(name)}>
       {(hidden, onArtist, open) => <>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div role="group" aria-label="Filtrar biblioteca" className="flex flex-wrap gap-1">
+        <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between md:gap-3">
+          <div role="group" aria-label="Filtrar biblioteca" className="flex flex-wrap gap-0.5 rounded-xl bg-raised p-1">
             {(Object.keys(tabs) as Tab[]).map(t => (
               <button key={t} type="button" aria-label={"Filtrar biblioteca por " + tabs[t]} aria-pressed={tab === t} onClick={() => setTab(t)}
-                className="rounded-full px-3 py-2 text-xs font-medium text-fg-2 hover:bg-raised aria-pressed:bg-accent-soft aria-pressed:text-accent">
+                className="ui-target flex-auto rounded-lg px-1 py-2 text-xs font-medium text-fg-2 hover:text-fg aria-pressed:bg-card aria-pressed:text-accent aria-pressed:shadow-sm sm:px-3">
                 {tabs[t]}
               </button>
             ))}
           </div>
-          <label className="glass-panel focus-within:ring-2 focus-within:ring-accent flex w-full items-center gap-2 px-3 py-2 text-fg-2 md:w-80">
-            <Search size={16} />
+          <div role="search" aria-label="Biblioteca" className="glass-input flex h-11 w-full items-center gap-2 pl-3 pr-1 text-fg-2 md:w-72">
+            <Search className="shrink-0" size={16} />
             <input type="search" placeholder="Buscar en mi biblioteca" aria-label="Buscar en mi biblioteca"
-              className="min-w-0 flex-1 bg-transparent text-sm text-fg outline-none"
+              className="min-w-0 flex-1 bg-transparent text-sm text-fg placeholder:text-fg-2 outline-none [&::-webkit-search-cancel-button]:hidden"
               value={input} onChange={e => setInput(e.target.value)} />
-          </label>
+            {input && <button type="button" aria-label="Limpiar filtro de biblioteca" className="grid size-11 place-items-center rounded-lg hover:text-fg"
+              onClick={e => { setInput(""); e.currentTarget.parentElement?.querySelector("input")?.focus(); }}>
+              <X size={16} />
+            </button>}
+          </div>
         </div>
         {loading && <div role="status" aria-label="Cargando biblioteca"><Skeleton className="h-16" /></div>}
         {error && <p className="text-sm text-fg-2">No se pudieron cargar las colecciones. <Button onPress={retry}>Reintentar</Button></p>}
         {searchLists && playlists.page.error && <Button onPress={playlists.page.next}>Reintentar búsqueda de playlists</Button>}
         {searching && <p className="text-xs text-fg-2" role="status">Buscando en tu biblioteca…</p>}
         {empty && <div className="glass-panel space-y-3 p-8 text-center text-sm text-fg-2">
-          {query ? "Sin coincidencias en tu biblioteca." : showSongs ? <>
+          {query ? <><p>Sin coincidencias en tu biblioteca.</p><Button onPress={() => setInput("")}>Borrar filtro</Button></> : showSongs ? <>
             <h4 className="font-medium text-fg">Aún no tienes canciones favoritas</h4>
             <p>Usa la estrella para guardar canciones, artistas, álbumes o playlists.</p>
             <Button onPress={onExplore}>Sintonizar radio en vivo</Button>
@@ -105,7 +110,7 @@ export function Library({ playlists, onSearchArtist, onExplore }: Props) {
           const items = results.filter(b => b.kind === kind);
           if (!items.length) return null;
           return <section key={kind} className="space-y-2">
-            <h3 className="text-sm font-semibold text-fg">{tabs[kind]} · {items.length}</h3>
+            <SectionHeading title={tabs[kind]} count={items.length} />
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {items.map(item => <Item key={savedKey(item)} item={item} open={() => {
                 if (item.kind === "artist") onArtist(item.value);

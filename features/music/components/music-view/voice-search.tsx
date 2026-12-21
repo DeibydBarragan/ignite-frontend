@@ -81,7 +81,7 @@ export function VoiceSearch({confirm, disabled}: {confirm: (text: string) => voi
   }
   return <>
     <button type="button" aria-label="Buscar por voz" title="Buscar por voz" disabled={disabled}
-      className="absolute left-1 grid size-9 place-items-center rounded-full text-fg-2 hover:bg-accent-soft hover:text-accent"
+      className="absolute left-0 grid size-11 place-items-center rounded-full text-fg-2 hover:bg-accent-soft hover:text-accent"
       onClick={() => { edit(""); show(true); start(); }}>
       <Mic size={16} />
     </button>

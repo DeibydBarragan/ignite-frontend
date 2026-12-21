@@ -1,11 +1,21 @@
 "use client";
 
 import { useArtistSupport } from "@/lib/discovery-rollout";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { detectPlatform } from "@/lib/formatters";
 import type { MusicPlatform, SearchScope } from "@/types/music";
 import type { PendingAction } from "@/types/player";
 import { VoiceSearch } from "./voice-search";
-import { Link2, Plus, ListPlus, Loader2, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Link2, Plus, ListPlus, X } from "lucide-react";
+
+export function detectInputPlatform(text: string): "spotify" | "youtube" | null {
+  const found = detectPlatform(text);
+  if (found) return found;
+  const t = text.trim().toLowerCase();
+  if (t.startsWith("http://") || t.startsWith("https://")) return "spotify";
+  return null;
+}
 
 const SCOPE_OPTIONS: { id: SearchScope; label: string }[] = [
   { id: "all", label: "Todo" },
@@ -22,6 +32,7 @@ export interface MusicSearchBarProps {
   detectedPlatform: MusicPlatform | null;
   isImporting: boolean;
   isPlayerBusy: boolean;
+  online: boolean;
   pendingAction: PendingAction;
   scope: SearchScope;
   onScopeChange: (scope: SearchScope) => void;
@@ -37,6 +48,7 @@ export function MusicSearchBar({
   detectedPlatform,
   isImporting,
   isPlayerBusy,
+  online,
   pendingAction,
   scope,
   onScopeChange,
@@ -54,27 +66,55 @@ export function MusicSearchBar({
 
   const handleImport = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (artistMode) return;
+    if (artistMode || !online || isPlayerBusy) return;
     onSubmit(searchInput);
   };
 
   // El foco cuenta solo en el campo y en el alcance. Las pestañas del catálogo, que comparten la fila, no lo activan.
+  const clearSearch = () => {
+    onSearchInputChange("");
+    formRef.current?.querySelector("input")?.focus({ preventScroll: true });
+    setIsFocused(false);
+  };
   const handleFocus = () => setIsFocused(true);
+  // Al pulsar fuera, el campo pierde el foco antes del clic. Esperar al clic
+  // evita que el selector de ámbito desplace el control que se iba a pulsar.
+  const pointerDown = useRef(false);
+  useEffect(() => {
+    if (!isFocused) return;
+    const start = () => { pointerDown.current = true; };
+    const finish = () => {
+      pointerDown.current = false;
+      const target = document.activeElement;
+      if (!formRef.current?.contains(target) && !scopeRef.current?.contains(target)) setIsFocused(false);
+    };
+    document.addEventListener("pointerdown", start, true);
+    document.addEventListener("click", finish, true);
+    document.addEventListener("pointercancel", finish, true);
+    return () => {
+      pointerDown.current = false;
+      document.removeEventListener("pointerdown", start, true);
+      document.removeEventListener("click", finish, true);
+      document.removeEventListener("pointercancel", finish, true);
+    };
+  }, [isFocused]);
   const handleBlur = (e: React.FocusEvent) => {
+    if (pointerDown.current) return;
     const next = e.relatedTarget;
     if (next instanceof Node && (formRef.current?.contains(next) || scopeRef.current?.contains(next))) return;
     setIsFocused(false);
   };
 
+  const direct = !artistMode && searchInput.trim().length > 0;
   return (
     <div className="space-y-2.5">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+      <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
         <form
           ref={formRef}
           onSubmit={handleImport}
           onFocus={handleFocus}
           onBlur={handleBlur}
-          className="relative w-full lg:min-w-0 lg:flex-1"
+          role="search" aria-label="Buscar en Ignite" className="relative w-full min-w-0 lg:flex-1"
         >
           <div className="relative flex w-full items-center">
             {isUrl ? (
@@ -87,90 +127,43 @@ export function MusicSearchBar({
               type="text"
               placeholder={
                 artistMode ? "Buscar artistas en YouTube Music" : scope === "playlists"
-                  ? "Buscar playlists en YouTube o pegar enlace"
-                  : "Buscar canción, artista o pegar enlace de YouTube / Spotify..."
+                  ? "Buscar playlists o pegar enlace"
+                  : "Buscar canción, artista o enlace"
               }
               aria-label={artistMode ? "Buscar artistas" : scope === "playlists" ? "Buscar playlists" : "Reproducir o buscar canción"}
               value={searchInput}
               disabled={isImporting}
+              onClick={handleFocus}
               onChange={(e) => onSearchInputChange(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Escape" && !document.querySelector('[role="dialog"][aria-modal="true"]')) onSearchInputChange("");
+                if (e.key === "Escape" && !document.querySelector('[role="dialog"][aria-modal="true"]')) clearSearch();
               }}
-              className={`glass-input w-full py-2.5 pl-10 text-xs text-fg placeholder:text-fg-3 ${
-                artistMode ? "pr-10" : hasText ? "pr-56 sm:pr-64" : "pr-3"
+              className={`glass-input h-11 w-full pl-11 text-sm text-fg placeholder:text-fg-2 ${
+                !hasText ? "pr-3" : !direct ? "pr-12" : isUrl ? "pr-12 sm:pr-76" : "pr-12 sm:pr-60"
               } ${isImporting ? "cursor-not-allowed opacity-60" : ""}`}
             />
 
-            {/* Plataforma detectada, borrar y acciones directas */}
-            {hasText && (
-              <div className="absolute right-2 flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => onSearchInputChange("")}
-                  title="Borrar búsqueda (Esc)"
-                  aria-label="Borrar búsqueda"
-                  className="cursor-pointer rounded-md p-1 text-fg-3 transition-colors hover:bg-raised hover:text-fg"
-                >
-                  <X size={14} strokeWidth={1.5} />
-                </button>
-                {isUrl && (
-                  <span className="hidden rounded-md bg-raised px-2 py-0.5 font-mono text-xs text-fg-2 sm:inline-block">
-                    {detectedPlatform}
-                  </span>
-                )}
-                {!artistMode && searchInput.trim().length > 0 && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => onSubmit(searchInput, { next: true })}
-                      disabled={isPlayerBusy}
-                      title="Reproducir a continuación (saltarse la cola)"
-                      className={`flex items-center gap-1 rounded-lg border border-line bg-raised px-2.5 py-1 text-xs font-medium text-fg transition-colors ${
-                        isPlayerBusy
-                          ? "cursor-not-allowed opacity-60"
-                          : "cursor-pointer hover:text-accent active:scale-[0.98]"
-                      }`}
-                    >
-                      {isImporting && pendingAction === "playNext" ? (
-                        <>
-                          <Loader2 size={14} strokeWidth={1.5} className="animate-spin" />
-                          <span>Sig</span>
-                        </>
-                      ) : (
-                        <>
-                          <ListPlus size={14} strokeWidth={1.5} />
-                          <span>Siguiente</span>
-                        </>
-                      )}
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={isPlayerBusy}
-                      title="Añadir al final de la cola"
-                      className={`flex items-center gap-1 rounded-lg bg-accent px-3 py-1 text-xs font-medium text-accent-ink transition-colors ${
-                        isPlayerBusy
-                          ? "cursor-not-allowed opacity-60"
-                          : "cursor-pointer hover:bg-accent-hover active:scale-[0.98]"
-                      }`}
-                    >
-                      {isImporting && pendingAction === "queue" ? (
-                        <>
-                          <Loader2 size={14} strokeWidth={1.5} className="animate-spin" />
-                          <span>Encolando</span>
-                        </>
-                      ) : (
-                        <>
-                          <Plus size={14} strokeWidth={1.5} />
-                          <span>Encolar</span>
-                        </>
-                      )}
-                    </button>
-                  </>
-                )}
-              </div>
-            )}
+            {hasText && <button type="button" onClick={clearSearch} title="Borrar búsqueda (Esc)" aria-label="Borrar búsqueda"
+              className={`absolute grid size-11 place-items-center rounded-lg text-fg-2 hover:text-fg ${direct ? isUrl ? "right-0 sm:right-64" : "right-0 sm:right-48" : "right-0"}`}>
+              <X size={16} />
+            </button>}
           </div>
+          {direct && (
+            <div className="mt-2 flex items-center gap-2 sm:absolute sm:inset-y-0 sm:right-1.5 sm:mt-0 sm:gap-1">
+              {isUrl && <span className="px-1 text-xs capitalize text-fg-2">{detectedPlatform}</span>}
+              <Button variant="outline" className="ui-target flex-1 sm:flex-none sm:w-24"
+                onPress={() => onSubmit(searchInput, { next: true })}
+                isDisabled={!online || isPlayerBusy} isLoading={isImporting && pendingAction === "playNext"}
+                title="Reproducir a continuación">
+                <ListPlus size={15}/> Siguiente
+              </Button>
+              <Button type="submit" variant="solid" className="ui-target flex-1 sm:flex-none sm:w-20"
+                isDisabled={!online || isPlayerBusy} isLoading={isImporting && pendingAction === "queue"}
+                title="Añadir al final de la cola">
+                <Plus size={15}/> Encolar
+              </Button>
+            </div>
+          )}
         </form>
 
         {trailing}
@@ -183,13 +176,13 @@ export function MusicSearchBar({
           onFocus={handleFocus}
           onBlur={handleBlur}
           onMouseDown={(e) => e.preventDefault()}
-          className="flex flex-wrap items-center gap-2 px-1"
+          className="flex flex-wrap items-center gap-2"
         >
-          <span className="text-xs text-fg-3">Buscar en</span>
+          <span className="hidden text-xs text-fg-2 sm:block">Buscar en</span>
           <div
             role="radiogroup"
             aria-label="Dónde buscar"
-            className="flex max-w-full flex-wrap items-center gap-0.5 rounded-2xl border border-line bg-raised p-0.5"
+            className="flex w-full flex-wrap items-center gap-0.5 rounded-xl bg-raised p-1 sm:w-auto"
           >
             {SCOPE_OPTIONS.filter(option => artistsEnabled || option.id !== "artists").map((opt) => {
               const selected = scope === opt.id;
@@ -200,8 +193,8 @@ export function MusicSearchBar({
                   role="radio"
                   aria-checked={selected}
                   onClick={() => onScopeChange(opt.id)}
-                  className={`cursor-pointer rounded-full px-1.5 py-1.5 text-xs font-medium transition-colors sm:px-2.5 ${
-                    selected ? "bg-accent text-accent-ink" : "text-fg-2 hover:text-fg"
+                  className={`ui-target flex-auto cursor-pointer rounded-lg px-1 py-2 text-xs font-medium transition-colors sm:px-2.5 ${
+                    selected ? "bg-card text-accent shadow-sm" : "text-fg-2 hover:text-fg"
                   }`}
                 >
                   {opt.label}

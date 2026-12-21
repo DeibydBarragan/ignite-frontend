@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { LibraryPage } from "@/hooks/use-library-pages";
-import { ArrowDown, RotateCw } from "lucide-react";
+import { PageProgress } from "./page-progress";
 
 export function LibraryMore({ page, count, label, paused }: {
   page: LibraryPage; count: number; label: string; paused?: boolean;
@@ -33,14 +33,10 @@ export function LibraryMore({ page, count, label, paused }: {
   }, [more, pending, error, next, paused]);
   if (!more && !pending && !error && !count) return null;
   return (
-    <div ref={marker} className="flex flex-wrap items-center justify-center gap-3 py-4 text-xs text-fg-2">
-      <span role="status">{error ? "No se pudo cargar la biblioteca." : pending ? "Cargando…" : `${count} de ${total} ${label}`}</span>
-      {(more || error) && !pending && (
-        <button className="glass-btn inline-flex items-center gap-2 px-3 py-2" onClick={next} type="button">
-          {error ? <RotateCw size={14}/> : <ArrowDown size={14}/>}
-          {error ? "Reintentar" : "Cargar más"}
-        </button>
-      )}
+    <div ref={marker}>
+      <PageProgress pending={pending} error={!!error}
+        status={error ? "No se pudo cargar la biblioteca." : pending ? "Cargando…" : `${count} de ${total} ${label}`}
+        loaded={count} total={total} onLoad={more || error ? next : undefined} />
     </div>
   );
 }

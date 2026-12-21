@@ -15,7 +15,8 @@ import type { SearchProgress } from "../../hooks/use-paged-search";
 import type { ArtistAction } from "../../lib/artist-catalog";
 import { SearchFooter } from "./search-footer";
 import { SONG_GRID, PLAYLIST_GRID } from "@/components/ui/grids";
-import { Search, Star, ListMusic } from "lucide-react";
+import { SectionHeading } from "./section-heading";
+import { Star, ListMusic } from "lucide-react";
 
 export interface SearchResultsSectionProps {
   query: string;
@@ -91,23 +92,15 @@ export function SearchResultsSection({
 
   return (
     <div className="space-y-3" aria-busy={isSearching}>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-xs text-fg-3 [overflow-wrap:anywhere]">
-        <Search size={14} strokeWidth={1.5} />
-        <span>
-          Resultados para <span className="font-medium text-fg-2">&ldquo;{query}&rdquo;</span>
-        </span>
-        <span aria-hidden="true">·</span>
-        <span aria-live="polite" aria-atomic="true">
-          {isSearching && scope !== "favorites"
-            ? isPlaylistScope
-              ? "Buscando playlists en YouTube…"
-              : "Buscando en YouTube…"
-            : summaryText(scope, favoritesCount, youtubeCount)}
-        </span>
+      <div aria-live="polite" aria-atomic="true">
+        <SectionHeading title={`Resultados para “${query}”`}
+          note={isSearching && scope !== "favorites"
+            ? isPlaylistScope ? "Buscando playlists en YouTube…" : "Buscando en YouTube…"
+            : summaryText(scope, favoritesCount, youtubeCount)} />
       </div>
 
       {isEmpty ? (
-        <div className="p-12 text-center glass-panel">
+        <div className="p-6 sm:p-12 text-center glass-panel wrap-anywhere">
           {isPlaylistScope ? (
             <ListMusic size={16} strokeWidth={1.5} className="mx-auto text-fg-3 mb-3" />
           ) : (
