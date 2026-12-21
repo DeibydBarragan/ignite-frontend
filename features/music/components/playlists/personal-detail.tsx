@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ListPlus, Pencil, RefreshCw, Share2, Trash2, Plus } from "lucide-react";
+import { ListPlus, Pencil, RefreshCw, Share2, Trash2, Plus, Search, ListMusic } from "lucide-react";
 import { GlassModal } from "@/components/ui/glass-modal";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PlaylistRadio } from "../music-view/radio-controls";
@@ -15,7 +15,7 @@ import { SongCard } from "../song-card";
 import { PlaylistShare } from "./playlist-share";
 import { PlaylistEdit } from "./playlist-edit";
 import { PlaylistSync } from "./playlist-sync";
-import { details, Mosaic } from "./personal-card";
+import { details, Mosaic, PlaylistAccess } from "./personal-card";
 import { PickTracks } from "./pick-tracks";
 
 export function PersonalDetail({url, close}: {url: string; close: () => void}) {
@@ -40,36 +40,52 @@ export function PersonalDetail({url, close}: {url: string; close: () => void}) {
   const visible = list.tracks.map((track, index) => ({track, index})).filter(({track}) =>
     !query || matchesLibrary(query, track.artist, track.title));
   const enqueue = async () => {
+    if (busy || !online || !list.tracks.length) return;
     wait(true);
     try {
       const n = await queueMany(list.tracks);
       toast(n + " de " + list.tracks.length + " añadidas a la cola.", n === list.tracks.length ? "success" : "error");
     } finally { wait(false); }
   };
-  return <GlassModal isOpen onClose={close} title={<span className="break-all">{list.name}</span>} maxWidth="3xl" subtitle={details(list.tracks)}
-    footer={<div className="flex w-full flex-wrap items-center gap-2">
-      <Button variant="ghost" size="icon" className="mr-auto" aria-label="Eliminar playlist" onPress={() => open("delete")}><Trash2 size={15} /></Button>
-      <Button onPress={() => open("add")}><Plus size={15} /> Añadir canciones</Button>
-      <Button variant="solid" isDisabled={!list.tracks.length || busy || !online} isLoading={busy} onPress={enqueue}>
-        <ListPlus size={15} /> Encolar todo
+  const empty = !list.tracks.length;
+  return <GlassModal isOpen onClose={close} maxWidth="3xl"
+    icon={<Mosaic tracks={list.tracks} small />}
+    title={<span className="line-clamp-2" title={list.name}>{list.name}</span>}
+    subtitle={<span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <span className="tabular-nums">{details(list.tracks)}</span>
+      <PlaylistAccess list={list} />
+    </span>}
+    footer={<div className="flex w-full flex-wrap justify-end gap-2">
+      <Button className="max-sm:flex-1" variant={empty ? "solid" : "glass"} onPress={() => open("add")}>
+        <Plus size={16} /> Añadir canciones
       </Button>
+      {!empty && <Button className="max-sm:flex-1" variant="solid" isDisabled={busy || !online} isLoading={busy} onPress={enqueue}>
+        <ListPlus size={16} /> Encolar todo
+      </Button>}
     </div>}>
-    <div className="mb-4 min-w-0 flex items-start gap-3">
-      <Mosaic tracks={list.tracks} />
-      <div className="min-w-0 flex-1">
-        {list.description && <p className="mb-2 whitespace-pre-wrap break-words text-sm text-fg-2">{list.description}</p>}
-        <div className="flex flex-wrap gap-2">
-          <Button onPress={() => open("edit")}><Pencil size={14} /> Editar</Button>
-          <Button onPress={() => open("share")}><Share2 size={14} /> Compartir</Button>
-          <PlaylistRadio name={list.name} tracks={list.tracks} close={close} />
-          {list.sync && <Button onPress={() => open("sync")}><RefreshCw size={14} /> Sincronizar</Button>}
-        </div>
-      </div>
+    <div role="group" aria-label="Gestionar playlist" className="mb-4 flex flex-wrap gap-2">
+      <Button onPress={() => open("edit")}><Pencil size={15} /> Editar</Button>
+      <Button onPress={() => open("share")}><Share2 size={15} /> Compartir</Button>
+      <PlaylistRadio name={list.name} tracks={list.tracks} close={close} compact />
+      {list.sync && <Button onPress={() => open("sync")}><RefreshCw size={15} /> Sincronizar</Button>}
     </div>
-    {!!list.tracks.length && <input className="glass-input mb-2 h-9 w-full px-3 text-sm" type="search" value={query}
-      onChange={e => search(e.target.value)} placeholder="Buscar dentro de la playlist" aria-label="Buscar dentro de la playlist" />}
-    {!visible.length && <p className="py-6 text-center text-sm text-fg-2">{query ? "Sin coincidencias" :
-      "Añade tus primeras canciones desde aquí o desde el menú de cualquier canción."}</p>}
-    {visible.map(({track, index}) => <SongCard key={index + track.url} song={track} row={index + 1} />)}
+    {list.description && <p className="mb-4 whitespace-pre-wrap wrap-anywhere leading-relaxed text-fg-2">{list.description}</p>}
+    {empty ? <div className="flex flex-col items-center gap-2 py-8 text-center">
+      <ListMusic size={24} className="text-fg-2" />
+      <p className="font-semibold">Esta playlist está vacía</p>
+      <p className="max-w-xs text-sm text-fg-2">Usa «Añadir canciones» para elegir tus primeros temas.</p>
+    </div> : <>
+      {!online && <p className="mb-3 text-xs text-fg-2">Conecta el bot para encolar esta playlist.</p>}
+      <label className="relative mb-2 block">
+        <Search size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-fg-2" />
+        <input className="glass-input ui-target h-10 w-full pr-3 pl-9" type="search" value={query}
+          onChange={e => search(e.target.value)} placeholder="Buscar dentro de la playlist" aria-label="Buscar dentro de la playlist" />
+      </label>
+      {!visible.length && <p role="status" className="py-6 text-center text-sm text-fg-2">Sin coincidencias</p>}
+      {visible.map(({track, index}) => <SongCard key={index + track.url} song={track} row={index + 1} />)}
+    </>}
+    <div className="mt-5 border-t border-line pt-3">
+      <Button variant="danger-soft" onPress={() => open("delete")}><Trash2 size={15} /> Eliminar playlist</Button>
+    </div>
   </GlassModal>;
 }

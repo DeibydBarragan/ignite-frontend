@@ -4,8 +4,12 @@ import type { Page } from "@playwright/test";
 import type { Personal } from "../lib/playlist-studio";
 
 type Row = { item_key: string; payload: {kind:"playlist"; value:Personal} };
-async function setup(page: Page) {
+async function setup(page: Page, initial?: Personal) {
   const rows = new Map<string, Row>();
+  if (initial) {
+    const key = "playlist:" + initial.url;
+    rows.set(key, {item_key:key, payload:{kind:"playlist", value:initial}});
+  }
   await page.route("**/rest/v1/favorite_playlists**", async route => {
     const req = route.request();
     const filter = new URL(req.url()).searchParams;
@@ -29,7 +33,7 @@ async function setup(page: Page) {
   return () => Array.from(rows.values(), row => row.payload.value);
 }
 for (const theme of ["light","dark"]) {
-  test("edición privada, búsqueda y revocación en " + theme, async ({authedPage: page}) => {
+  test("edición privada, búsqueda y revocación en " + theme, async ({authedPage: page}, info) => {
     test.setTimeout(70000);
     if (theme === "dark") await page.setViewportSize({width:390,height:820});
     await page.addInitScript(t => localStorage.setItem("theme",t),theme);
@@ -41,6 +45,8 @@ for (const theme of ["light","dark"]) {
     await dialog.getByLabel("Descripción").fill("En ruta");
     await button("Crear playlist").click();
     await expect(dialog.getByText("En ruta")).toBeVisible();
+    await expect(dialog.getByText("Esta playlist está vacía")).toBeVisible();
+    await expect(button("Encolar todo")).toHaveCount(0);
     await button("Añadir canciones").click();
     await dialog.getByRole("searchbox").fill("viaje");
     await button("Buscar en YouTube").click();
@@ -48,10 +54,14 @@ for (const theme of ["light","dark"]) {
     await dialog.getByRole("checkbox").last().check();
     await button("Añadir selección (2)").click();
     await expect(dialog.getByRole("article")).toHaveCount(2);
+    await expect(button("Encolar todo")).toBeEnabled();
+    await page.screenshot({path:info.outputPath("detalle.png"), animations:"disabled"});
     await dialog.getByRole("searchbox").fill("chillhop");
     await expect(dialog.getByRole("article")).toHaveCount(1);
     await dialog.getByRole("searchbox").clear();
     await button("Editar").click();
+    await expect(dialog.getByRole("heading",{name:"Editar playlist"})).toBeVisible();
+    await page.screenshot({path:info.outputPath("editar.png"), animations:"disabled"});
     if (theme === "light") {
       const rows = dialog.getByRole("listitem");
       await rows.first().dragTo(rows.last());
@@ -80,10 +90,81 @@ for (const theme of ["light","dark"]) {
     await button("Guardar cambios").click();
     await expect(dialog.getByRole("article")).toHaveCount(1);
     await button("Eliminar playlist").click();
+    await button("Cancelar").click();
+    expect(lists()).toHaveLength(1);
+    await button("Eliminar playlist").click();
     await button("Eliminar playlist").click();
     await expect.poll(() => lists().length).toBe(0);
   });
 }
+
+test("cancelar no guarda y un fallo conserva el orden, el nombre y la limpieza de repetidas", async ({authedPage:page}) => {
+  await page.setViewportSize({width:360,height:680});
+  const lists = await setup(page, {
+    id:"demo", name:"Viaje", url:"ignite:demo", revision:"10000000-0000-4000-8000-000000000222",
+    cover:"/ignite-192.png", source:"youtube", tracks:[MOCK_SONGS[0],MOCK_SONGS[1],MOCK_SONGS[0]],
+  });
+  let attempts = 0;
+  await page.route("**/rest/v1/favorite_playlists**", r => {
+    if (r.request().method() === "PATCH" && ++attempts === 1) return r.fulfill({status:500,json:{message:"Fallo temporal"}});
+    return r.fallback();
+  });
+  await page.getByRole("button",{name:/Viaje 3 canciones/}).first().click();
+  const dialog = page.getByRole("dialog").last();
+  const button = (name:string) => dialog.getByRole("button",{name,exact:true});
+  await button("Editar").click();
+  await button("Quitar repetidas (1)").click();
+  await button("Cancelar").click();
+  expect(attempts).toBe(0);
+  expect(lists()[0].tracks).toHaveLength(3);
+  await button("Editar").click();
+  await dialog.getByLabel("Nombre",{exact:true}).fill("Destino");
+  await button("Quitar repetidas (1)").click();
+  await dialog.getByRole("searchbox").fill("chillhop");
+  await expect(dialog.getByRole("listitem")).toHaveCount(1);
+  await button("Limpiar para reordenar").click();
+  await button("Subir " + MOCK_SONGS[1].title).click();
+  await expect(button("Cancelar")).toBeInViewport();
+  await expect(button("Guardar cambios")).toBeInViewport();
+  await button("Guardar cambios").click();
+  await expect(dialog.getByText(/Cambios sin guardar/)).toBeVisible();
+  await expect(dialog.getByLabel("Nombre",{exact:true})).toHaveValue("Destino");
+  await expect(dialog.getByRole("listitem").first()).toContainText(MOCK_SONGS[1].title);
+  await expect(dialog.getByRole("listitem")).toHaveCount(2);
+  expect(lists()[0].name).toBe("Viaje");
+  await button("Guardar cambios").click();
+  await expect.poll(() => lists()[0].name).toBe("Destino");
+  expect(lists()[0].tracks.map(s => s.id)).toEqual([MOCK_SONGS[1].id, MOCK_SONGS[0].id]);
+  expect(attempts).toBe(2);
+});
+
+test("el pie del editor sigue disponible al final de una playlist compartida", async ({authedPage:page}) => {
+  await page.setViewportSize({width:360,height:640});
+  const tracks = Array.from({length:30}, (_,i) => ({
+    ...MOCK_SONGS[0], id:String(i), title:"Pista " + (i + 1), url:"https://youtu.be/" + String(i).padStart(11,"0"),
+    albumArt:"/ignite-192.png",
+  }));
+  const lists = await setup(page, {
+    id:"viaje", name:"Ruta", url:"ignite:viaje", revision:"10000000-0000-4000-8000-000000000222",
+    share:{mode:"link", token:"10000000-0000-4000-8000-000000000111"},
+    cover:"/ignite-192.png", source:"youtube", tracks,
+  });
+  await page.getByRole("button",{name:/Ruta 30 canciones/}).first().click();
+  const dialog = page.getByRole("dialog").last();
+  const button = (name:string) => dialog.getByRole("button",{name,exact:true});
+  await expect(dialog.getByText("Con enlace")).toBeVisible();
+  await expect(button("Añadir canciones")).toBeInViewport();
+  await expect(button("Encolar todo")).toBeInViewport();
+  await button("Editar").click();
+  await button("Subir Pista 30").click();
+  await expect(dialog.getByRole("listitem").nth(28)).toContainText("Pista 30");
+  await expect(button("Guardar cambios")).toBeInViewport({ratio:0.99});
+  await expect(button("Cancelar")).toBeInViewport({ratio:0.99});
+  await button("Cancelar").click();
+  await expect(button("Editar")).toBeVisible();
+  expect(lists()[0].tracks.at(-1)?.title).toBe("Pista 30");
+  expect(lists()[0].share?.mode).toBe("link");
+});
 
 test("consulta la original solo bajo demanda, conserva bajas y genera desde una canción", async ({authedPage: page}) => {
   let reads = 0;

@@ -20,11 +20,11 @@ import type { Song } from "@/types/domain";
 type Library = ReturnType<typeof usePlaylists>;
 type Mode = Station["mode"];
 
-export function PlaylistRadio({name, tracks, close}: {name: string; tracks: Song[]; close: () => void}) {
+export function PlaylistRadio({name, tracks, close, compact}: {name: string; tracks: Song[]; close: () => void; compact?: boolean}) {
   const start = useContext(StationContext);
   if (!start || !tracks.length) return null;
-  return <Button onPress={() => { close(); start({name, tracks, mode: "playlist"}); }}>
-    <Radio size={15} /> Radio de playlist
+  return <Button aria-label="Radio de playlist" onPress={() => { close(); start({name, tracks, mode: "playlist"}); }}>
+    <Radio size={15} /> {compact ? "Radio" : "Radio de playlist"}
   </Button>;
 }
 

@@ -47,7 +47,15 @@ for (const theme of ["light","dark"]) {
     await toggle.check();
     await page.getByLabel("Porcentaje necesario (%)").fill("101");
     await expect(button("Guardar cambios")).toBeDisabled();
+    await expect(page.getByText(/Usa números enteros/)).toBeVisible();
     await page.getByLabel("Porcentaje necesario (%)").fill("60");
+    await expect(page.getByText("3 oyentes · 2 votos necesarios")).toBeVisible();
+    await expect(toggle).toHaveAccessibleDescription(/Cada oyente/);
+    await button("Registro de actividad").click();
+    await expect(button("Guardar cambios")).toHaveCount(0);
+    await expect(page.getByText(/Tienes cambios sin guardar/)).toBeVisible();
+    await button("Ajustes").click();
+    await expect(page.getByLabel("Porcentaje necesario (%)")).toHaveValue("60");
     await button("Guardar cambios").click();
     await expect(button("Guardar cambios")).toBeDisabled();
     await expect.poll(() => settings.percent).toBe(60);
@@ -83,4 +91,21 @@ test("no muestra controles ni auditoría cuando el servidor deniega el acceso", 
   await expect(page.getByText(/Necesitas ser administrador/)).toBeVisible();
   await expect(page.getByText("Registro de actividad")).toHaveCount(0);
   await expect(page.getByRole("button",{name:"Guardar cambios"})).toHaveCount(0);
+});
+
+test("al perder permisos oculta los ajustes y el registro al guardar", async ({authedPage:page}) => {
+  const settings = {enabled:false,percent:50,minimum:2,adminSkip:true,requesterSkip:true,adminBalance:false};
+  await page.route("**/api/music/guilds/*/admin", r => r.request().method() === "GET"
+    ? r.fulfill({json:{name:MOCK_GUILDS[0].name,settings,events:[]}})
+    : r.fulfill({status:403,json:{error:"Acceso denegado"}}));
+  await page.goto("/#music");
+  const button = (name:string|RegExp) => page.getByRole("button",{name});
+  await button(/Cuenta de @/).click();
+  await button("Administración del servidor").click();
+  await page.getByRole("switch",{name:"Votación para saltar"}).check();
+  await button("Guardar cambios").click();
+  await expect(page.getByText(/Ya no tienes permisos/)).toBeVisible();
+  await expect(page.getByRole("dialog").getByRole("switch")).toHaveCount(0);
+  await expect(button("Registro de actividad")).toHaveCount(0);
+  await expect(button("Guardar cambios")).toHaveCount(0);
 });
